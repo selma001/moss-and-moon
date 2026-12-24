@@ -1,0 +1,67 @@
+# Development log
+
+## 2026-12-23: M1, the first island
+
+**Built**
+
+- Floating island with hills, rocky underside, footpath, pond, stream and waterfall
+- Cottage with garden, four kinds of tree, flowers, mushrooms, lanterns, bridge, drifting petals and smoke
+- Orbit camera with zoom, panning, keyboard control, limits and a "Reset view" button
+- Model manifest and GLB loading, with one real GLB (the lantern) and built-in fallbacks
+
+**Fixed along the way**
+
+- "Reset view" ended at the wrong angle after zooming in close. A browser test found it.
+- Resizing the window threw away the player's view.
+- The island was cropped at both sides on phones.
+- Water turned brown at sunset, chimney smoke looked like solid balls, and the sun was cut off at noon.
+
+**Checked**
+
+- Type check, lint and production build pass
+- 82 unit tests and 12 browser tests pass
+- Looked over in Edge at dawn, noon, dusk and night, from all sides, at every detail level, with several seeds, and in a phone-sized window
+
+**Measured** (production build, 1920 × 1080 at pixel ratio 1, Edge, Intel UHD Graphics, 4 to 5 seconds per level)
+
+| Detail | FPS | FPS without the frame limit | Slowest 5% of frames | Draw calls per frame |
+| --- | --- | --- | --- | --- |
+| Low | 56 | 148 | 18.3 ms | 48 |
+| Medium | 56 | not measured | 18.2 ms | 50 |
+| High | 56 | 115 | 18.4 ms | 50 |
+
+An empty page reached 55 to 57 FPS in the same browser, so 56 is the limit of the test setup and not of the island.
+
+## 2026-12-23: M0, foundation and architecture
+
+Started from an empty folder.
+
+**Built**
+
+- Next.js, strict TypeScript, Tailwind, ESLint, Vitest and Playwright
+- Deterministic tick engine with capped offline progression, world clock and seeded randomness
+- IndexedDB saves with versions, migrations, a backup slot and quarantine
+- Game session with autosave
+- Title screen, HUD, arrival messages, settings, and starting over with confirmation
+- Test islet with a full day and night cycle, instanced grass and three detail levels
+
+**Fixed along the way**
+
+- Tone mapping made sunset and night almost black. It is now off, with softer ambient light.
+- The noon sun and midnight moon were cut off by the top of the screen.
+- Browser tests ignore console errors from scripts injected by antivirus software.
+
+**Checked**
+
+- Type check, lint and production build pass
+- 48 unit tests and 7 browser tests pass
+
+**Measured** (production build, 1280 × 720 at pixel ratio 1, Edge, Intel UHD Graphics, 5 seconds per level)
+
+| Detail | FPS | Slowest 5% of frames | Draw calls per frame |
+| --- | --- | --- | --- |
+| Low | 60 | 16.9 ms | 10 |
+| Medium | 60 | 17.0 ms | 15 |
+| High | 60 | 16.9 ms | 15 |
+
+60 FPS is the display limit here, so these numbers do not show how much headroom is left for M1.

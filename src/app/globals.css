@@ -1,0 +1,63 @@
+@import "tailwindcss";
+
+@theme {
+  --color-sage: #a8c69f;
+  --color-moss: #668c70;
+  --color-cream: #e9c9a8;
+  --color-petal: #e8afaf;
+  --color-lavender: #b9a8d9;
+  --color-forest: #293c39;
+  --color-moonlight: #758ca6;
+  --color-sunlight: #f4d9a6;
+  --color-dream: #d8c6e9;
+  /* Tints of the palette, for surfaces that carry text. */
+  --color-parchment: #f8ecdd;
+  --color-parchment-deep: #efdac2;
+  --color-forest-soft: #4b625c;
+
+  --font-display: var(--font-averia), Georgia, serif;
+  --font-sans: var(--font-nunito), ui-sans-serif, system-ui, sans-serif;
+
+  --shadow-soft: 0 10px 30px -12px rgb(41 60 57 / 0.45);
+}
+
+@layer base {
+  html,
+  body {
+    height: 100%;
+  }
+  body {
+    @apply bg-forest font-sans text-forest antialiased;
+  }
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-lavender);
+    outline-offset: 3px;
+  }
+}
+
+@keyframes settle {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@utility animate-settle {
+  animation: settle 500ms cubic-bezier(0.2, 0.7, 0.3, 1) backwards;
+}
+
+dialog::backdrop {
+  background: rgb(41 60 57 / 0.35);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+  }
+}

@@ -1,0 +1,44 @@
+# Moss & Moon
+
+A cozy magical ecosystem simulation in the browser. You tend a small floating island that keeps growing while you are away.
+
+**Status: M1 (the first island) is complete.** You can look around a floating island with a cottage, garden, pond, stream and trees, from dawn to night. Interacting with it comes in M2.
+
+| To | Mouse | Keys | Touch |
+| --- | --- | --- | --- |
+| Turn | Drag | Arrow keys | One finger |
+| Zoom | Wheel | `+` and `-` | Pinch |
+| Move | Right-drag | | Two fingers |
+
+## Run it
+
+Needs Node 22 or later and a browser with WebGL 2.
+
+```
+npm install
+npm run dev
+```
+
+Then open http://localhost:3000. No account, key or environment variable is needed.
+
+## Check it
+
+| Command | What it does |
+| --- | --- |
+| `npm run typecheck` | TypeScript, strict mode |
+| `npm run lint` | ESLint, including the architecture boundaries |
+| `npm test` | Unit tests for simulation, saves, session, terrain, models and camera |
+| `npm run build` then `npm run test:e2e` | Browser tests against the production build |
+
+`npm run models:build` rebuilds `public/models/lantern.glb`. You only need it after changing its script.
+
+Browser tests use the installed Microsoft Edge on Windows. Elsewhere, run `npx playwright install chromium` first, or set `PLAYWRIGHT_CHANNEL=chrome`.
+
+The build downloads two fonts from Google Fonts and serves them from the app.
+
+## Read next
+
+- [ARCHITECTURE.md](ARCHITECTURE.md): how the code is organised and why
+- [GAME_DESIGN.md](GAME_DESIGN.md): the world, its rules and its look
+- [TODO.md](TODO.md): milestones and known issues
+- [DEVELOPMENT_LOG.md](DEVELOPMENT_LOG.md): what was done and measured

@@ -1,0 +1,29 @@
+import { defineConfig, globalIgnores } from "eslint/config";
+import nextVitals from "eslint-config-next/core-web-vitals";
+import nextTypescript from "eslint-config-next/typescript";
+
+const viewImports = ["react", "react-dom", "three", "@react-three/*", "zustand", "@/components/*", "@/store/*"];
+
+export default defineConfig([
+  ...nextVitals,
+  ...nextTypescript,
+  globalIgnores([".next/**", "next-env.d.ts", "test-results/**", "playwright-report/**"]),
+  { rules: { "@typescript-eslint/no-explicit-any": "error" } },
+  {
+    // The simulation must stay runnable without a browser, renderer or store.
+    files: ["src/game/{simulation,time,world,save}/**/*.ts"],
+    rules: { "no-restricted-imports": ["error", { patterns: viewImports }] },
+  },
+  {
+    // Determinism: time and randomness are always passed in.
+    files: ["src/game/{simulation,time,world}/**/*.ts"],
+    ignores: ["**/*.test.ts"],
+    rules: {
+      "no-restricted-properties": [
+        "error",
+        { object: "Math", property: "random", message: "Use createRng with a world seed." },
+        { object: "Date", property: "now", message: "Take `now` as a parameter." },
+      ],
+    },
+  },
+]);

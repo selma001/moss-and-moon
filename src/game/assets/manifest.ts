@@ -1,0 +1,37 @@
+/**
+ * Every object that can stand on the island.
+ *
+ * `url: null` means the model is built in code (src/components/game/models).
+ * To replace one, put a GLB in public/models and set its url here. The code-built
+ * version stays as the stand-in while the file loads, or if it cannot be loaded.
+ * docs: "Models" in ARCHITECTURE.md
+ */
+export const ASSETS = {
+  cottage: { url: null },
+  garden: { url: null },
+  bridge: { url: null },
+  lantern: { url: "/models/lantern.glb" },
+  "blossom-tree": { url: null },
+  "round-tree": { url: null },
+  conifer: { url: null },
+  birch: { url: null },
+  bush: { url: null },
+  grass: { url: null },
+  fern: { url: null },
+  daisy: { url: null },
+  tulip: { url: null },
+  lavender: { url: null },
+  bluebell: { url: null },
+  toadstool: { url: null },
+  glowcap: { url: null },
+  "moss-mound": { url: null },
+  rock: { url: null },
+  pebble: { url: null },
+  "stepping-stone": { url: null },
+  reeds: { url: null },
+  "lily-pad": { url: null },
+  "water-lily": { url: null },
+  vine: { url: null },
+} as const satisfies Record<string, { url: `/models/${string}.glb` | null }>;
+
+export type AssetId = keyof typeof ASSETS;

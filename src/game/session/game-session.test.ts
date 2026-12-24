@@ -1,0 +1,116 @@
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import type { LoadResult, SaveRepository } from "@/game/save/repository";
+import { createWorld, type WorldState } from "@/game/world/world";
+import type { Persistence, SessionView } from "@/store/world-store";
+import { createGameSession } from "./game-session";
+
+const T0 = 1_800_000_000_000;
+
+function setup(load: () => Promise<LoadResult>) {
+  const saved: WorldState[] = [];
+  const views: SessionView[] = [];
+  const persistence: Persistence[] = [];
+  const repository = {
+    load,
+    save: vi.fn(async (world: WorldState) => void saved.push(world)),
+    clear: vi.fn(async () => {}),
+  } satisfies SaveRepository;
+  let seed = 100;
+  const session = createGameSession({
+    repository,
+    createSeed: () => seed++,
+    output: { setSession: (v) => views.push(v), setPersistence: (p) => persistence.push(p) },
+  });
+  return { session, repository, saved, views, persistence };
+}
+
+const readyWorld = (views: SessionView[]) => {
+  const last = views.at(-1);
+  if (last?.phase !== "ready") throw new Error(`Expected a ready session, got ${last?.phase}`);
+  return last;
+};
+
+beforeEach(() => {
+  vi.useFakeTimers({ now: T0 });
+  vi.spyOn(console, "error").mockImplementation(() => {});
+});
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
+
+it("creates and saves a new island, then ticks and autosaves", async () => {
+  const { session, saved, views } = setup(async () => ({ status: "empty" }));
+  await session.start();
+  expect(readyWorld(views).arrival).toEqual({ kind: "new" });
+  expect(saved).toHaveLength(1);
+  await vi.advanceTimersByTimeAsync(15_000);
+  expect(readyWorld(views).world.tick).toBe(15);
+  expect(saved.at(-1)?.tick).toBe(15);
+});
+
+it("catches up on time away", async () => {
+  const world = createWorld(1, T0 - 120_000);
+  const { session, views } = setup(async () => ({ status: "loaded", world, from: "current" }));
+  await session.start();
+  expect(readyWorld(views)).toMatchObject({ arrival: { kind: "returned", ticksAway: 120 }, world: { tick: 120 } });
+});
+
+it("stays playable but never saves when storage cannot be read", async () => {
+  const { session, repository, views, persistence } = setup(() => Promise.reject(new Error("blocked")));
+  await session.start();
+  await vi.advanceTimersByTimeAsync(40_000);
+  await session.dispose();
+  expect(readyWorld(views).world.tick).toBe(40);
+  expect(persistence.at(-1)).toEqual({ kind: "unavailable" });
+  expect(repository.save).not.toHaveBeenCalled();
+});
+
+it("does not touch a save from a newer build", async () => {
+  const { session, repository, views } = setup(async () => ({ status: "newer-version" }));
+  await session.start();
+  await vi.advanceTimersByTimeAsync(40_000);
+  await session.dispose();
+  expect(views.at(-1)).toEqual({ phase: "blocked", reason: "newer-version" });
+  expect(repository.save).not.toHaveBeenCalled();
+});
+
+it("reports a failed save and recovers on the next one", async () => {
+  const { session, repository, persistence } = setup(async () => ({ status: "empty" }));
+  repository.save.mockRejectedValueOnce(new Error("quota"));
+  await session.start();
+  expect(persistence.at(-1)).toEqual({ kind: "failed" });
+  await vi.advanceTimersByTimeAsync(15_000);
+  expect(persistence.at(-1)).toEqual({ kind: "saved" });
+});
+
+it("starts over with a different island", async () => {
+  const { session, repository, saved, views } = setup(async () => ({ status: "empty" }));
+  await session.start();
+  const first = readyWorld(views).world.seed;
+  await session.startOver();
+  expect(repository.clear).toHaveBeenCalledOnce();
+  expect(readyWorld(views).world.seed).not.toBe(first);
+  expect(saved.at(-1)?.seed).toBe(readyWorld(views).world.seed);
+});
+
+it("does nothing when disposed before loading finishes", async () => {
+  let finish: (result: LoadResult) => void = () => {};
+  const { session, repository, views } = setup(() => new Promise((resolve) => (finish = resolve)));
+  const starting = session.start();
+  await session.dispose();
+  finish({ status: "empty" });
+  await starting;
+  await vi.advanceTimersByTimeAsync(40_000);
+  expect(views).toEqual([{ phase: "loading" }]);
+  expect(repository.save).not.toHaveBeenCalled();
+});
+
+it("saves once more on dispose, then stops", async () => {
+  const { session, saved } = setup(async () => ({ status: "empty" }));
+  await session.start();
+  await vi.advanceTimersByTimeAsync(3000);
+  await session.dispose();
+  await vi.advanceTimersByTimeAsync(60_000);
+  expect(saved.map((world) => world.tick)).toEqual([0, 3]);
+});
