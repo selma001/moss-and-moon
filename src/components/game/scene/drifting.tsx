@@ -51,7 +51,7 @@ function Clouds() {
     const sky = currentSky();
     if (!target || !sky) return;
     clouds.forEach(({ angle, radius, y, scale, speed }, i) => {
-      const at = angle + uniforms.time.value * speed;
+      const at = angle + uniforms.breeze.value * speed;
       pose.position.set(Math.sin(at) * radius, y, Math.cos(at) * radius);
       pose.rotation.set(0, at, 0);
       pose.scale.setScalar(scale);
@@ -128,13 +128,13 @@ function Petals({ island, count }: { island: Island; count: number }) {
   useFrame(() => {
     const target = mesh.current;
     if (!target) return;
-    const time = uniforms.time.value;
+    const [time, wind] = [uniforms.breeze.value, uniforms.wind.value];
     petals.forEach(({ angle, reach, offset, speed, spin }, i) => {
       const fall = (offset + time * speed) % 1;
       const drift = reach + fall * 0.9;
       const swirl = angle + fall * 2.2;
       pose.position.set(
-        PLACES.blossomTree.x + Math.cos(swirl) * drift - fall * 0.8,
+        PLACES.blossomTree.x + Math.cos(swirl) * drift - fall * 0.8 * wind,
         ground + 2.5 - fall * 3.1,
         PLACES.blossomTree.z + Math.sin(swirl) * drift + fall * 0.5,
       );
@@ -168,7 +168,7 @@ function ChimneySmoke({ island }: { island: Island }) {
     if (!target) return;
     for (let i = 0; i < PUFFS; i++) {
       const rise = (i / PUFFS + uniforms.time.value * 0.075) % 1;
-      pose.position.set(base[0] + rise * rise * 0.7 + Math.sin(rise * 7 + i) * 0.05, base[1] + rise * 1.35, base[2] - rise * 0.15);
+      pose.position.set(base[0] + rise * rise * 0.7 * uniforms.wind.value + Math.sin(rise * 7 + i) * 0.05, base[1] + rise * 1.35, base[2] - rise * 0.15);
       pose.rotation.set(0, i, 0);
       pose.scale.setScalar(0.2 * Math.sin(Math.PI * Math.min(rise * 0.92 + 0.08, 1)) ** 0.7 * (0.5 + rise * 0.9));
       pose.updateMatrix();

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef } from "react";
 import { createSaveRepository } from "@/game/save/repository";
 import { createGameSession, type GameSession } from "@/game/session/game-session";
+import { onDiscovery } from "@/store/interaction-store";
 import { useWorldStore } from "@/store/world-store";
 
 const repository = createSaveRepository();
@@ -19,6 +20,7 @@ export function useGameSession() {
     });
     sessionRef.current = session;
     void session.start();
+    const stopRecording = onDiscovery((objectId) => session.discover(objectId));
 
     // Timers and unload handlers are unreliable in background tabs, so save on the way out.
     const saveWhenHidden = () => {
@@ -27,6 +29,7 @@ export function useGameSession() {
     document.addEventListener("visibilitychange", saveWhenHidden);
     return () => {
       document.removeEventListener("visibilitychange", saveWhenHidden);
+      stopRecording();
       void session.dispose();
     };
   }, []);

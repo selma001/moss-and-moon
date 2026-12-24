@@ -2,7 +2,7 @@
 
 A cozy magical ecosystem simulation in the browser. You tend a small floating island that keeps growing while you are away.
 
-**Status: M2 (object interaction) is complete.** You can look around a floating island from dawn to night, select what stands on it, inspect it and find a few hidden things.
+**Status: M3 (living world) is complete.** The floating island has weather, seasons and plants that grow, also while you are away. You can look around from dawn to night, select what stands there, inspect it and find a few hidden things.
 
 | To | Mouse | Keys | Touch |
 | --- | --- | --- | --- |

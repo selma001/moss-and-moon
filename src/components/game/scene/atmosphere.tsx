@@ -8,6 +8,7 @@ import {
   type Group,
   type HemisphereLight,
   type Mesh,
+  type MeshBasicMaterial,
   type PointsMaterial,
   type ShaderMaterial,
   Vector3,
@@ -104,7 +105,10 @@ export function Atmosphere({ shadowMapSize }: { shadowMapSize: number | false })
     setColor(live.horizon!.value, sky.horizon);
     setColor(live.glow!.value, sky.light);
     live.body!.value.copy((isDay ? sun : moon).current!.position);
-    live.glowStrength!.value = Math.min(sky.lightIntensity, 1);
+    live.glowStrength!.value = Math.min(sky.lightIntensity, 1) * (1 - sky.cloud * 0.8);
+    // Behind clouds the sun and moon fade to a pale disc, then vanish.
+    (sun.current.material as MeshBasicMaterial).opacity = Math.max(1 - sky.cloud * 1.2, 0);
+    (moon.current.material as MeshBasicMaterial).opacity = Math.max(1 - sky.cloud * 1.2, 0);
 
     setColor(fog.current.color, sky.horizon);
     // Measured from the middle of the island, so zooming never washes it out.
@@ -118,7 +122,7 @@ export function Atmosphere({ shadowMapSize }: { shadowMapSize: number | false })
     // It also makes up for the light that fades while the sun and moon trade places.
     setColor(skyLight.current.color, sky.horizon).lerp(WHITE, 0.45);
     skyLight.current.intensity = sky.ambientIntensity * 1.7 + (1 - Math.min(sky.lightIntensity, 1)) * 0.55;
-    stars.current.opacity = Math.max(sky.night - 0.3, 0);
+    stars.current.opacity = Math.max(sky.night - 0.3, 0) * (1 - sky.cloud);
 
     shadowAge.current += delta;
     if (shadowAge.current > SHADOW_INTERVAL) {
@@ -152,11 +156,11 @@ export function Atmosphere({ shadowMapSize }: { shadowMapSize: number | false })
       </group>
       <mesh ref={sun}>
         <sphereGeometry args={[1.9, 32, 24]} />
-        <meshBasicMaterial color="#fff3d6" fog={false} />
+        <meshBasicMaterial color="#fff3d6" fog={false} transparent />
       </mesh>
       <mesh ref={moon}>
         <sphereGeometry args={[2.5, 32, 24]} />
-        <meshBasicMaterial color="#f6e7c8" fog={false} />
+        <meshBasicMaterial color="#f6e7c8" fog={false} transparent />
       </mesh>
       <hemisphereLight ref={skyLight} groundColor="#d9c3cf" />
       <directionalLight

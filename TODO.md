@@ -5,7 +5,7 @@
 - [x] M0: Foundation and architecture
 - [x] M1: First 3D island (terrain, cottage, pond, stream, trees, orbit camera with limits, GLB pipeline)
 - [x] M2: Object interaction
-- [ ] M3: Simulation engine (growth, water, weather, seasons)
+- [x] M3: Living world simulation (growth, water, weather, seasons)
 - [ ] M4: Creatures
 - [ ] M5: Inventory and crafting
 - [ ] M6: AI and world expansion
@@ -20,7 +20,11 @@
 - Every island has the same arrangement. The seed changes its coastline, hills and planting, not where the cottage or pond stand.
 - The lamps glow but do not light the ground. Only the cottage and the blossom tree cast real light at night.
 - The pond does not mirror the island. Its reflections are sky colour and moving highlights.
-- Discoveries are not saved. They are forgotten on reload, because saving them needs a new save version.
+- Only the 14 plants of the simulation grow. Trees, daisies, tulips and other scenery do not.
+- Seasons change leaf colour, light and growth, but not the models. There is no snow, and the blossom tree keeps its blossom.
+- Players cannot water plants yet, only watch the rain do it.
+- With calm motion, falling raindrops are not drawn. The light and the wet ground still show the rain.
+- There is no way to look through the collected discoveries yet.
 - Objects can only be selected with a pointer or by touch, not with the keyboard alone.
 - Pebbles, grass, moss, vines and stepping stones cannot be selected.
 

@@ -1,6 +1,6 @@
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
-import { BufferAttribute, BufferGeometry, DoubleSide, MathUtils, type Mesh, type ShaderMaterial } from "three";
+import { BufferAttribute, BufferGeometry, DoubleSide, MathUtils, type Mesh, ShaderMaterial } from "three";
 import type { WorldObject } from "@/game/interaction/objects";
 import { type Island, WATER_LEVEL } from "@/game/terrain/island";
 import { useInteractionStore } from "@/store/interaction-store";
@@ -102,7 +102,15 @@ export function SelectionLight({ island, calm }: { island: Island; calm: boolean
   const bands = useRef<[Mesh | null, Mesh | null]>([null, null]);
   const active = useRef<0 | 1>(0);
   const { uniforms: scene } = useSceneKit();
-  const uniforms = useMemo(() => [0, 1].map(() => ({ time: scene.time, night: scene.night, reveal: { value: 0 } })), [scene]);
+  // Built here rather than in JSX: React Three Fiber would copy the uniforms, and the shared time and night would stand still.
+  const materials = useMemo(
+    () =>
+      [0, 1].map(
+        () => new ShaderMaterial({ vertexShader, fragmentShader, transparent: true, depthWrite: false, side: DoubleSide, uniforms: { time: scene.time, night: scene.night, reveal: { value: 0 } } }),
+      ),
+    [scene],
+  );
+  useEffect(() => () => materials.forEach((material) => material.dispose()), [materials]);
 
   useEffect(() => {
     const drawn = bands.current;
@@ -132,9 +140,5 @@ export function SelectionLight({ island, calm }: { island: Island; calm: boolean
     });
   });
 
-  return uniforms.map((own, i) => (
-    <mesh key={i} ref={(mesh) => void (bands.current[i] = mesh)} visible={false} renderOrder={2}>
-      <shaderMaterial uniforms={own} vertexShader={vertexShader} fragmentShader={fragmentShader} transparent depthWrite={false} side={DoubleSide} />
-    </mesh>
-  ));
+  return materials.map((material, i) => <mesh key={i} ref={(mesh) => void (bands.current[i] = mesh)} material={material} visible={false} renderOrder={2} />);
 }

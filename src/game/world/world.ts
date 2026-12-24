@@ -1,4 +1,8 @@
+import { createWeather, type WeatherState } from "@/game/environment/weather";
+import { createFirstPlants } from "@/game/plants/first-plants";
+import type { Plant } from "@/game/plants/plants";
 import { createRng } from "@/lib/random";
+import type { Discovery } from "./discoveries";
 
 /** The complete persistent state of an island. Must stay JSON-serialisable. */
 export interface WorldState {
@@ -10,6 +14,10 @@ export interface WorldState {
   tick: number;
   /** Epoch ms up to which the world has been simulated. */
   lastSimulatedAt: number;
+  weather: WeatherState;
+  plants: readonly Plant[];
+  /** What the player has found, oldest first. */
+  discoveries: readonly Discovery[];
 }
 
 const NAME_STARTS = ["Fern", "Moss", "Willow", "Clover", "Hazel", "Thistle", "Briar", "Dew", "Lark", "Bramble"] as const;
@@ -21,5 +29,14 @@ export function nameIsland(seed: number): string {
 }
 
 export function createWorld(seed: number, now: number): WorldState {
-  return { seed, islandName: nameIsland(seed), createdAt: now, tick: 0, lastSimulatedAt: now };
+  return {
+    seed,
+    islandName: nameIsland(seed),
+    createdAt: now,
+    tick: 0,
+    lastSimulatedAt: now,
+    weather: createWeather(seed, 0),
+    plants: createFirstPlants(seed, 0),
+    discoveries: [],
+  };
 }

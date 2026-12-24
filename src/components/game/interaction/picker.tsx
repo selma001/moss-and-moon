@@ -1,10 +1,11 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import { Vector2, Vector3 } from "three";
-import type { WorldObject } from "@/game/interaction/objects";
+import { pickSizeOf, type WorldObject } from "@/game/interaction/objects";
 import { createTapTracker, type PointerSample } from "@/game/interaction/tap";
 import type { Island } from "@/game/terrain/island";
 import { interaction, useInteractionStore } from "@/store/interaction-store";
+import { selectWorld, useWorldStore } from "@/store/world-store";
 import { useSceneKit } from "../assets/scene-kit";
 import { createPickScene } from "./pick-scene";
 
@@ -91,7 +92,15 @@ export function Picker({ island, objects, calm }: { island: Island; objects: rea
     };
   }, [canvas, get, scene]);
 
+  const measured = useRef<{ scene: typeof scene; plants: unknown }>(null);
+
   useFrame(({ camera, raycaster }, delta) => {
+    // Plants are as easy to hit as they are large. The list is replaced only when they grow.
+    const plants = selectWorld(useWorldStore.getState())?.plants;
+    if (plants && (measured.current?.plants !== plants || measured.current.scene !== scene)) {
+      measured.current = { scene, plants };
+      plants.forEach((plant) => scene.resize(plant.id, pickSizeOf(plant)));
+    }
     const { hovered, selected } = useInteractionStore.getState();
     // At most one ray per frame, and none while nothing moves. A gliding camera changes what is under a still mouse.
     if (moved.current || lastEye.current.distanceToSquared(camera.position) > 1e-6) {

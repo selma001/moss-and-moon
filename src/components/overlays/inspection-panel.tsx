@@ -1,7 +1,29 @@
 import { useEffect } from "react";
 import { CategoryIcon, CloseIcon } from "@/components/ui/icons";
 import { CATEGORIES } from "@/game/interaction/kinds";
+import { moistureOf } from "@/game/plants/plants";
+import { selectWorld, useWorldStore } from "@/store/world-store";
 import { interaction, useInteractionStore } from "@/store/interaction-store";
+
+const STAGE_LABELS = { seed: "Seed", sprout: "Sprout", young: "Young plant", mature: "Fully grown", flowering: "In flower" } as const;
+const MOISTURE_LABELS = { dry: "Dry soil", drying: "Soil getting dry", watered: "Well watered" } as const;
+
+/** How a living plant is doing. Follows the simulation, but renders only when a label changes. */
+function PlantStatus({ id }: { id: string }) {
+  const find = (state: ReturnType<typeof useWorldStore.getState>) => selectWorld(state)?.plants.find((plant) => plant.id === id);
+  const stage = useWorldStore((state) => find(state)?.stage);
+  const moisture = useWorldStore((state) => {
+    const plant = find(state);
+    return plant && moistureOf(plant);
+  });
+  if (!stage || !moisture) return null;
+  return (
+    <ul aria-label="Condition" className="mt-3 flex flex-wrap gap-1.5 text-sm font-bold short:mt-2">
+      <li className="rounded-full bg-sage/45 px-3 py-0.5">{STAGE_LABELS[stage]}</li>
+      <li className={`rounded-full px-3 py-0.5 ${moisture === "watered" ? "bg-moonlight/25" : "bg-cream/70"}`}>{MOISTURE_LABELS[moisture]}</li>
+    </ul>
+  );
+}
 
 const close = () => interaction.select(null);
 
@@ -43,6 +65,7 @@ export function InspectionPanel() {
       </div>
 
       <p className="mt-3 leading-snug short:mt-2">{description}</p>
+      <PlantStatus id={selected.id} />
 
       <div role="status">
         {note && (

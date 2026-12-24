@@ -1,10 +1,18 @@
-import { DoubleSide, type Material, MeshLambertMaterial, ShaderChunk } from "three";
+import { Color, DoubleSide, type Material, MeshLambertMaterial, ShaderChunk } from "three";
 import type { MaterialName } from "../models/model";
 
 /** Values that change every frame, shared by every material that uses them. */
 export interface SceneUniforms {
   time: { value: number };
+  /** Like time, but runs faster the harder the wind blows. */
+  breeze: { value: number };
+  /** Strength of the wind. 1 is a light breeze. */
   wind: { value: number };
+  rain: { value: number };
+  /** 0 when dry, 1 when soaked. Dries slowly after rain. */
+  wet: { value: number };
+  /** Seasonal colour, multiplied over leaves and grass. */
+  leaves: { value: Color };
   /** 0 by day, 1 in full night. */
   night: { value: number };
 }
@@ -12,6 +20,8 @@ export interface SceneUniforms {
 export interface MaterialKit {
   uniforms: SceneUniforms;
   materials: Record<MaterialName, Material>;
+  /** For the plants of the simulation, whose parts grow separately. See models/plants.ts. */
+  growing: Material;
   dispose(): void;
 }
 
@@ -20,12 +30,16 @@ interface Traits {
   sway?: number;
   /** Glow by day and by night. */
   glow?: readonly [day: number, night: number];
+  /** Scales each part of a plant by how far it has grown. */
+  grows?: boolean;
 }
 
-function pastel(uniforms: SceneUniforms, { sway = 0, glow }: Traits, leafy: boolean) {
+function pastel(uniforms: SceneUniforms, { sway = 0, glow, grows = false }: Traits, leafy: boolean) {
   const material = new MeshLambertMaterial({ vertexColors: true, ...(leafy && { side: DoubleSide }) });
   material.onBeforeCompile = (shader) => {
-    shader.uniforms.uTime = uniforms.time;
+    shader.uniforms.uTime = uniforms.breeze;
+    shader.uniforms.uWet = uniforms.wet;
+    shader.uniforms.uLeaves = uniforms.leaves;
     shader.uniforms.uWind = uniforms.wind;
     shader.uniforms.uNight = uniforms.night;
     // Hovered and selected copies glow softly: a little more of their own colour, and a warm rim.
@@ -33,7 +47,11 @@ function pastel(uniforms: SceneUniforms, { sway = 0, glow }: Traits, leafy: bool
       .replace("#include <common>", "#include <common>\nattribute float glint;\nvarying float vGlint;")
       .replace("#include <begin_vertex>", "#include <begin_vertex>\nvGlint = glint;");
     shader.fragmentShader = shader.fragmentShader
-      .replace("#include <common>", "#include <common>\nvarying float vGlint;")
+      .replace("#include <common>", "#include <common>\nvarying float vGlint;\nuniform float uWet;\nuniform vec3 uLeaves;")
+      // Wet surfaces turn darker and a little richer.
+      .replace("#include <color_fragment>", `#include <color_fragment>
+        ${leafy ? "diffuseColor.rgb *= uLeaves;" : ""}
+        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * mix(vec3(0.8), diffuseColor.rgb + 0.4, 0.4), uWet);`)
       .replace(
         "#include <emissivemap_fragment>",
         `#include <emissivemap_fragment>
@@ -53,11 +71,27 @@ function pastel(uniforms: SceneUniforms, { sway = 0, glow }: Traits, leafy: bool
           #endif
           // One slow gust crosses the island; leaves add a small flutter of their own.
           float gust = sin(uTime * 1.1 - anchor.x * 0.7 + anchor.y * 0.4) + 0.4 * sin(uTime * 2.3 + anchor.y * 1.7);
-          float bend = ${sway.toFixed(3)} * max(position.y, 0.0) * uWind;
+          float bend = ${sway.toFixed(3)} * max(transformed.y, 0.0) * uWind;
           transformed.x += gust * bend;
           transformed.z += 0.6 * sin(uTime * 0.9 + anchor.x) * bend;
-          transformed.y += 0.012 * uWind * min(position.y, 1.0) * sin(uTime * 2.6 + position.x * 9.0 + position.z * 7.0);`,
+          transformed.y += 0.012 * uWind * min(transformed.y, 1.0) * sin(uTime * 2.6 + position.x * 9.0 + position.z * 7.0);`,
         );
+    }
+    if (grows) {
+      // Runs before the sway above, because each replacement goes directly after the include.
+      shader.vertexShader = shader.vertexShader
+        .replace("#include <common>", "#include <common>\nattribute vec4 part;\nattribute vec4 growth;\nattribute float shine;\nvarying float vShine;")
+        .replace(
+          "#include <begin_vertex>",
+          `#include <begin_vertex>
+          float size = part.w < 0.5 ? 1.0 : part.w < 1.5 ? growth.x : part.w < 2.5 ? growth.y : part.w < 3.5 ? growth.z : growth.w;
+          // Buds and flowers are attached to the foliage, and open from where they are attached.
+          transformed = part.xyz * growth.y + (position - part.xyz) * size;
+          vShine = shine;`,
+        );
+      shader.fragmentShader = shader.fragmentShader
+        .replace("#include <common>", "#include <common>\nuniform float uNight;\nvarying float vShine;")
+        .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance += vColor.rgb * vShine * mix(0.08, 0.8, uNight);");
     }
     if (leafy) {
       // Leaves are lit by the shape they belong to, so both sides must shade alike.
@@ -76,13 +110,22 @@ function pastel(uniforms: SceneUniforms, { sway = 0, glow }: Traits, leafy: bool
     }
   };
   // Without this, Three.js would share one shader between materials with different traits.
-  material.customProgramCacheKey = () => `pastel-${sway}-${glow?.join("-") ?? "none"}-${leafy}`;
+  material.customProgramCacheKey = () => `pastel-${sway}-${glow?.join("-") ?? "none"}-${leafy}-${grows}`;
   return material;
 }
 
 /** One material per kind of surface, shared across the whole island. */
 export function createMaterialKit(): MaterialKit {
-  const uniforms: SceneUniforms = { time: { value: 0 }, wind: { value: 1 }, night: { value: 0 } };
+  const uniforms: SceneUniforms = {
+    time: { value: 0 },
+    breeze: { value: 0 },
+    wind: { value: 1 },
+    rain: { value: 0 },
+    wet: { value: 0 },
+    leaves: { value: new Color(1, 1, 1) },
+    night: { value: 0 },
+  };
+  const growing = pastel(uniforms, { sway: 0.07, grows: true }, true);
   const materials: Record<MaterialName, Material> = {
     solid: pastel(uniforms, {}, false),
     canopy: pastel(uniforms, { sway: 0.012 }, true),
@@ -90,5 +133,5 @@ export function createMaterialKit(): MaterialKit {
     window: pastel(uniforms, { glow: [0.05, 0.95] }, false),
     spirit: pastel(uniforms, { glow: [0.08, 0.9] }, false),
   };
-  return { uniforms, materials, dispose: () => Object.values(materials).forEach((material) => material.dispose()) };
+  return { uniforms, materials, growing, dispose: () => [...Object.values(materials), growing].forEach((material) => material.dispose()) };
 }

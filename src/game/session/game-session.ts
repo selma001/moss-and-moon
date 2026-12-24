@@ -1,5 +1,6 @@
 import type { SaveRepository } from "@/game/save/repository";
 import { advanceWorld, DEFAULT_SIMULATION, type SimulationConfig } from "@/game/simulation/engine";
+import { addDiscovery } from "@/game/world/discoveries";
 import { createWorld, type WorldState } from "@/game/world/world";
 import type { Arrival, Persistence, SessionView } from "@/store/world-store";
 
@@ -22,6 +23,8 @@ export interface GameSession {
   start(): Promise<void>;
   /** Writes the current state immediately, for example when the tab is hidden. */
   flush(): Promise<void>;
+  /** Adds a found object to the island's discoveries, and saves. */
+  discover(objectId: string): void;
   startOver(): Promise<void>;
   dispose(): Promise<void>;
 }
@@ -109,6 +112,15 @@ export function createGameSession({
     },
 
     flush,
+
+    discover(objectId) {
+      update();
+      if (!world || disposed) return;
+      const discoveries = addDiscovery(world.discoveries, objectId, world.tick);
+      if (discoveries === world.discoveries) return;
+      publish({ ...world, discoveries });
+      void flush();
+    },
 
     async startOver() {
       if (disposed || !world) return;

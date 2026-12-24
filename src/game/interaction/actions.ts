@@ -1,3 +1,4 @@
+import type { Plant } from "@/game/plants/plants";
 import type { WorldObject } from "./objects";
 
 /** Lowercase words joined by dashes, such as "inspect". */
@@ -8,6 +9,8 @@ export interface ActionContext {
   isNight: boolean;
   /** Whether the secret of this object has been found. */
   isDiscovered: boolean;
+  /** Set when the object is a living plant. */
+  plant?: Plant | undefined;
 }
 
 /** What an action asks for. The interaction system carries it out, so actions never change anything themselves. */
@@ -44,7 +47,7 @@ export const inspect: ObjectAction = {
   id: "inspect",
   label: "Inspect",
   isAvailable: () => true,
-  perform: ({ object: { kind }, isNight }) => ({ note: (isNight && kind.closer.night) || kind.closer.day }),
+  perform: ({ object: { kind }, isNight, plant }) => ({ note: (plant && kind.stages?.[plant.stage]) || (isNight && kind.closer.night) || kind.closer.day }),
 };
 
 export const discover: ObjectAction = {

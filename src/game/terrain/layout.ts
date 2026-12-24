@@ -244,8 +244,8 @@ function addWaterside(
   }
 }
 
-/** Grass thins and thickens in drifts, and grows taller near water. */
-export function scatterGrass(island: Island, seed: number, count: number): Placement[] {
+/** Grass thins and thickens in drifts, and grows taller near water. It leaves room around `clearings`. */
+export function scatterGrass(island: Island, seed: number, count: number, clearings: readonly { x: number; z: number }[] = []): Placement[] {
   const rng = createRng(seed, "island-grass");
   const drifts = createNoise(seed, "grass-drifts");
   return scatter(count, () => {
@@ -257,5 +257,5 @@ export function scatterGrass(island: Island, seed: number, count: number): Place
     if (chance > 0.62 + drifts(x * 0.9, z * 0.9) * 0.6 || !isOpenGround(island, x, z)) return undefined;
     const damp = Math.max(1.5 - island.pondReachAt(x, z), 0);
     return { x, y: island.heightAt(x, z) - 0.01, z, turn, scale: size * (1 + damp), shade };
-  });
+  }).filter(({ x, z }) => clearings.every((spot) => Math.hypot(x - spot.x, z - spot.z) > 0.33));
 }

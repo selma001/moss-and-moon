@@ -1,17 +1,19 @@
 import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
-import type { PointLight } from "three";
+import { MathUtils, type PointLight } from "three";
 import type { QualityProfile } from "@/game/quality/quality";
-import { createIslandObjects } from "@/game/interaction/objects";
+import { createIslandObjects, createPlantObjects } from "@/game/interaction/objects";
 import { createIsland, PLACES } from "@/game/terrain/island";
+import type { Plant } from "@/game/plants/plants";
 import { createLayout, scatterGrass } from "@/game/terrain/layout";
 import { Asset } from "../assets/asset";
 import { useSceneKit } from "../assets/scene-kit";
 import { Picker } from "../interaction/picker";
 import { SelectionLight } from "../interaction/selection-light";
-import { currentSky } from "./current-sky";
+import { currentConditions, currentSky } from "./current-sky";
 import { Drifting } from "./drifting";
-import { Sprout } from "./sprout";
+import { GrowingPlants } from "./growing-plants";
+import { Rain } from "./rain";
 import { Terrain } from "./terrain";
 import { Water } from "./water";
 
@@ -20,14 +22,32 @@ const FERN_TINTS = ["#d9e6cf", "#ffffff"] as const;
 const LEAF_TINTS = ["#e4ecd8", "#fff8e6"] as const;
 const STONE_TINTS = ["#e6dfe6", "#fff8f0"] as const;
 
-/** Advances the shared clock, wind and night glow for every material at once. */
+/** Seconds for wet ground to dry, more or less. */
+const DRYING = 25;
+
+/** Advances the shared clock, wind, weather and night glow for every material at once. */
 function Pulse({ calm }: { calm: boolean }) {
   const { uniforms } = useSceneKit();
   const live = useRef(uniforms);
+  const first = useRef(true);
   useFrame((_, delta) => {
+    const { time, breeze, wind, rain, wet, leaves, night } = live.current;
+    const now = currentConditions();
+    if (!now) return;
+    wind.value = now.weather.wind;
+    // Falling streaks cannot stand still, so calm motion shows rain through light and wet ground only.
+    rain.value = calm ? 0 : now.weather.rain;
     // Long pauses, such as a hidden tab, must not make everything jump.
-    if (!calm) live.current.time.value += Math.min(delta, 0.1);
-    live.current.night.value = currentSky()?.night ?? 0;
+    const step = Math.min(delta, 0.1);
+    if (!calm) {
+      time.value += step;
+      breeze.value += step * (0.6 + 0.4 * wind.value);
+    }
+    const soaked = now.weather.rain;
+    wet.value = first.current || soaked > wet.value ? soaked : MathUtils.damp(wet.value, soaked, 3 / DRYING, step);
+    first.current = false;
+    leaves.value.setRGB(now.season.leafRed, now.season.leafGreen, now.season.leafBlue);
+    night.value = currentSky()?.night ?? 0;
   });
   return null;
 }
@@ -49,13 +69,13 @@ function NightLights({ door, tree }: { door: [number, number, number]; tree: [nu
   );
 }
 
-export function IslandScene({ seed, profile, calm }: { seed: number; profile: QualityProfile; calm: boolean }) {
+export function IslandScene({ seed, plants, profile, calm }: { seed: number; plants: readonly Plant[]; profile: QualityProfile; calm: boolean }) {
   const island = useMemo(() => createIsland(seed), [seed]);
   const layout = useMemo(() => createLayout(island, seed), [island, seed]);
   const { placements: at, occluders } = layout;
-  const objects = useMemo(() => createIslandObjects(island, layout), [island, layout]);
-  const grass = useMemo(() => scatterGrass(island, seed, profile.grassTufts), [island, seed, profile.grassTufts]);
-  const { cottage, blossomTree, sprout } = PLACES;
+  const objects = useMemo(() => [...createIslandObjects(island, layout), ...createPlantObjects(island, plants)], [island, layout, plants]);
+  const grass = useMemo(() => scatterGrass(island, seed, profile.grassTufts, plants), [island, seed, profile.grassTufts, plants]);
+  const { cottage, blossomTree } = PLACES;
 
   return (
     <>
@@ -91,9 +111,8 @@ export function IslandScene({ seed, profile, calm }: { seed: number; profile: Qu
       <Asset id="water-lily" placements={at["water-lily"]} />
       <Asset id="vine" placements={at.vine} tints={LEAF_TINTS} />
 
-      <group position={[sprout.x, island.heightAt(sprout.x, sprout.z), sprout.z]} scale={0.55}>
-        <Sprout calm={calm} />
-      </group>
+      <GrowingPlants plants={plants} island={island} />
+      <Rain key={`rain-${profile.raindrops}`} count={profile.raindrops} />
       <NightLights
         door={[cottage.x + 0.35, island.heightAt(cottage.x, cottage.z) + 1.1, cottage.z + 1.95]}
         tree={[blossomTree.x - 0.2, island.heightAt(blossomTree.x, blossomTree.z) + 0.9, blossomTree.z + 1.2]}

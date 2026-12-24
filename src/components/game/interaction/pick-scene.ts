@@ -9,19 +9,24 @@ import type { Island } from "@/game/terrain/island";
 export function createPickScene(island: Island, objects: readonly WorldObject[]) {
   const material = new MeshBasicMaterial();
   const pose = new Object3D();
+  const bases = new Map(objects.flatMap(({ id, base }) => (base ? [[id, base] as const] : [])));
+  /** Places a stand-in, scaled about the foot of its object. */
+  const put = (mesh: InstancedMesh, i: number, id: string, { center, half, turn }: PickShape, size = 1) => {
+    const [bx, by, bz] = bases.get(id) ?? center;
+    pose.position.set(bx + (center[0] - bx) * size, by + (center[1] - by) * size, bz + (center[2] - bz) * size);
+    pose.rotation.y = turn;
+    pose.scale.set(half[0] * size, half[1] * size, half[2] * size);
+    pose.updateMatrix();
+    mesh.setMatrixAt(i, pose.matrix);
+  };
   const layers = (["ball", "box"] as const).map((form) => {
     const entries = objects.flatMap(({ id, shapes }) => shapes.filter((shape) => shape.form === form).map((shape) => ({ id, shape })));
     const geometry = form === "ball" ? new IcosahedronGeometry(1, 2) : new BoxGeometry(2, 2, 2);
     const mesh = new InstancedMesh(geometry, material, entries.length);
-    entries.forEach(({ shape }: { shape: PickShape }, i) => {
-      pose.position.set(...shape.center);
-      pose.rotation.y = shape.turn;
-      pose.scale.set(...shape.half);
-      pose.updateMatrix();
-      mesh.setMatrixAt(i, pose.matrix);
-    });
+    entries.forEach(({ id, shape }, i) => put(mesh, i, id, shape));
+    // Taken at full size, so it still holds when something is resized.
     mesh.computeBoundingSphere();
-    return { mesh, ids: entries.map(({ id }) => id) };
+    return { mesh, entries, ids: entries.map(({ id }) => id) };
   });
   const meshes = layers.map(({ mesh }) => mesh);
 
@@ -33,6 +38,14 @@ export function createPickScene(island: Island, objects: readonly WorldObject[])
         return layers.find(({ mesh }) => mesh === object)?.ids[instanceId] ?? null;
       }
       return null;
+    },
+    /** Resizes the stand-ins of something that grows. `size` is a share of its full size. */
+    resize(objectId: string, size: number) {
+      for (const { mesh, entries } of layers) {
+        entries.forEach(({ id, shape }, i) => {
+          if (id === objectId) put(mesh, i, id, shape, size);
+        });
+      }
     },
     dispose() {
       material.dispose();

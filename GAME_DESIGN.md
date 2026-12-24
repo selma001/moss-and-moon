@@ -11,6 +11,24 @@ Discovery, atmosphere and creative freedom come first. Nothing punishes the play
 - Dawn starts at 5:00, day at 7:30, dusk at 17:30 and night at 20:00.
 - The island lives on while the game is closed, for up to 8 real hours per absence.
 
+### The living world
+
+- **Weather:** sunny, cloudy, rainy and windy, for 2 to 10 in-game hours at a time. Rain always builds up from clouds. The weather turns over about 45 seconds.
+- **Seasons:** spring, summer, autumn and winter, 7 days each (just under 3 real hours). Spring brings flowers, summer thirst, autumn wind and golden leaves, winter rest.
+- **Plants** go from seed to sprout, young plant, fully grown and in flower. After flowering they rest and flower again.
+- Plants use water, more in sun and summer. Rain refills it. Dry plants grow slowly and wilt, then recover. They never die.
+
+| Plant | Likes | Pace |
+| --- | --- | --- |
+| Moonbell | Nights | Slow |
+| Sunflower | Heat, open sky, a lot of water | Medium |
+| Foxglove | Clouds and half shade | Medium |
+| Poppy | Sun. Hardly minds dry soil | Fast |
+| Hydrangea | Mild light and the most water | Slow |
+
+- The first visible change comes within minutes. A poppy flowers within a day or three, a sunflower takes most of a season.
+- The clock card names the season and weather. A selected plant shows its stage and how damp its soil is, in words, not numbers.
+
 ### Looking closer
 
 - Things on the island glow softly under the pointer. Clicking one circles it with light and opens a small panel.
@@ -18,7 +36,7 @@ Discovery, atmosphere and creative freedom come first. Nothing punishes the play
 - **Inspect** says what a closer look shows. Some answers change after dark.
 - **Discover** appears only where something is hidden. It reveals a thing that is really there to be found.
 - Texts describe what the player can see. They never hint at features that do not exist yet.
-- Discoveries last until the player leaves the island screen. Whether they should be saved is open.
+- Discoveries are kept with the island.
 
 ## Look
 
@@ -35,7 +53,6 @@ Panels use parchment `#F8ECDD`, a lighter tint of cream that keeps text readable
 ## Planned
 
 - **World (M1):** meadow, cottage, pond, stream, trees, flowers, glowing mushrooms, one magical tree, hidden discoveries.
-- **Plants (M3):** growth depends on species, water, light and weather.
 - **Creatures (M4):** Mosslings are curious, Lumis are shy and nocturnal, Puffkins love to jump, Dewdrops doze near water. State machines drive them, never an LLM.
 - **Items (M5):** seeds, flowers, wood, stones, mushrooms, special resources, crafting and placement.
 - **AI (M6):** dialogue, optional quests and descriptions, always with a built-in fallback.

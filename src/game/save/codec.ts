@@ -1,14 +1,12 @@
 import { z } from "zod";
+import { WEATHER_KINDS } from "@/game/environment/weather";
+import { MIN_HEALTH } from "@/game/plants/plants";
+import { GROWTH_STAGES, SPECIES_IDS } from "@/game/plants/species";
 import type { WorldState } from "@/game/world/world";
+import { MIGRATIONS, type Migrations } from "./migrations";
 
 export const SAVE_FORMAT = "moss-and-moon";
-export const SAVE_VERSION = 1;
-
-/** Upgrades a world payload from the version it is keyed by to the next one. */
-export type Migrations = Readonly<Record<number, (world: unknown) => unknown>>;
-
-/** Add an entry (and raise SAVE_VERSION) whenever the shape of WorldState changes. */
-const MIGRATIONS: Migrations = {};
+export const SAVE_VERSION = 2;
 
 const envelopeSchema = z.object({
   format: z.literal(SAVE_FORMAT),
@@ -17,12 +15,41 @@ const envelopeSchema = z.object({
   world: z.unknown(),
 });
 
+const tick = z.int().nonnegative();
+const share = z.number().min(0).max(1);
+const id = z.string().min(1).max(80);
+const isUnique = (ids: readonly string[]) => new Set(ids).size === ids.length;
+
+const weatherSchema = z.object({
+  kind: z.enum(WEATHER_KINDS),
+  previous: z.enum(WEATHER_KINDS),
+  startedAt: tick,
+  endsAt: tick,
+  spell: z.int().nonnegative(),
+});
+
+const plantSchema = z.object({
+  id,
+  species: z.enum(SPECIES_IDS),
+  x: z.number(),
+  z: z.number(),
+  stage: z.enum(GROWTH_STAGES),
+  progress: share,
+  water: share,
+  health: z.number().min(MIN_HEALTH).max(1),
+  plantedAt: tick,
+  updatedAt: tick,
+});
+
 const worldSchema: z.ZodType<WorldState> = z.object({
   seed: z.int().nonnegative(),
   islandName: z.string().min(1).max(40),
   createdAt: z.number().nonnegative(),
-  tick: z.int().nonnegative(),
+  tick,
   lastSimulatedAt: z.number().nonnegative(),
+  weather: weatherSchema,
+  plants: z.array(plantSchema).refine((plants) => isUnique(plants.map((plant) => plant.id)), "Two plants share an id"),
+  discoveries: z.array(z.object({ objectId: id, tick })).refine((found) => isUnique(found.map(({ objectId }) => objectId)), "A discovery is listed twice"),
 });
 
 export interface SaveEnvelope {

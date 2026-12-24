@@ -1,6 +1,6 @@
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
-import { BufferAttribute, BufferGeometry, Color, DoubleSide, type ShaderMaterial, Vector3 } from "three";
+import { BufferAttribute, BufferGeometry, Color, DoubleSide, type Mesh, ShaderMaterial, Vector3 } from "three";
 import { type Island, PLACES, WATER_LEVEL } from "@/game/terrain/island";
 import { useSceneKit } from "../assets/scene-kit";
 import { currentSky, lightDirection, setColor } from "./current-sky";
@@ -26,6 +26,7 @@ const fragmentShader = /* glsl */ `
   uniform vec3 lightColor;
   uniform vec3 lightFrom;
   uniform vec3 ambient;
+  uniform float rain;
   uniform vec3 glint; // hover glow of the pond, the stream and the waterfall
   varying vec4 vFlow;
   varying float vFade;
@@ -73,6 +74,17 @@ const fragmentShader = /* glsl */ `
     float streaks = smoothstep(0.62, 0.85, noise(vec2(vFlow.y * 7.0, vFlow.z * 1.6 - time * speed * 1.7))) * smoothstep(0.0, 0.5, speed);
     float foam = clamp(edge * 0.55 + ripple * 0.28 + streaks * mix(0.35, 0.8, falling), 0.0, 1.0);
     color = mix(color, vec3(0.93, 0.97, 0.95) * ambient, foam);
+
+    // Raindrops open small rings, one after another in each cell of the surface.
+    if (rain > 0.01 && speed < 1.0) {
+      vec2 cell = vWorld.xz * 2.8;
+      vec2 id = floor(cell);
+      float seed = hash(id);
+      float age = fract(time * (0.7 + seed * 0.5) + seed * 9.0);
+      vec2 middle = 0.5 + (vec2(hash(id + 3.1), hash(id + 7.7)) - 0.5) * 0.4;
+      float away = length(fract(cell) - middle);
+      color += vec3(0.5, 0.55, 0.55) * ambient * smoothstep(0.035, 0.0, abs(away - age * 0.3)) * (1.0 - age) * step(seed, rain) * 0.8;
+    }
 
     float lit = speed < 0.01 ? glint.x : mix(glint.y, glint.z, falling);
     color += lit * vec3(0.14, 0.15, 0.12) * (0.75 + a * 0.5);
@@ -172,26 +184,30 @@ function buildWater(island: Island): BufferGeometry {
 }
 
 export function Water({ island }: { island: Island }) {
-  const material = useRef<ShaderMaterial>(null);
+  const mesh = useRef<Mesh>(null);
   const haze = useRef(new Color());
   const { uniforms: scene, highlights } = useSceneKit();
   const geometry = useMemo(() => buildWater(island), [island]);
   useEffect(() => () => geometry.dispose(), [geometry]);
-  const uniforms = useMemo(
-    () => ({
+  // Built here rather than in JSX: React Three Fiber would copy the uniforms, and the shared time would stand still.
+  const material = useMemo(
+    () => new ShaderMaterial({ vertexShader, fragmentShader, transparent: true, depthWrite: false, side: DoubleSide, uniforms: {
       time: scene.time,
+      rain: scene.rain,
       skyColor: { value: new Color() },
       lightColor: { value: new Color() },
       lightFrom: { value: new Vector3() },
       ambient: { value: new Color() },
       glint: { value: new Vector3() },
-    }),
+    } }),
     [scene],
   );
+  useEffect(() => () => material.dispose(), [material]);
+
 
   useEffect(() => {
     const glow = (axis: 0 | 1 | 2) => (level: number) => {
-      material.current?.uniforms.glint?.value.setComponent(axis, level);
+      (mesh.current?.material as ShaderMaterial | undefined)?.uniforms.glint?.value.setComponent(axis, level);
     };
     const detach = [highlights.attachSurface("pond", glow(0)), highlights.attachSurface("stream", glow(1)), highlights.attachSurface("waterfall", glow(2))];
     return () => detach.forEach((stop) => stop());
@@ -199,7 +215,7 @@ export function Water({ island }: { island: Island }) {
 
   useFrame(() => {
     const sky = currentSky();
-    const live = material.current?.uniforms;
+    const live = (mesh.current?.material as ShaderMaterial | undefined)?.uniforms;
     if (!sky || !live) return;
     // By night the surface picks up the brighter haze around the moon.
     setColor(live.skyColor!.value, sky.zenith).lerp(setColor(haze.current, sky.horizon), sky.night).lerp(WHITE, 0.25);
@@ -209,9 +225,5 @@ export function Water({ island }: { island: Island }) {
     setColor(live.ambient!.value, sky.horizon).lerp(WHITE, 0.6 * (1 - sky.night)).multiplyScalar(1 + sky.night * 0.9);
   });
 
-  return (
-    <mesh geometry={geometry} renderOrder={1}>
-      <shaderMaterial ref={material} uniforms={uniforms} vertexShader={vertexShader} fragmentShader={fragmentShader} transparent depthWrite={false} side={DoubleSide} />
-    </mesh>
-  );
+  return <mesh ref={mesh} geometry={geometry} material={material} renderOrder={1} />;
 }

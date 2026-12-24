@@ -8,12 +8,13 @@ export interface QualityProfile {
   grassTufts: number;
   petals: number;
   motes: number;
+  raindrops: number;
 }
 
 export const QUALITY_PROFILES: Record<QualityTier, QualityProfile> = {
-  low: { maxPixelRatio: 1, shadowMapSize: false, grassTufts: 1100, petals: 8, motes: 24 },
-  medium: { maxPixelRatio: 1.5, shadowMapSize: 1024, grassTufts: 2800, petals: 18, motes: 45 },
-  high: { maxPixelRatio: 2, shadowMapSize: 2048, grassTufts: 5000, petals: 30, motes: 70 },
+  low: { maxPixelRatio: 1, shadowMapSize: false, grassTufts: 1100, petals: 8, motes: 24, raindrops: 260 },
+  medium: { maxPixelRatio: 1.5, shadowMapSize: 1024, grassTufts: 2800, petals: 18, motes: 45, raindrops: 480 },
+  high: { maxPixelRatio: 2, shadowMapSize: 2048, grassTufts: 5000, petals: 30, motes: 70, raindrops: 750 },
 };
 
 export interface DeviceHints {

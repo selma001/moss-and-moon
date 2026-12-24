@@ -1,6 +1,6 @@
 import { PerformanceMonitor } from "@react-three/drei";
 import { Canvas, useFrame } from "@react-three/fiber";
-import { type RefObject, useRef } from "react";
+import { type RefObject, useMemo, useRef } from "react";
 import { CAMERA } from "@/game/camera/limits";
 import { lowerTier, QUALITY_PROFILES } from "@/game/quality/quality";
 import { selectTier, useSettingsStore } from "@/store/settings-store";
@@ -25,9 +25,20 @@ function stepDownWhenSlow() {
   if (quality === "auto") setAutoTier(lowerTier(autoTier));
 }
 
+/**
+ * Which plants exist and where they stand. The list keeps its identity while they grow, so
+ * growth never re-renders the scene; only planting or removing one would.
+ */
+function useStandingPlants() {
+  const standing = useWorldStore((state) => selectWorld(state)?.plants.map(({ id, x, z }) => `${id}@${x},${z}`).join() ?? "");
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- the text stands for the plants it was made from
+  return useMemo(() => selectWorld(useWorldStore.getState())?.plants ?? [], [standing]);
+}
+
 export function WorldCanvas({ rigRef, onDrawn }: { rigRef: RefObject<CameraRig | null>; onDrawn: () => void }) {
   const profile = QUALITY_PROFILES[useSettingsStore(selectTier)];
   const seed = useWorldStore((state) => selectWorld(state)?.seed ?? 0);
+  const plants = useStandingPlants();
   const calm = useCalmMotion();
 
   return (
@@ -46,7 +57,7 @@ export function WorldCanvas({ rigRef, onDrawn }: { rigRef: RefObject<CameraRig |
       <CameraRigControls rigRef={rigRef} calm={calm} />
       <Atmosphere shadowMapSize={profile.shadowMapSize} />
       <SceneKitProvider>
-        <IslandScene seed={seed} profile={profile} calm={calm} />
+        <IslandScene seed={seed} plants={plants} profile={profile} calm={calm} />
       </SceneKitProvider>
       <FirstFrame onDrawn={onDrawn} />
     </Canvas>

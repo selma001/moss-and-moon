@@ -1,13 +1,26 @@
+import { applyWeather } from "@/game/environment/weather-light";
+import { sampleSeason, type SeasonEffects } from "@/game/environment/seasons";
+import { type Conditions, sampleWeather } from "@/game/environment/weather";
 import { type Rgb, sampleSky, type SkySample } from "@/game/environment/sky";
 import { visualTick } from "@/game/simulation/engine";
 import { minuteOfDayAt } from "@/game/time/clock";
 import { type Color, SRGBColorSpace } from "three";
 import { selectWorld, useWorldStore } from "@/store/world-store";
 
-/** The sky at this moment of the world clock. Call it inside a frame, not while rendering. */
+/** The weather and season at this moment of the world clock. Call it inside a frame, not while rendering. */
+export function currentConditions(): { weather: Conditions; season: SeasonEffects } | undefined {
+  const world = selectWorld(useWorldStore.getState());
+  if (!world) return undefined;
+  const tick = visualTick(world, Date.now());
+  return { weather: sampleWeather(world.weather, tick), season: sampleSeason(tick) };
+}
+
+/** The sky at this moment, with the weather in it. Call it inside a frame, not while rendering. */
 export function currentSky(): SkySample | undefined {
   const world = selectWorld(useWorldStore.getState());
-  return world && sampleSky(minuteOfDayAt(visualTick(world, Date.now())));
+  if (!world) return undefined;
+  const tick = visualTick(world, Date.now());
+  return applyWeather(sampleSky(minuteOfDayAt(tick)), sampleWeather(world.weather, tick), sampleSeason(tick));
 }
 
 export const setColor = (target: Color, [r, g, b]: Rgb) => target.setRGB(r, g, b, SRGBColorSpace);

@@ -1,5 +1,35 @@
 # Development log
 
+## 2026-12-24: M3, living world simulation
+
+**Built**
+
+- Weather, seasons, a combined environment, and plants with water, health and five stages of growth
+- Five species and 14 plants, each species drawn in one call
+- Rain, pond rings, wet ground, stronger wind, clouded light and seasonal leaves
+- Save version 2 with weather, plants and lasting discoveries, and a migration from version 1
+
+**Fixed along the way**
+
+- The pond, stream and waterfall had stood still since M1, and the selection light since M2. React Three Fiber had copied their clock.
+- The first young plants could not be seen in the grass. They now have clearings, larger seedlings and fuller leaves in a deeper green than the grass.
+- The rain was culled because its streaks faced away from the camera.
+
+**Checked**
+
+- Type check, lint and production build pass
+- 175 unit tests and 27 browser tests pass
+- Simulated a year on six islands to balance growth, rain and drought
+
+**Measured** (production build, 1920 × 1080, Edge, Intel UHD Graphics, 4 seconds each, every plant in flower, frame limit off)
+
+| Detail | Sunny | Rainy | Draw calls |
+| --- | --- | --- | --- |
+| Low | 170 FPS | 160 FPS | 49 to 50 |
+| High | 131 FPS | 125 FPS | 50 to 51 |
+
+With the normal frame limit it holds 60 FPS on both, in rain. Catching up on 8 hours takes about 20 ms.
+
 ## 2026-12-24: M2, object interaction
 
 **Built**

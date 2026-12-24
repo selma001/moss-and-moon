@@ -8,10 +8,10 @@ stores       src/store                   Zustand: the only link between session 
 session      src/game/session            load, tick, autosave, flush
 persistence  src/game/save               IndexedDB, versions, recovery
 interaction  src/game/interaction        what can be selected, and what can be done with it
-simulation   src/game/{simulation,time,world}   pure functions
+simulation   src/game/{simulation,time,world,environment,plants}   pure functions
 ```
 
-`src/game/{simulation,time,world,save,interaction}` may not import React, Three.js, Zustand, components or stores. All but `save` may not call `Math.random` or `Date.now` either. ESLint enforces both rules.
+`src/game/{simulation,time,world,environment,plants,save,interaction}` may not import React, Three.js, Zustand, components or stores. All but `save` may not call `Math.random` or `Date.now` either. ESLint enforces both rules.
 
 ## Simulation
 
@@ -21,9 +21,50 @@ simulation   src/game/{simulation,time,world}   pure functions
 - Live play, hidden tabs and offline progression all use this one function, so they cannot disagree.
 - At most 8 real hours (20 in-game days) are simulated after an absence.
 - If the device clock moves backwards, the world re-anchors to the new time.
-- New systems (growth, water, weather) are called from `stepWorld`, in a fixed order.
+- Every system is called from `stepWorld`, in a fixed order. See "The living world".
 
 Randomness comes from `createRng(seed, stream)`. Give each system its own stream name, so adding a draw in one never changes another.
+
+## The living world
+
+`stepWorld` runs these in order. Each step reads only what earlier ones produced.
+
+| Step | Where | What it does |
+| --- | --- | --- |
+| 1. Clock | `simulation/engine.ts` | Adds one tick |
+| 2. Weather | `environment/weather.ts` | Starts the next spell when the current one ends |
+| 3. Environment | `environment/environment.ts` | Combines hour, weather and season into sunlight, night, rain, wind and warmth |
+| 4. Plants | `plants/plants.ts` | Uses water, changes health, grows |
+
+- **One clock.** Seasons and sunlight are worked out from `tick`. Only the current weather spell is stored.
+- **Weather** is a spell with a kind, a start and an end. Spell number `n` uses its own random stream, so the same seed always gives the same weather. A table says what may follow what, and seasons change the odds. Changes blend over 45 ticks.
+- **Seasons** last 7 days. The last day of a season drifts into the next.
+- **Plants** are stepped every 10th tick of the world clock, always the same ones however the time is divided. That keeps 8 hours of catch-up around 20 ms, and the `plants` list keeps its identity in between, so nothing redraws needlessly.
+- **Plants never die.** Lack of water or light slows them to 12% at worst for each cause, and health stops falling at 0.35.
+
+### What is stored
+
+| Field | Contents |
+| --- | --- |
+| `weather` | `kind`, `previous`, `startedAt`, `endsAt`, `spell` |
+| `plants[]` | `id`, `species`, `x`, `z`, `stage`, `progress`, `water`, `health`, `plantedAt`, `updatedAt` |
+| `discoveries[]` | `objectId` and the `tick` it was found, oldest first |
+
+### Extend it
+
+- **Tune** weather, seasons or species in their tables: `WEATHER`, `SEASON_EFFECTS`, `SPECIES`. No code changes.
+- **Add a species:** an entry in `SPECIES`, a model in `components/game/models/plants.ts`, a text in `KINDS` and a size in `PLANT_SIZES`. TypeScript names whatever is missing.
+- **Add a system** (creatures in M4): a pure step called from `stepWorld` after the plants. It gets the same `Environment`.
+- **Watering:** `waterPlant(plant, amount)` exists and is tested, but nothing calls it yet. Add an action outcome that the game session applies, the way `discover` works.
+- **Planting:** adding to `plants` is enough. The scene notices new ids by itself.
+
+### How it is drawn
+
+- One mesh per species contains soil, seedling, leaves, buds and flowers. The shader scales each part of each plant, so a species is one draw call at any mix of stages. `plantForm` gives the sizes and is continuous, so nothing pops.
+- `applyWeather` lays weather and season over `sampleSky`. Everything that reads `currentSky` follows.
+- Rain is one instanced draw call moved by its shader, and is not drawn in dry weather.
+- Wind, rain, wetness and seasonal leaf colour are shared uniforms set once per frame in `island.tsx`.
+- Create a material with shared uniforms using `new ShaderMaterial`, not `<shaderMaterial uniforms>`. React Three Fiber copies uniforms given in JSX, and the copy never changes. This had frozen the water since M1.
 
 ## Session
 
@@ -41,7 +82,11 @@ Each save is `{ format, version, savedAt, world }`, checked with Zod on load.
 | Save from a newer build | Left untouched; the game asks the player to reload |
 | Storage unavailable | Playable, with a visible warning. Nothing is written that session |
 
-To change `WorldState`: raise `SAVE_VERSION`, add a migration for the old version, update `worldSchema`, and add a test.
+### Version 2
+
+Version 2 added `weather`, `plants` and `discoveries`. Opening a version 1 island keeps its name, seed, age and time, starts it in sunshine, gives it the first plants and an empty collection. The version 1 save stays in the `previous` slot until the second save.
+
+To change `WorldState`: raise `SAVE_VERSION`, add a migration in `migrations.ts`, update `worldSchema`, and add a test.
 
 Settings live in `localStorage`, separately from the island.
 
@@ -73,7 +118,7 @@ pointer → Picker → interaction system → interaction store → panel, highl
 | Kinds | `src/game/interaction/kinds.ts` | Name, category, texts and allowed actions of each sort of object |
 | Objects | `objects.ts` | Builds the objects of an island from its layout: stable id, model copies, pick shapes, outline |
 | Actions | `actions.ts` | The action registry, with Inspect and Discover |
-| System | `system.ts` | The only place that changes what is hovered, selected or discovered |
+| System | `system.ts` | The only place that changes what is hovered or selected, and that runs actions |
 | Taps | `tap.ts` | Tells a click from a drag, a pinch and a long press |
 | Views | `src/components/game/interaction` | Raycasting, glow and selection light |
 
@@ -88,11 +133,11 @@ pointer → Picker → interaction system → interaction store → panel, highl
 2. Register it in `src/store/interaction-store.ts`.
 3. Add its id to the `actions` of each kind that offers it. The panel shows the button by itself.
 
-`perform` changes nothing. It returns an outcome, and the system carries it out after checking that the action exists, is offered by that object and is available. An action that changes the world, such as watering in M3, should add a new kind of outcome that the system hands to the game session.
+`perform` changes nothing. It returns an outcome, and the system carries it out after checking that the action exists, is offered by that object and is available. An action that changes the world adds a kind of outcome that is handed to the game session. Discover is the example: `discovers` → `onDiscover` → `session.discover`, which stores and saves it.
 
 ### Add an object
 
-Describe it in `KINDS`, then add it in `createIslandObjects` or call `interaction.register(objects)` from the feature that owns it. `register` returns a function that removes the objects again. It refuses duplicate ids and unknown actions. Something with its own renderer calls `highlights.attachSurface(id, setGlow)` to receive the glow. The picker tests the shapes it is given when the island loads, so moving creatures will need to update theirs in M4.
+Describe it in `KINDS`, then add it in `createIslandObjects` or call `interaction.register(objects)` from the feature that owns it. `register` returns a function that removes the objects again. It refuses duplicate ids and unknown actions. Something with its own renderer calls `highlights.attachSurface(id, setGlow)` to receive the glow. Something that grows sets `base` and is resized with `pickScene.resize`. Moving creatures will need a similar call in M4.
 
 ## Models
 

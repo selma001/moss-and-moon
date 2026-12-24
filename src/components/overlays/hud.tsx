@@ -1,5 +1,6 @@
 import { useRef } from "react";
 import { HomeIcon, LeafIcon, PhaseIcon } from "@/components/ui/icons";
+import { seasonAt } from "@/game/environment/seasons";
 import { formatTime, readClock } from "@/game/time/clock";
 import { selectWorld, useWorldStore } from "@/store/world-store";
 import { ArrivalNote } from "./arrival-note";
@@ -10,6 +11,8 @@ export function Hud({ onStartOver, onResetView }: { onStartOver: () => Promise<v
   const settings = useRef<HTMLDialogElement>(null);
   const islandName = useWorldStore((state) => selectWorld(state)?.islandName);
   const clock = readClock(useWorldStore((state) => selectWorld(state)?.tick ?? 0));
+  const weather = useWorldStore((state) => selectWorld(state)?.weather.kind);
+  const season = useWorldStore((state) => seasonAt(selectWorld(state)?.tick ?? 0));
   const unsaved = useWorldStore((state) => state.persistence.kind === "failed" || state.persistence.kind === "unavailable");
 
   return (
@@ -22,6 +25,11 @@ export function Hud({ onStartOver, onResetView }: { onStartOver: () => Promise<v
             <p className="text-sm text-forest-soft tabular-nums">
               Day {clock.day}, {formatTime(clock.minuteOfDay)}
             </p>
+            {weather && (
+              <p className="text-sm text-forest-soft first-letter:uppercase">
+                {season}, {weather === "sunny" && clock.phase === "night" ? "clear" : weather}
+              </p>
+            )}
           </div>
         </div>
         <div className="flex gap-2">

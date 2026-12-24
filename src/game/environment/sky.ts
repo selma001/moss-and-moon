@@ -15,6 +15,8 @@ export interface SkySample {
   sunHeight: number;
   /** East to west position of the sun, from -1 to 1. */
   sunAcross: number;
+  /** How much of the sky is covered, from 0 to 1. Always 0 until the weather is applied. */
+  cloud: number;
 }
 
 interface SkyKey {
@@ -56,7 +58,11 @@ const KEYS: readonly SkyKey[] = [
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 const mixRgb = (a: Rgb, b: Rgb, t: number): Rgb => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)];
 
-/** Pure function from the in-game clock to everything the lighting needs. */
+const sunAngleAt = (minuteOfDay: number) => ((minuteOfDay - 360) / MINUTES_PER_DAY) * Math.PI * 2;
+/** Height of the sun, from -1 (midnight) to 1 (noon). */
+export const sunHeightAt = (minuteOfDay: number) => Math.sin(sunAngleAt(minuteOfDay));
+
+/** Pure function from the in-game clock to everything the lighting needs under a clear sky. */
 export function sampleSky(minuteOfDay: number): SkySample {
   const nextIndex = Math.max(1, KEYS.findIndex((k) => k.minute > minuteOfDay));
   const from = KEYS[nextIndex - 1]!;
@@ -64,8 +70,7 @@ export function sampleSky(minuteOfDay: number): SkySample {
   const linear = Math.min(Math.max((minuteOfDay - from.minute) / (to.minute - from.minute), 0), 1);
   const t = linear * linear * (3 - 2 * linear);
 
-  const angle = ((minuteOfDay - 360) / MINUTES_PER_DAY) * Math.PI * 2;
-  const sunHeight = Math.sin(angle);
+  const sunHeight = sunHeightAt(minuteOfDay);
   // Fades to zero at the horizon, where the light source swaps between sun and moon.
   const strength = Math.min(Math.abs(sunHeight) * 3, 1);
 
@@ -77,6 +82,7 @@ export function sampleSky(minuteOfDay: number): SkySample {
     ambientIntensity: mix(from.ambient, to.ambient, t),
     night: mix(from.night, to.night, t),
     sunHeight,
-    sunAcross: -Math.cos(angle),
+    sunAcross: -Math.cos(sunAngleAt(minuteOfDay)),
+    cloud: 0,
   };
 }

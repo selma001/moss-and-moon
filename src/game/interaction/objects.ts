@@ -1,5 +1,7 @@
 import type { AssetId } from "@/game/assets/manifest";
 import type { Island, Point } from "@/game/terrain/island";
+import { type Plant, plantForm } from "@/game/plants/plants";
+import type { SpeciesId } from "@/game/plants/species";
 import { PLACES, WATER_LEVEL } from "@/game/terrain/island";
 import type { Layout, Placement } from "@/game/terrain/layout";
 import { type KindId, KINDS, type ObjectKind } from "./kinds";
@@ -26,6 +28,8 @@ export interface WorldObject {
   parts: readonly { asset: AssetId; index: number }[];
   /** Closed lines on the ground around it, for the selection light. */
   outlines: readonly (readonly Point[])[];
+  /** Where it stands, for things whose size changes. Their shapes are given at full size. */
+  base?: Vec3;
 }
 
 type LocalShape = Pick<PickShape, "form" | "center" | "half">;
@@ -129,7 +133,7 @@ export function createIslandObjects(island: Island, { placements, clusters }: La
     parts: [...lilies.parts, ...(placements["water-lily"] ?? []).map((_, index) => ({ asset: "water-lily" as const, index }))],
   };
 
-  objects.push(createPond(island), createStream(island), createWaterfall(island), createSprout(island));
+  objects.push(createPond(island), createStream(island), createWaterfall(island));
   return objects;
 }
 
@@ -185,16 +189,34 @@ function createWaterfall(island: Island): WorldObject {
   };
 }
 
-function createSprout(island: Island): WorldObject {
-  const { x, z } = PLACES.sprout;
-  return {
-    id: "sprout",
-    kind: KINDS.sprout,
-    shapes: [{ form: "box", center: [x, island.heightAt(x, z) + 0.27, z], half: [0.2, 0.3, 0.16], turn: 0 }],
-    parts: [],
-    outlines: [circle(x, z, 0.36)],
-  };
+/** Height and half the width of each species, fully grown. */
+const PLANT_SIZES: Record<SpeciesId, readonly [height: number, half: number]> = {
+  moonbell: [0.85, 0.24],
+  sunflower: [1.28, 0.26],
+  foxglove: [0.95, 0.22],
+  poppy: [0.52, 0.2],
+  hydrangea: [0.57, 0.36],
+};
+
+/** Every plant is an object of its own, under the same id as in the world. */
+export function createPlantObjects(island: Island, plants: readonly Plant[]): WorldObject[] {
+  return plants.map(({ id, species, x, z }) => {
+    const [height, half] = PLANT_SIZES[species];
+    const y = island.heightAt(x, z);
+    return {
+      id,
+      // The one the island began with hides a secret.
+      kind: id === "sprout" ? KINDS.sprout : KINDS[species],
+      shapes: [{ form: "box", center: [x, y + height / 2, z], half: [half, height / 2, half], turn: 0 }],
+      parts: [],
+      outlines: [circle(x, z, half + 0.16)],
+      base: [x, y, z],
+    };
+  });
 }
+
+/** How much of its full size a plant fills. Seeds count as larger than they are, so they can be pointed at. */
+export const pickSizeOf = (plant: Plant) => Math.max(plantForm(plant).foliage, 0.36);
 
 /** Whether a hill or bank stands between the viewer and a point. */
 export function isBehindGround(island: Island, [fx, fy, fz]: Vec3, [tx, ty, tz]: Vec3): boolean {

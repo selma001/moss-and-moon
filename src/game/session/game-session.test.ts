@@ -94,6 +94,23 @@ it("starts over with a different island", async () => {
   expect(saved.at(-1)?.seed).toBe(readyWorld(views).world.seed);
 });
 
+it("keeps discoveries in the world, once each, and saves them at once", async () => {
+  const { session, saved, views } = setup(async () => ({ status: "empty" }));
+  await session.start();
+  await vi.advanceTimersByTimeAsync(4000);
+  session.discover("sprout");
+  session.discover("sprout");
+  await vi.advanceTimersByTimeAsync(0);
+  expect(readyWorld(views).world.discoveries).toEqual([{ objectId: "sprout", tick: 4 }]);
+  expect(saved).toHaveLength(2);
+  expect(saved.at(-1)?.discoveries).toHaveLength(1);
+  await vi.advanceTimersByTimeAsync(3000);
+  expect(readyWorld(views).world.discoveries).toHaveLength(1);
+
+  await session.startOver();
+  expect(readyWorld(views).world.discoveries).toEqual([]);
+});
+
 it("does nothing when disposed before loading finishes", async () => {
   let finish: (result: LoadResult) => void = () => {};
   const { session, repository, views } = setup(() => new Promise((resolve) => (finish = resolve)));

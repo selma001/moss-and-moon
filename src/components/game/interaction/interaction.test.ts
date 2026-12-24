@@ -1,6 +1,7 @@
 import { InstancedBufferAttribute, Raycaster, Vector3 } from "three";
 import { expect, it } from "vitest";
-import { createIslandObjects } from "@/game/interaction/objects";
+import { createPlant } from "@/game/plants/plants";
+import { createIslandObjects, createPlantObjects } from "@/game/interaction/objects";
 import { createIsland, PLACES } from "@/game/terrain/island";
 import { createLayout } from "@/game/terrain/layout";
 import { createHighlights } from "./highlights";
@@ -19,6 +20,21 @@ it("finds what is under a ray, and nothing over empty ground or sky", () => {
   expect(pick(PLACES.pond.x + 0.1, 0.3, PLACES.pond.z + 0.1)).toBe("pond");
   expect(pick(-1, island.heightAt(-1, 4.6), 4.6)).toBeNull();
   expect(pick(0, 30, -20)).toBeNull();
+  scene.dispose();
+});
+
+it("follows the size of something that grows", () => {
+  const plants = [createPlant("sunflower", "sunflower", { x: -1, z: 4.6 }, 0)];
+  const scene = createPickScene(island, createPlantObjects(island, plants));
+  const top = new Vector3(-1, island.heightAt(-1, 4.6) + 1.1, 4.6);
+  const foot = new Vector3(-1, island.heightAt(-1, 4.6) + 0.2, 4.6);
+  const eye = new Vector3(-1, 3, 19);
+  const pick = (target: Vector3) => scene.pick(new Raycaster(eye, target.clone().sub(eye).normalize()));
+  expect([pick(top), pick(foot)]).toEqual(["sunflower", "sunflower"]);
+  scene.resize("sunflower", 0.4);
+  expect([pick(top), pick(foot)]).toEqual([null, "sunflower"]);
+  scene.resize("sunflower", 1);
+  expect(pick(top)).toBe("sunflower");
   scene.dispose();
 });
 

@@ -1,3 +1,4 @@
+import type { Plant } from "@/game/plants/plants";
 import type { ActionContext, ActionId, ActionRegistry } from "./actions";
 import type { WorldObject } from "./objects";
 
@@ -33,28 +34,32 @@ export interface InteractionSystem {
 export interface InteractionOptions {
   actions: ActionRegistry;
   isNight: () => boolean;
+  /** Discoveries belong to the world, which keeps and saves them. */
+  isDiscovered: (objectId: string) => boolean;
+  onDiscover: (objectId: string) => void;
+  /** The living plant behind an object, if it is one. */
+  plantOf?: ((objectId: string) => Plant | undefined) | undefined;
   /** Receives every new state. */
   output: (state: InteractionState) => void;
 }
 
-/** Owns what is hovered, selected and discovered. Everything that happens to an object goes through here. */
-export function createInteractionSystem({ actions, isNight, output }: InteractionOptions): InteractionSystem {
+/** Owns what is hovered and selected. Everything that happens to an object goes through here. */
+export function createInteractionSystem({ actions, isNight, isDiscovered, onDiscover, plantOf, output }: InteractionOptions): InteractionSystem {
   const objects = new Map<string, WorldObject>();
-  const discovered = new Set<string>();
   let state = NO_INTERACTION;
 
   const publish = (change: Partial<InteractionState>) => {
     state = { ...state, ...change };
     output(state);
   };
-  const contextOf = (object: WorldObject): ActionContext => ({ object, isNight: isNight(), isDiscovered: discovered.has(object.id) });
+  const contextOf = (object: WorldObject): ActionContext => ({ object, isNight: isNight(), isDiscovered: isDiscovered(object.id), plant: plantOf?.(object.id) });
   const offeredFor = (object: WorldObject) =>
     object.kind.actions.flatMap((id) => {
       const action = actions.get(id);
       return action?.isAvailable(contextOf(object)) ? [{ id, label: action.label }] : [];
     });
   const knownSecret = ({ id, kind }: WorldObject): Note | null =>
-    discovered.has(id) && kind.secret ? { text: kind.secret, tone: "discovery" } : null;
+    isDiscovered(id) && kind.secret ? { text: kind.secret, tone: "discovery" } : null;
 
   return {
     register(added) {
@@ -67,10 +72,7 @@ export function createInteractionSystem({ actions, isNight, output }: Interactio
       }
       added.forEach((object) => objects.set(object.id, object));
       return () => {
-        ids.forEach((id) => {
-          objects.delete(id);
-          discovered.delete(id);
-        });
+        ids.forEach((id) => objects.delete(id));
         if (state.hovered && ids.has(state.hovered.id)) publish({ hovered: null });
         if (state.selected && ids.has(state.selected.id)) publish({ selected: null, actions: [], note: null });
       };
@@ -97,7 +99,7 @@ export function createInteractionSystem({ actions, isNight, output }: Interactio
       if (!action.isAvailable(context)) return { ok: false, reason: "unavailable" };
 
       const { note, discovers } = action.perform(context);
-      if (discovers) discovered.add(object.id);
+      if (discovers) onDiscover(object.id);
       publish({ actions: offeredFor(object), note: { text: note, tone: discovers ? "discovery" : "plain" } });
       return { ok: true };
     },

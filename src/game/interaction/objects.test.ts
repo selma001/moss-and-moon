@@ -3,13 +3,23 @@ import { createIsland, PLACES } from "../terrain/island";
 import { createLayout } from "../terrain/layout";
 import { discover, inspect } from "./actions";
 import { KINDS } from "./kinds";
-import { createIslandObjects, isBehindGround } from "./objects";
+import { createFirstPlants } from "../plants/first-plants";
+import { createPlant } from "../plants/plants";
+import { createIslandObjects, createPlantObjects, isBehindGround, pickSizeOf } from "./objects";
 
 const build = (seed: number) => {
   const island = createIsland(seed);
   const layout = createLayout(island, seed);
-  return { island, layout, objects: createIslandObjects(island, layout) };
+  return { island, layout, objects: [...createIslandObjects(island, layout), ...createPlantObjects(island, createFirstPlants(seed, 0))] };
 };
+
+it("makes plants easier to point at as they grow", () => {
+  const plant = createPlant("sunflower", "a", { x: 0, z: 0 }, 0);
+  const sizes = (["seed", "young", "mature"] as const).map((stage) => pickSizeOf({ ...plant, stage, progress: 0.5 }));
+  expect(sizes[0]).toBeGreaterThan(0.2);
+  expect(sizes[1]).toBeGreaterThan(sizes[0]!);
+  expect(sizes[2]).toBe(1);
+});
 
 describe.each([1, 99, 123456, 4294967295])("island %i", (seed) => {
   const { layout, objects } = build(seed);

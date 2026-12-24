@@ -1,3 +1,6 @@
+import { sampleEnvironment } from "@/game/environment/environment";
+import { stepWeather } from "@/game/environment/weather";
+import { stepPlants } from "@/game/plants/plants";
 import type { WorldState } from "@/game/world/world";
 
 export interface SimulationConfig {
@@ -20,9 +23,21 @@ export interface AdvanceResult {
   skippedMs: number;
 }
 
-/** One fixed step. Every simulation system is called from here, in a fixed order. */
+/**
+ * Plants change over hours, so they are stepped every tenth tick. It is always the
+ * same ticks of the world clock, however the time is divided into advances.
+ */
+export const PLANT_INTERVAL = 10;
+
+/**
+ * One fixed step. Every simulation system is called from here, in a fixed order:
+ * clock, weather, environment, plants. Each reads only what earlier ones produced.
+ */
 function stepWorld(world: WorldState): WorldState {
-  return { ...world, tick: world.tick + 1 };
+  const tick = world.tick + 1;
+  const weather = stepWeather(world.weather, world.seed, tick);
+  const plants = tick % PLANT_INTERVAL === 0 ? stepPlants(world.plants, sampleEnvironment(weather, tick), tick) : world.plants;
+  return { ...world, tick, weather, plants };
 }
 
 /**

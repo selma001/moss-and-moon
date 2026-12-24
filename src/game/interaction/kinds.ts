@@ -1,3 +1,4 @@
+import type { GrowthStage } from "@/game/plants/species";
 import type { ActionId } from "./actions";
 
 export const CATEGORIES = {
@@ -20,12 +21,22 @@ export interface ObjectKind {
   actions: readonly ActionId[];
   /** What a closer look shows, by day and, where it differs, after dark. */
   closer: { day: string; night?: string };
+  /** What a closer look shows at each stage of growth, for living plants. */
+  stages?: Record<GrowthStage, string>;
   /** Something hidden, revealed by the Discover action. */
   secret?: string;
 }
 
 const LOOK = ["inspect"] as const;
 const LOOK_AND_DISCOVER = ["inspect", "discover"] as const;
+
+const MOONBELL = {
+  seed: "A pale seed that glints in the soil.",
+  sprout: "Two small leaves. They look brighter once the sun is down.",
+  young: "A slender stem with silvery leaves.",
+  mature: "The bud is shut tight.",
+  flowering: "The bells are open, and light gathers inside them.",
+};
 
 /** Every text here describes something that is really in the scene. */
 export const KINDS = {
@@ -203,12 +214,77 @@ export const KINDS = {
     closer: { day: "It thins into mist long before it could land on anything." },
   },
   sprout: {
-    name: "Young sprout",
+    name: "Moonbell",
     category: "curiosity",
-    description: "A single stem with two leaves and a closed bud.",
+    description: "It does most of its growing after dark.",
     actions: LOOK_AND_DISCOVER,
-    closer: { day: "The bud is shut tight." },
-    secret: "The bud gives off a faint light of its own. Nothing else on the island looks like it.",
+    closer: { day: "Its leaves are cool to the touch." },
+    stages: MOONBELL,
+    secret: "It gives off a faint light of its own. Nothing else on the island grows quite like it.",
+  },
+  moonbell: {
+    name: "Moonbell",
+    category: "curiosity",
+    description: "It does most of its growing after dark.",
+    actions: LOOK,
+    closer: { day: "Its leaves are cool to the touch." },
+    stages: MOONBELL,
+  },
+  sunflower: {
+    name: "Sunflower",
+    category: "flower",
+    description: "Fond of warm days and open sky. Drinks a lot.",
+    actions: LOOK,
+    closer: { day: "The stem is thick and a little bristly." },
+    stages: {
+      seed: "A striped seed, pressed into a small mound of soil.",
+      sprout: "Two round leaves on a pale stem.",
+      young: "Broad leaves, one above the other, on a stem that gets taller every sunny day.",
+      mature: "A fat green bud sits at the top.",
+      flowering: "A wide golden face, packed with seeds in the middle.",
+    },
+  },
+  foxglove: {
+    name: "Foxglove",
+    category: "flower",
+    description: "Happiest under clouds or in half shade.",
+    actions: LOOK,
+    closer: { day: "The leaves are soft and slightly furry." },
+    stages: {
+      seed: "A few seeds as fine as dust, on a small mound of soil.",
+      sprout: "Two small leaves, held close to the ground.",
+      young: "A rosette of soft leaves with a spire starting to rise from it.",
+      mature: "Closed buds line the spire from bottom to top.",
+      flowering: "Speckled bells hang along the spire.",
+    },
+  },
+  poppy: {
+    name: "Poppy",
+    category: "flower",
+    description: "Grows fast, flowers briefly, and hardly minds dry soil.",
+    actions: LOOK,
+    closer: { day: "The stems are thin and covered in fine hairs." },
+    stages: {
+      seed: "A tiny dark seed on a small mound of soil.",
+      sprout: "Two leaves, no bigger than a fingernail.",
+      young: "Feathery leaves and thin, bending stems.",
+      mature: "The buds hang their heads, still closed.",
+      flowering: "Papery coral petals around a dark centre.",
+    },
+  },
+  hydrangea: {
+    name: "Hydrangea",
+    category: "flower",
+    description: "A slow, leafy bush that needs plenty of water.",
+    actions: LOOK,
+    closer: { day: "The leaves are big, with toothed edges." },
+    stages: {
+      seed: "Fine seeds on a small mound of damp soil.",
+      sprout: "Two leaves, already a deep green.",
+      young: "A low cushion of leaves, filling out slowly.",
+      mature: "Tight green clusters sit between the leaves.",
+      flowering: "Round clusters of small flowers, blue on one side and lilac on the other.",
+    },
   },
 } as const satisfies Record<string, ObjectKind>;
 

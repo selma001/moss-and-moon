@@ -6,6 +6,13 @@ import { decodeSave, encodeSave } from "./codec";
 import { createSaveRepository, type SaveRepository } from "./repository";
 
 const world = createWorld(9, 1000);
+/** A save exactly as version 1 wrote it. Never update it: real players have these. */
+const VERSION_1 = {
+  format: "moss-and-moon",
+  version: 1,
+  savedAt: 1_800_000_000_000,
+  world: { seed: 1234, islandName: "Bramblewick", createdAt: 1_799_000_000_000, tick: 30_410, lastSimulatedAt: 1_800_000_000_000 },
+};
 
 describe("decodeSave", () => {
   it("round-trips through JSON", () => {
@@ -20,7 +27,7 @@ describe("decodeSave", () => {
 
   it("runs each migration in order", () => {
     const { islandName, ...rest } = world;
-    const old = { ...encodeSave(world, 1), world: { ...rest, title: islandName } };
+    const old = { ...encodeSave(world, 1), version: 1, world: { ...rest, title: islandName } };
     const migrations = {
       1: (w: unknown) => ({ ...(w as object), step: 1 }),
       2: (w: unknown) => ({ ...rest, islandName: `${(w as { title: string }).title}${(w as { step: number }).step}` }),
@@ -29,7 +36,7 @@ describe("decodeSave", () => {
   });
 
   it("reports missing and failing migrations as invalid", () => {
-    const save = encodeSave(world, 1);
+    const save = { ...encodeSave(world, 1), version: 1 };
     const throws = { 1: () => { throw new Error("no"); } };
     expect(decodeSave(save, {}, 2)).toMatchObject({ ok: false, reason: "invalid" });
     expect(decodeSave(save, throws, 2)).toMatchObject({ ok: false, reason: "invalid" });
@@ -37,6 +44,43 @@ describe("decodeSave", () => {
 
   it("recognises saves from a newer build", () => {
     expect(decodeSave({ ...encodeSave(world, 1), version: 99 })).toMatchObject({ ok: false, reason: "newer-version" });
+  });
+});
+
+describe("version 1 saves", () => {
+  it("keep their island and gain weather, plants and an empty collection", () => {
+    const result = decodeSave(structuredClone(VERSION_1));
+    if (!result.ok) throw new Error(result.detail);
+    expect(result.world).toMatchObject(VERSION_1.world);
+    expect(result.world.discoveries).toEqual([]);
+    expect(result.world.plants.map(({ id }) => id)).toContain("sprout");
+    expect(result.world.plants.every(({ plantedAt, updatedAt }) => plantedAt === 30_410 && updatedAt === 30_410)).toBe(true);
+    expect(result.world.weather).toMatchObject({ kind: "sunny", startedAt: 30_410 });
+  });
+
+  it("migrate the same way every time", () => {
+    expect(decodeSave(VERSION_1)).toEqual(decodeSave(VERSION_1));
+  });
+
+  it("are set aside when they are damaged", () => {
+    expect(decodeSave({ ...VERSION_1, world: { islandName: "Bramblewick" } })).toMatchObject({ ok: false, reason: "invalid" });
+    expect(decodeSave({ ...VERSION_1, world: null })).toMatchObject({ ok: false, reason: "invalid" });
+  });
+});
+
+describe("the living world in a save", () => {
+  const [plant] = world.plants;
+  it.each([
+    ["an unknown species", { plants: [{ ...plant, species: "cactus" }] }],
+    ["impossible water", { plants: [{ ...plant, water: 3 }] }],
+    ["a missing stage", { plants: [{ ...plant, stage: undefined }] }],
+    ["two plants with one id", { plants: [plant, plant] }],
+    ["unknown weather", { weather: { ...world.weather, kind: "tornado" } }],
+    ["a repeated discovery", { discoveries: [{ objectId: "sprout", tick: 1 }, { objectId: "sprout", tick: 2 }] }],
+    ["a nameless discovery", { discoveries: [{ objectId: "", tick: 1 }] }],
+  ])("rejects %s", (_, change) => {
+    const raw = JSON.parse(JSON.stringify({ ...encodeSave(world, 1), world: { ...world, ...change } }));
+    expect(decodeSave(raw)).toMatchObject({ ok: false, reason: "invalid" });
   });
 });
 
@@ -81,6 +125,24 @@ describe("save repository", () => {
     await overwrite("previous", "worse");
     expect(await repository.load(0)).toEqual({ status: "damaged" });
     expect(await quarantined()).toHaveLength(2);
+  });
+
+  it("opens a version 1 save, and keeps the original as the previous one", async () => {
+    await overwrite("current", VERSION_1);
+    const loaded = await repository.load(0);
+    if (loaded.status !== "loaded") throw new Error(loaded.status);
+    expect(loaded.world.islandName).toBe("Bramblewick");
+    await repository.save(loaded.world, 5);
+    const db = await openDB(name);
+    expect(await db.get("saves", "previous")).toEqual(VERSION_1);
+    expect(await db.get("saves", "current")).toMatchObject({ version: 2 });
+    db.close();
+  });
+
+  it("keeps discoveries", async () => {
+    const discoveries = [{ objectId: "blossom-tree-1", tick: 4 }, { objectId: "sprout", tick: 9 }];
+    await repository.save({ ...world, discoveries }, 5);
+    expect(await repository.load(0)).toMatchObject({ status: "loaded", world: { discoveries } });
   });
 
   it("leaves a newer save untouched", async () => {
