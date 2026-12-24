@@ -131,3 +131,20 @@ it("saves once more on dispose, then stops", async () => {
   await vi.advanceTimersByTimeAsync(60_000);
   expect(saved.map((world) => world.tick)).toEqual([0, 3]);
 });
+
+it("lets the player meet a creature, and nobody else reacts", async () => {
+  const world = createWorld(7, T0);
+  const { session, views } = setup(async () => ({ status: "loaded", world, from: "current" }));
+  await session.start();
+  const before = readyWorld(views).world.creatures;
+  const puffkin = before.find(({ species }) => species === "puffkin")!;
+  session.meet(puffkin.id, { x: 0, z: 10 });
+  const after = readyWorld(views).world.creatures;
+  expect(after.find(({ id }) => id === puffkin.id)).toMatchObject({ activity: "greeting", focus: "player" });
+  expect(after.filter((creature, i) => creature !== before[i])).toHaveLength(1);
+  const count = views.length;
+  session.meet("nobody", { x: 0, z: 10 });
+  expect(readyWorld(views).world.creatures).toEqual(after);
+  expect(views.length - count).toBeLessThan(2);
+  session.dispose();
+});

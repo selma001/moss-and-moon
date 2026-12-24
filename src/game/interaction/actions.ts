@@ -1,3 +1,4 @@
+import type { Creature } from "@/game/creatures/creature";
 import type { Plant } from "@/game/plants/plants";
 import type { WorldObject } from "./objects";
 
@@ -11,6 +12,8 @@ export interface ActionContext {
   isDiscovered: boolean;
   /** Set when the object is a living plant. */
   plant?: Plant | undefined;
+  /** Set when the object is a creature. */
+  creature?: Creature | undefined;
 }
 
 /** What an action asks for. The interaction system carries it out, so actions never change anything themselves. */
@@ -47,7 +50,9 @@ export const inspect: ObjectAction = {
   id: "inspect",
   label: "Inspect",
   isAvailable: () => true,
-  perform: ({ object: { kind }, isNight, plant }) => ({ note: (plant && kind.stages?.[plant.stage]) || (isNight && kind.closer.night) || kind.closer.day }),
+  perform: ({ object: { kind }, isNight, plant, creature }) => ({
+    note: (plant && kind.stages?.[plant.stage]) || (creature && kind.activities?.[creature.activity]) || (isNight && kind.closer.night) || kind.closer.day,
+  }),
 };
 
 export const discover: ObjectAction = {

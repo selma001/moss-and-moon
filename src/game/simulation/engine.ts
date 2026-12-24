@@ -1,4 +1,6 @@
-import { sampleEnvironment } from "@/game/environment/environment";
+import { stepCreatures, type Surroundings } from "@/game/creatures/behavior";
+import { type Habitat, habitatOf } from "@/game/creatures/habitat";
+import { type Environment, sampleEnvironment } from "@/game/environment/environment";
 import { stepWeather } from "@/game/environment/weather";
 import { stepPlants } from "@/game/plants/plants";
 import type { WorldState } from "@/game/world/world";
@@ -31,13 +33,21 @@ export const PLANT_INTERVAL = 10;
 
 /**
  * One fixed step. Every simulation system is called from here, in a fixed order:
- * clock, weather, environment, plants. Each reads only what earlier ones produced.
+ * clock, weather, environment, plants, creatures. Each reads only what earlier ones produced.
  */
-function stepWorld(world: WorldState): WorldState {
+function stepWorld(world: WorldState, habitat: Habitat): WorldState {
   const tick = world.tick + 1;
   const weather = stepWeather(world.weather, world.seed, tick);
-  const plants = tick % PLANT_INTERVAL === 0 ? stepPlants(world.plants, sampleEnvironment(weather, tick), tick) : world.plants;
-  return { ...world, tick, weather, plants };
+  let sampled: Environment | undefined;
+  const environment = () => (sampled ??= sampleEnvironment(weather, tick));
+  const plants = tick % PLANT_INTERVAL === 0 ? stepPlants(world.plants, environment(), tick) : world.plants;
+  const creatures = stepCreatures(world.creatures, { seed: world.seed, tick, habitat, environment, plants });
+  return { ...world, tick, weather, plants, creatures };
+}
+
+/** What creatures can perceive at this moment, for things that happen between steps. */
+export function surroundingsOf({ seed, tick, weather, plants }: WorldState): Surroundings {
+  return { seed, tick, habitat: habitatOf(seed, plants), environment: () => sampleEnvironment(weather, tick), plants };
 }
 
 /**
@@ -60,7 +70,9 @@ export function advanceWorld(
   if (ticks === 0 && skippedMs === 0) return { world, ticks: 0, skippedMs: 0 };
 
   let next = world;
-  for (let i = 0; i < ticks; i++) next = stepWorld(next);
+  // Plants neither move nor appear while stepping, so one habitat serves every step.
+  const habitat = ticks > 0 ? habitatOf(world.seed, world.plants) : undefined;
+  for (let i = 0; habitat && i < ticks; i++) next = stepWorld(next, habitat);
 
   // Keep the partial tick for next time, unless time was skipped.
   const lastSimulatedAt = skippedMs > 0 ? now : world.lastSimulatedAt + ticks * config.msPerTick;

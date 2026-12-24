@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { MAX_CREATURES } from "@/game/creatures/population";
+import { ACTIVITIES, BEHAVIORS, CREATURE_SPECIES_IDS, SPOT_KINDS } from "@/game/creatures/species";
 import { WEATHER_KINDS } from "@/game/environment/weather";
 import { MIN_HEALTH } from "@/game/plants/plants";
 import { GROWTH_STAGES, SPECIES_IDS } from "@/game/plants/species";
@@ -6,7 +8,7 @@ import type { WorldState } from "@/game/world/world";
 import { MIGRATIONS, type Migrations } from "./migrations";
 
 export const SAVE_FORMAT = "moss-and-moon";
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 
 const envelopeSchema = z.object({
   format: z.literal(SAVE_FORMAT),
@@ -27,6 +29,38 @@ const weatherSchema = z.object({
   endsAt: tick,
   spell: z.int().nonnegative(),
 });
+
+/** Wider than any island. Keeps a damaged position from sending a creature into the sky. */
+const coordinate = z.number().min(-12).max(12);
+/** No plan lasts longer than this, so nobody can be stuck in one. */
+const LONGEST_PLAN = 400;
+
+const creatureSchema = z
+  .object({
+    id,
+    species: z.enum(CREATURE_SPECIES_IDS),
+    name: z.string().min(1).max(40),
+    personality: z.object({ curiosity: share, playfulness: share, shyness: share, sociability: share, liveliness: share }),
+    favorite: z.enum(SPOT_KINDS),
+    behavior: z.enum(BEHAVIORS),
+    activity: z.enum(ACTIVITIES),
+    purpose: z.enum(["visit", "play", "rest", "shelter", "sleep", "hide"]),
+    spot: z.string().max(120).nullable(),
+    focus: z.string().max(80).nullable(),
+    x: coordinate,
+    z: coordinate,
+    heading: z.number(),
+    path: z.array(z.tuple([coordinate, coordinate])).max(400),
+    speed: z.number().min(0).max(5),
+    energy: share,
+    turn: z.int().nonnegative(),
+    busyUntil: tick,
+    spawnedAt: tick,
+    updatedAt: tick,
+    until: tick,
+  })
+  .refine(({ path, speed }) => path.length === 0 || (path.length > 1 && speed > 0), "A journey needs a path and a speed")
+  .refine(({ updatedAt, until }) => until >= updatedAt && until - updatedAt <= LONGEST_PLAN, "A plan has an impossible length");
 
 const plantSchema = z.object({
   id,
@@ -49,6 +83,7 @@ const worldSchema: z.ZodType<WorldState> = z.object({
   lastSimulatedAt: z.number().nonnegative(),
   weather: weatherSchema,
   plants: z.array(plantSchema).refine((plants) => isUnique(plants.map((plant) => plant.id)), "Two plants share an id"),
+  creatures: z.array(creatureSchema).max(MAX_CREATURES).refine((creatures) => isUnique(creatures.map((creature) => creature.id)), "Two creatures share an id"),
   discoveries: z.array(z.object({ objectId: id, tick })).refine((found) => isUnique(found.map(({ objectId }) => objectId)), "A discovery is listed twice"),
 });
 

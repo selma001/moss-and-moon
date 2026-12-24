@@ -30,6 +30,8 @@ export interface WorldObject {
   outlines: readonly (readonly Point[])[];
   /** Where it stands, for things whose size changes. Their shapes are given at full size. */
   base?: Vec3;
+  /** It walks about. Its shapes and outlines are given around the origin, and whoever draws it says where it is. */
+  moves?: boolean;
 }
 
 type LocalShape = Pick<PickShape, "form" | "center" | "half">;
@@ -86,7 +88,7 @@ function placeShapes(asset: BodyId, { x, y, z, turn, scale }: Placement): PickSh
   });
 }
 
-function circle(x: number, z: number, radius: number): Point[] {
+export function circle(x: number, z: number, radius: number): Point[] {
   const steps = Math.max(Math.round(radius * 40), 32);
   return Array.from({ length: steps }, (_, i) => {
     const angle = (i / steps) * Math.PI * 2;

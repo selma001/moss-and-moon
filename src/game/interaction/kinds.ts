@@ -1,3 +1,4 @@
+import type { Activity } from "@/game/creatures/species";
 import type { GrowthStage } from "@/game/plants/species";
 import type { ActionId } from "./actions";
 
@@ -10,6 +11,7 @@ export const CATEGORIES = {
   mushroom: "Mushroom",
   greenery: "Greenery",
   curiosity: "Curiosity",
+  creature: "Creature",
 } as const;
 export type Category = keyof typeof CATEGORIES;
 
@@ -17,12 +19,16 @@ export type Category = keyof typeof CATEGORIES;
 export interface ObjectKind {
   name: string;
   category: Category;
+  /** Shown instead of the category, for things with a name of their own. */
+  label?: string;
   description: string;
   actions: readonly ActionId[];
   /** What a closer look shows, by day and, where it differs, after dark. */
   closer: { day: string; night?: string };
   /** What a closer look shows at each stage of growth, for living plants. */
   stages?: Record<GrowthStage, string>;
+  /** What a closer look shows a creature doing. */
+  activities?: Partial<Record<Activity, string>>;
   /** Something hidden, revealed by the Discover action. */
   secret?: string;
 }

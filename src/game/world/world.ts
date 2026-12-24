@@ -1,4 +1,6 @@
 import { createWeather, type WeatherState } from "@/game/environment/weather";
+import type { Creature } from "@/game/creatures/creature";
+import { createFirstCreatures } from "@/game/creatures/population";
 import { createFirstPlants } from "@/game/plants/first-plants";
 import type { Plant } from "@/game/plants/plants";
 import { createRng } from "@/lib/random";
@@ -16,6 +18,7 @@ export interface WorldState {
   lastSimulatedAt: number;
   weather: WeatherState;
   plants: readonly Plant[];
+  creatures: readonly Creature[];
   /** What the player has found, oldest first. */
   discoveries: readonly Discovery[];
 }
@@ -29,6 +32,7 @@ export function nameIsland(seed: number): string {
 }
 
 export function createWorld(seed: number, now: number): WorldState {
+  const plants = createFirstPlants(seed, 0);
   return {
     seed,
     islandName: nameIsland(seed),
@@ -36,7 +40,8 @@ export function createWorld(seed: number, now: number): WorldState {
     tick: 0,
     lastSimulatedAt: now,
     weather: createWeather(seed, 0),
-    plants: createFirstPlants(seed, 0),
+    plants,
+    creatures: createFirstCreatures(seed, 0, plants),
     discoveries: [],
   };
 }

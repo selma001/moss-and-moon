@@ -22,6 +22,8 @@ export interface MaterialKit {
   materials: Record<MaterialName, Material>;
   /** For the plants of the simulation, whose parts grow separately. See models/plants.ts. */
   growing: Material;
+  /** For creatures, whose parts move separately. See models/creatures.ts. */
+  moving: Material;
   dispose(): void;
 }
 
@@ -32,9 +34,11 @@ interface Traits {
   glow?: readonly [day: number, night: number];
   /** Scales each part of a plant by how far it has grown. */
   grows?: boolean;
+  /** Moves each part of a creature as its pose says. */
+  poses?: boolean;
 }
 
-function pastel(uniforms: SceneUniforms, { sway = 0, glow, grows = false }: Traits, leafy: boolean) {
+function pastel(uniforms: SceneUniforms, { sway = 0, glow, grows = false, poses = false }: Traits, leafy: boolean) {
   const material = new MeshLambertMaterial({ vertexColors: true, ...(leafy && { side: DoubleSide }) });
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uTime = uniforms.breeze;
@@ -50,7 +54,7 @@ function pastel(uniforms: SceneUniforms, { sway = 0, glow, grows = false }: Trai
       .replace("#include <common>", "#include <common>\nvarying float vGlint;\nuniform float uWet;\nuniform vec3 uLeaves;")
       // Wet surfaces turn darker and a little richer.
       .replace("#include <color_fragment>", `#include <color_fragment>
-        ${leafy ? "diffuseColor.rgb *= uLeaves;" : ""}
+        ${leafy && !poses ? "diffuseColor.rgb *= uLeaves;" : ""}
         diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * mix(vec3(0.8), diffuseColor.rgb + 0.4, 0.4), uWet);`)
       .replace(
         "#include <emissivemap_fragment>",
@@ -93,6 +97,38 @@ function pastel(uniforms: SceneUniforms, { sway = 0, glow, grows = false }: Trai
         .replace("#include <common>", "#include <common>\nuniform float uNight;\nvarying float vShine;")
         .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance += vColor.rgb * vShine * mix(0.08, 0.8, uNight);");
     }
+    if (poses) {
+      shader.vertexShader = shader.vertexShader
+        .replace("#include <common>", `#include <common>
+          attribute vec4 part;
+          attribute vec4 pose; // eyes, feet, crest, arms
+          attribute float shine;
+          attribute float glow;
+          varying float vShine;
+          mat2 turn(float angle) { return mat2(cos(angle), sin(angle), -sin(angle), cos(angle)); }`)
+        .replace("#include <begin_vertex>", `#include <begin_vertex>
+          vec3 local = position - part.xyz;
+          if (part.w < 0.5) {}
+          else if (part.w < 1.5) local.y *= step(0.12, pose.x) * pose.x;
+          else if (part.w < 2.5) local *= 1.0 - step(0.12, pose.x);
+          else if (part.w < 4.5) {
+            float foot = part.w < 3.5 ? -pose.y : pose.y;
+            local.z += foot * 0.055;
+            local.y += max(foot, 0.0) * 0.03;
+          }
+          else if (part.w < 5.5) { local.yz = turn(-pose.z) * local.yz; local.xy = turn(pose.z * 0.6) * local.xy; }
+          else local.xy = turn(part.w < 6.5 ? -pose.w : pose.w) * local.xy;
+          // Closed eyes are not drawn at all: a flat eye would still show as a line of its own.
+          if (part.w > 0.5 && part.w < 1.5 && pose.x < 0.12) local = vec3(0.0, 0.0, -0.06);
+          transformed = part.xyz + local;
+          vShine = shine * glow;`);
+      shader.fragmentShader = shader.fragmentShader
+        .replace("#include <common>", "#include <common>\nvarying float vShine;")
+        // A light rim lifts small figures off the grass behind them.
+        .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
+          float edge = pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 3.0);
+          totalEmissiveRadiance += vColor.rgb * (0.07 + edge * 0.14 + vShine * 0.85);`);
+    }
     if (leafy) {
       // Leaves are lit by the shape they belong to, so both sides must shade alike.
       shader.fragmentShader = shader.fragmentShader.replace(
@@ -110,7 +146,7 @@ function pastel(uniforms: SceneUniforms, { sway = 0, glow, grows = false }: Trai
     }
   };
   // Without this, Three.js would share one shader between materials with different traits.
-  material.customProgramCacheKey = () => `pastel-${sway}-${glow?.join("-") ?? "none"}-${leafy}-${grows}`;
+  material.customProgramCacheKey = () => `pastel-${sway}-${glow?.join("-") ?? "none"}-${leafy}-${grows}-${poses}`;
   return material;
 }
 
@@ -126,6 +162,7 @@ export function createMaterialKit(): MaterialKit {
     night: { value: 0 },
   };
   const growing = pastel(uniforms, { sway: 0.07, grows: true }, true);
+  const moving = pastel(uniforms, { poses: true }, true);
   const materials: Record<MaterialName, Material> = {
     solid: pastel(uniforms, {}, false),
     canopy: pastel(uniforms, { sway: 0.012 }, true),
@@ -133,5 +170,5 @@ export function createMaterialKit(): MaterialKit {
     window: pastel(uniforms, { glow: [0.05, 0.95] }, false),
     spirit: pastel(uniforms, { glow: [0.08, 0.9] }, false),
   };
-  return { uniforms, materials, growing, dispose: () => [...Object.values(materials), growing].forEach((material) => material.dispose()) };
+  return { uniforms, materials, growing, moving, dispose: () => [...Object.values(materials), growing, moving].forEach((material) => material.dispose()) };
 }

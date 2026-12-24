@@ -2,12 +2,15 @@ import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
 import { MathUtils, type PointLight } from "three";
 import type { QualityProfile } from "@/game/quality/quality";
+import type { Creature } from "@/game/creatures/creature";
+import { createCreatureObjects } from "@/game/interaction/creatures";
 import { createIslandObjects, createPlantObjects } from "@/game/interaction/objects";
 import { createIsland, PLACES } from "@/game/terrain/island";
 import type { Plant } from "@/game/plants/plants";
 import { createLayout, scatterGrass } from "@/game/terrain/layout";
 import { Asset } from "../assets/asset";
 import { useSceneKit } from "../assets/scene-kit";
+import { Creatures } from "../creatures/creatures";
 import { Picker } from "../interaction/picker";
 import { SelectionLight } from "../interaction/selection-light";
 import { currentConditions, currentSky } from "./current-sky";
@@ -69,11 +72,11 @@ function NightLights({ door, tree }: { door: [number, number, number]; tree: [nu
   );
 }
 
-export function IslandScene({ seed, plants, profile, calm }: { seed: number; plants: readonly Plant[]; profile: QualityProfile; calm: boolean }) {
+export function IslandScene({ seed, plants, creatures, profile, calm }: { seed: number; plants: readonly Plant[]; creatures: readonly Creature[]; profile: QualityProfile; calm: boolean }) {
   const island = useMemo(() => createIsland(seed), [seed]);
   const layout = useMemo(() => createLayout(island, seed), [island, seed]);
   const { placements: at, occluders } = layout;
-  const objects = useMemo(() => [...createIslandObjects(island, layout), ...createPlantObjects(island, plants)], [island, layout, plants]);
+  const objects = useMemo(() => [...createIslandObjects(island, layout), ...createPlantObjects(island, plants), ...createCreatureObjects(creatures)], [island, layout, plants, creatures]);
   const grass = useMemo(() => scatterGrass(island, seed, profile.grassTufts, plants), [island, seed, profile.grassTufts, plants]);
   const { cottage, blossomTree } = PLACES;
 
@@ -112,6 +115,7 @@ export function IslandScene({ seed, plants, profile, calm }: { seed: number; pla
       <Asset id="vine" placements={at.vine} tints={LEAF_TINTS} />
 
       <GrowingPlants plants={plants} island={island} />
+      <Creatures residents={creatures} island={island} layout={layout} castShadow={profile.shadowMapSize !== false} calm={calm} />
       <Rain key={`rain-${profile.raindrops}`} count={profile.raindrops} />
       <NightLights
         door={[cottage.x + 0.35, island.heightAt(cottage.x, cottage.z) + 1.1, cottage.z + 1.95]}

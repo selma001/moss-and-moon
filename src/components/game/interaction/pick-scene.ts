@@ -1,4 +1,4 @@
-import { BoxGeometry, IcosahedronGeometry, InstancedMesh, MeshBasicMaterial, Object3D, type Raycaster } from "three";
+import { BoxGeometry, IcosahedronGeometry, InstancedMesh, MeshBasicMaterial, Object3D, type Raycaster, Sphere, Vector3 } from "three";
 import { isBehindGround, type PickShape, type WorldObject } from "@/game/interaction/objects";
 import type { Island } from "@/game/terrain/island";
 
@@ -10,6 +10,7 @@ export function createPickScene(island: Island, objects: readonly WorldObject[])
   const material = new MeshBasicMaterial();
   const pose = new Object3D();
   const bases = new Map(objects.flatMap(({ id, base }) => (base ? [[id, base] as const] : [])));
+  const moving = new Set(objects.flatMap(({ id, moves }) => (moves ? [id] : [])));
   /** Places a stand-in, scaled about the foot of its object. */
   const put = (mesh: InstancedMesh, i: number, id: string, { center, half, turn }: PickShape, size = 1) => {
     const [bx, by, bz] = bases.get(id) ?? center;
@@ -26,6 +27,8 @@ export function createPickScene(island: Island, objects: readonly WorldObject[])
     entries.forEach(({ id, shape }, i) => put(mesh, i, id, shape));
     // Taken at full size, so it still holds when something is resized.
     mesh.computeBoundingSphere();
+    // Things that walk may end up anywhere on the island.
+    if (entries.some(({ id }) => moving.has(id))) mesh.boundingSphere = new Sphere(new Vector3(), 20);
     return { mesh, entries, ids: entries.map(({ id }) => id) };
   });
   const meshes = layers.map(({ mesh }) => mesh);
@@ -38,6 +41,14 @@ export function createPickScene(island: Island, objects: readonly WorldObject[])
         return layers.find(({ mesh }) => mesh === object)?.ids[instanceId] ?? null;
       }
       return null;
+    },
+    /** Moves the stand-ins of something that walks. */
+    move(objectId: string, { x, y, z }: { x: number; y: number; z: number }) {
+      for (const { mesh, entries } of layers) {
+        entries.forEach(({ id, shape }, i) => {
+          if (id === objectId) put(mesh, i, id, { ...shape, center: [shape.center[0] + x, shape.center[1] + y, shape.center[2] + z] }, 1);
+        });
+      }
     },
     /** Resizes the stand-ins of something that grows. `size` is a share of its full size. */
     resize(objectId: string, size: number) {

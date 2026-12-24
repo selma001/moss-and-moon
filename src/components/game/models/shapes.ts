@@ -113,13 +113,15 @@ interface FoliageOptions {
   leaves: number;
   leafSize: number;
   lumpiness?: number;
+  /** No leaves grow where this is true, such as over a face. */
+  bare?: (x: number, y: number, z: number) => boolean;
 }
 
 /**
  * A leafy crown: soft clumps wrapped in small leaves that break up the outline.
  * Leaves borrow the normal of the clump beneath, so light rolls across the whole crown.
  */
-export function foliage(clumps: readonly Clump[], rng: Rng, { shadow, light, leaves, leafSize, lumpiness = 0.07 }: FoliageOptions): BufferGeometry {
+export function foliage(clumps: readonly Clump[], rng: Rng, { shadow, light, leaves, leafSize, lumpiness = 0.07, bare }: FoliageOptions): BufferGeometry {
   const low = Math.min(...clumps.map((c) => c.at[1] - c.radius));
   const high = Math.max(...clumps.map((c) => c.at[1] + c.radius));
   const [dark, bright, color] = [new Color(shadow), new Color(light), new Color()];
@@ -151,6 +153,7 @@ export function foliage(clumps: readonly Clump[], rng: Rng, { shadow, light, lea
       center.copy(out).multiplyScalar(radius * rng.range(0.96, 1.08));
       center.y *= flat;
       center.add(corner.set(...at));
+      if (bare?.(center.x, center.y, center.z)) continue;
       side.set(rng.range(-1, 1), rng.range(-1, 1), rng.range(-1, 1)).cross(out).normalize();
       // Leaves lift away from the crown and droop a little.
       along.crossVectors(out, side).addScaledVector(out, 0.75).normalize();

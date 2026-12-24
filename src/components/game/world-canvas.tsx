@@ -35,10 +35,18 @@ function useStandingPlants() {
   return useMemo(() => selectWorld(useWorldStore.getState())?.plants ?? [], [standing]);
 }
 
+/** Who lives on the island. Keeps its identity while they move, for the same reason. */
+function useResidents() {
+  const names = useWorldStore((state) => selectWorld(state)?.creatures.map(({ id, name }) => `${id}@${name}`).join() ?? "");
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- the text stands for the creatures it was made from
+  return useMemo(() => selectWorld(useWorldStore.getState())?.creatures ?? [], [names]);
+}
+
 export function WorldCanvas({ rigRef, onDrawn }: { rigRef: RefObject<CameraRig | null>; onDrawn: () => void }) {
   const profile = QUALITY_PROFILES[useSettingsStore(selectTier)];
   const seed = useWorldStore((state) => selectWorld(state)?.seed ?? 0);
   const plants = useStandingPlants();
+  const creatures = useResidents();
   const calm = useCalmMotion();
 
   return (
@@ -57,7 +65,7 @@ export function WorldCanvas({ rigRef, onDrawn }: { rigRef: RefObject<CameraRig |
       <CameraRigControls rigRef={rigRef} calm={calm} />
       <Atmosphere shadowMapSize={profile.shadowMapSize} />
       <SceneKitProvider>
-        <IslandScene seed={seed} plants={plants} profile={profile} calm={calm} />
+        <IslandScene seed={seed} plants={plants} creatures={creatures} profile={profile} calm={calm} />
       </SceneKitProvider>
       <FirstFrame onDrawn={onDrawn} />
     </Canvas>

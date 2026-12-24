@@ -29,6 +29,23 @@ Discovery, atmosphere and creative freedom come first. Nothing punishes the play
 - The first visible change comes within minutes. A poppy flowers within a day or three, a sunflower takes most of a season.
 - The clock card names the season and weather. A selected plant shows its stage and how damp its soil is, in words, not numbers.
 
+### Creatures
+
+Eleven creatures live on an island. Each has a name, a character of its own and a favourite kind of place.
+
+| Species | Character | By day | By night | In the rain |
+| --- | --- | --- | --- | --- |
+| Mossling | Curious, gentle | Studies mushrooms, plants and stones | Sleeps by the trees | Shelters |
+| Lumi | Shy, magical | Sleeps | Glows and dances near glowcaps | Shelters |
+| Puffkin | Playful, friendly | Hops, bounces, naps | Sleeps near flowers | Shelters, mostly |
+| Dewdrop | Sleepy, affectionate | Splashes and rests by the water | Sleeps by the water | Stays out |
+
+- They need nothing from the player. They get tired and find a place to sleep by themselves.
+- They avoid windy edges in a storm, look for cover in winter and prefer flowers in spring.
+- Selecting one is a meeting. Mosslings and Puffkins say hello, Dewdrops blink slowly, Lumis slip away and hide.
+- The panel says what a creature is doing, and follows along. **Inspect** describes it. **Discover** reveals its favourite place.
+- Small marks above their heads make a mood readable from afar. Calm motion leaves them out, along with the bouncing.
+
 ### Looking closer
 
 - Things on the island glow softly under the pointer. Clicking one circles it with light and opens a small panel.
@@ -53,6 +70,5 @@ Panels use parchment `#F8ECDD`, a lighter tint of cream that keeps text readable
 ## Planned
 
 - **World (M1):** meadow, cottage, pond, stream, trees, flowers, glowing mushrooms, one magical tree, hidden discoveries.
-- **Creatures (M4):** Mosslings are curious, Lumis are shy and nocturnal, Puffkins love to jump, Dewdrops doze near water. State machines drive them, never an LLM.
 - **Items (M5):** seeds, flowers, wood, stones, mushrooms, special resources, crafting and placement.
 - **AI (M6):** dialogue, optional quests and descriptions, always with a built-in fallback.

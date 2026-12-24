@@ -1,5 +1,6 @@
+import { meetPlayer } from "@/game/creatures/behavior";
 import type { SaveRepository } from "@/game/save/repository";
-import { advanceWorld, DEFAULT_SIMULATION, type SimulationConfig } from "@/game/simulation/engine";
+import { advanceWorld, DEFAULT_SIMULATION, type SimulationConfig, surroundingsOf } from "@/game/simulation/engine";
 import { addDiscovery } from "@/game/world/discoveries";
 import { createWorld, type WorldState } from "@/game/world/world";
 import type { Arrival, Persistence, SessionView } from "@/store/world-store";
@@ -25,6 +26,8 @@ export interface GameSession {
   flush(): Promise<void>;
   /** Adds a found object to the island's discoveries, and saves. */
   discover(objectId: string): void;
+  /** The player turns to a creature, looking from the given direction. It reacts in its own way. */
+  meet(creatureId: string, viewer: { x: number; z: number }): void;
   startOver(): Promise<void>;
   dispose(): Promise<void>;
 }
@@ -120,6 +123,14 @@ export function createGameSession({
       if (discoveries === world.discoveries) return;
       publish({ ...world, discoveries });
       void flush();
+    },
+
+    meet(creatureId, viewer) {
+      update();
+      const creature = world?.creatures.find(({ id }) => id === creatureId);
+      if (!world || !creature || disposed) return;
+      const reaction = meetPlayer(creature, viewer, surroundingsOf(world), world.creatures);
+      if (reaction !== creature) publish({ ...world, creatures: world.creatures.map((other) => (other === creature ? reaction : other)) });
     },
 
     async startOver() {

@@ -1,5 +1,7 @@
 import { useEffect } from "react";
 import { CategoryIcon, CloseIcon } from "@/components/ui/icons";
+import { energyAt } from "@/game/creatures/creature";
+import { describeActivity } from "@/game/interaction/creatures";
 import { CATEGORIES } from "@/game/interaction/kinds";
 import { moistureOf } from "@/game/plants/plants";
 import { selectWorld, useWorldStore } from "@/store/world-store";
@@ -25,6 +27,29 @@ function PlantStatus({ id }: { id: string }) {
   );
 }
 
+/** What a creature is up to. Follows the simulation, but renders only when the words change. */
+function CreatureStatus({ id }: { id: string }) {
+  const activity = useWorldStore((state) => {
+    const creatures = selectWorld(state)?.creatures;
+    const creature = creatures?.find((other) => other.id === id);
+    return creature && describeActivity(creature, creatures!);
+  });
+  const energy = useWorldStore((state) => {
+    const world = selectWorld(state);
+    const creature = world?.creatures.find((other) => other.id === id);
+    if (!world || !creature) return undefined;
+    const level = energyAt(creature, world.tick);
+    return level > 0.65 ? "Full of energy" : level > 0.3 ? "Content" : "Getting tired";
+  });
+  if (!activity) return null;
+  return (
+    <ul aria-label="Right now" className="mt-3 flex flex-wrap gap-1.5 text-sm font-bold short:mt-2">
+      <li className="rounded-full bg-sage/45 px-3 py-0.5">{activity}</li>
+      <li className="rounded-full bg-cream/70 px-3 py-0.5">{energy}</li>
+    </ul>
+  );
+}
+
 const close = () => interaction.select(null);
 
 /** What the player has selected: what it is, and what can be done with it. */
@@ -43,7 +68,7 @@ export function InspectionPanel() {
   }, [isOpen]);
 
   if (!selected) return null;
-  const { name, category, description } = selected.kind;
+  const { name, category, label, description } = selected.kind;
 
   return (
     <section
@@ -56,7 +81,7 @@ export function InspectionPanel() {
           <CategoryIcon category={category} />
         </span>
         <div className="min-w-0 flex-1 leading-tight">
-          <p className="text-sm text-forest-soft">{CATEGORIES[category]}</p>
+          <p className="text-sm text-forest-soft">{label ?? CATEGORIES[category]}</p>
           <h2 className="font-display text-xl font-bold">{name}</h2>
         </div>
         <button type="button" onClick={close} aria-label="Close" className="-mt-1 -mr-1 grid size-9 shrink-0 place-items-center rounded-full text-forest-soft transition-colors hover:bg-parchment-deep">
@@ -66,6 +91,7 @@ export function InspectionPanel() {
 
       <p className="mt-3 leading-snug short:mt-2">{description}</p>
       <PlantStatus id={selected.id} />
+      <CreatureStatus id={selected.id} />
 
       <div role="status">
         {note && (

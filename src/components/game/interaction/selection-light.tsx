@@ -1,6 +1,6 @@
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
-import { BufferAttribute, BufferGeometry, DoubleSide, MathUtils, type Mesh, ShaderMaterial } from "three";
+import { BufferAttribute, BufferGeometry, DoubleSide, MathUtils, type Mesh, ShaderMaterial, Vector3 } from "three";
 import type { WorldObject } from "@/game/interaction/objects";
 import { type Island, WATER_LEVEL } from "@/game/terrain/island";
 import { useInteractionStore } from "@/store/interaction-store";
@@ -54,7 +54,8 @@ const ROWS = [
 const SPILL = 0.16;
 
 /** A band of light that follows the ground around an object. */
-function buildBand(island: Island, { outlines }: WorldObject): BufferGeometry {
+function buildBand(island: Island, { outlines: given }: WorldObject, at?: Vector3): BufferGeometry {
+  const outlines = at ? given.map((outline) => outline.map(([x, z]) => [x + at.x, z + at.z] as const)) : given;
   const positions: number[] = [];
   const bands: number[] = [];
   const indices: number[] = [];
@@ -101,7 +102,9 @@ function buildBand(island: Island, { outlines }: WorldObject): BufferGeometry {
 export function SelectionLight({ island, calm }: { island: Island; calm: boolean }) {
   const bands = useRef<[Mesh | null, Mesh | null]>([null, null]);
   const active = useRef<0 | 1>(0);
-  const { uniforms: scene } = useSceneKit();
+  const { uniforms: scene, whereabouts } = useSceneKit();
+  /** Where the light was last laid around something that moves. */
+  const laid = useRef(new Vector3());
   // Built here rather than in JSX: React Three Fiber would copy the uniforms, and the shared time and night would stand still.
   const materials = useMemo(
     () =>
@@ -120,17 +123,28 @@ export function SelectionLight({ island, calm }: { island: Island; calm: boolean
       const band = drawn[active.current];
       if (!band) return;
       band.geometry.dispose();
-      band.geometry = buildBand(island, selected);
+      const at = whereabouts.get(selected.id);
+      if (at) laid.current.copy(at);
+      band.geometry = buildBand(island, selected, at);
       revealOf(band).value = 0;
     });
     return () => {
       unsubscribe();
       drawn.forEach((band) => band?.geometry.dispose());
     };
-  }, [island]);
+  }, [island, whereabouts]);
 
   useFrame((_, delta) => {
-    const isSelected = useInteractionStore.getState().selected !== null;
+    const { selected } = useInteractionStore.getState();
+    const isSelected = selected !== null;
+    const at = selected ? whereabouts.get(selected.id) : undefined;
+    const lit = bands.current[active.current];
+    // A creature takes its light along.
+    if (selected && at && lit && laid.current.distanceToSquared(at) > 0.0006) {
+      laid.current.copy(at);
+      lit.geometry.dispose();
+      lit.geometry = buildBand(island, selected, at);
+    }
     bands.current.forEach((band, i) => {
       if (!band) return;
       const reveal = revealOf(band);

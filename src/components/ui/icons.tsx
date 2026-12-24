@@ -94,6 +94,15 @@ const CATEGORY_SHAPES: Record<Category, ReactNode> = {
       <path d="M12 20c0-7 2.5-12 7.5-14 .5 7-2 12.5-7.5 14Z" fill="#a8c69f" />
     </>
   ),
+  creature: (
+    <>
+      <path d="M7.5 10C5.5 5.500 7 3.500 8.500 4c1.500.500 2 3 2 5M16.500 10c2-4.500.500-6.500-1-6-1.500.500-2 3-2 5" fill="#f0c4b4" />
+      <ellipse cx="12" cy="14" rx="7.500" ry="6.500" fill="#fbe9d8" />
+      <circle cx="9.300" cy="13" r="1.100" fill="#4b625c" />
+      <circle cx="14.700" cy="13" r="1.100" fill="#4b625c" />
+      <path d="M10.800 15.500q1.200 1 2.400 0" stroke="#4b625c" strokeWidth="1" strokeLinecap="round" fill="none" />
+    </>
+  ),
   curiosity: <path d="M12 3.5c.8 5 3.5 7.7 8.5 8.5-5 .8-7.7 3.5-8.5 8.5-.8-5-3.5-7.7-8.5-8.5 5-.8 7.7-3.5 8.5-8.5Z" fill="#edbd6c" />,
 };
 

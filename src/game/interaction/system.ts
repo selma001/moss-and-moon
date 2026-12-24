@@ -1,3 +1,4 @@
+import type { Creature } from "@/game/creatures/creature";
 import type { Plant } from "@/game/plants/plants";
 import type { ActionContext, ActionId, ActionRegistry } from "./actions";
 import type { WorldObject } from "./objects";
@@ -39,12 +40,14 @@ export interface InteractionOptions {
   onDiscover: (objectId: string) => void;
   /** The living plant behind an object, if it is one. */
   plantOf?: ((objectId: string) => Plant | undefined) | undefined;
+  /** The creature behind an object, if it is one. */
+  creatureOf?: ((objectId: string) => Creature | undefined) | undefined;
   /** Receives every new state. */
   output: (state: InteractionState) => void;
 }
 
 /** Owns what is hovered and selected. Everything that happens to an object goes through here. */
-export function createInteractionSystem({ actions, isNight, isDiscovered, onDiscover, plantOf, output }: InteractionOptions): InteractionSystem {
+export function createInteractionSystem({ actions, isNight, isDiscovered, onDiscover, plantOf, creatureOf, output }: InteractionOptions): InteractionSystem {
   const objects = new Map<string, WorldObject>();
   let state = NO_INTERACTION;
 
@@ -52,7 +55,7 @@ export function createInteractionSystem({ actions, isNight, isDiscovered, onDisc
     state = { ...state, ...change };
     output(state);
   };
-  const contextOf = (object: WorldObject): ActionContext => ({ object, isNight: isNight(), isDiscovered: isDiscovered(object.id), plant: plantOf?.(object.id) });
+  const contextOf = (object: WorldObject): ActionContext => ({ object, isNight: isNight(), isDiscovered: isDiscovered(object.id), plant: plantOf?.(object.id), creature: creatureOf?.(object.id) });
   const offeredFor = (object: WorldObject) =>
     object.kind.actions.flatMap((id) => {
       const action = actions.get(id);

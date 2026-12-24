@@ -1,5 +1,7 @@
+import { createFirstCreatures } from "@/game/creatures/population";
 import { createWeather } from "@/game/environment/weather";
 import { createFirstPlants } from "@/game/plants/first-plants";
+import type { Plant } from "@/game/plants/plants";
 
 /** Upgrades a world payload from the version it is keyed by to the next one. */
 export type Migrations = Readonly<Record<number, (world: unknown) => unknown>>;
@@ -17,5 +19,10 @@ export const MIGRATIONS: Migrations = {
   1: (world) => {
     const old = world as { seed: number; tick: number };
     return { ...old, weather: createWeather(old.seed, old.tick), plants: createFirstPlants(old.seed, old.tick), discoveries: [] };
+  },
+  /** Version 3 brought creatures. They move in at the island's current time, among the plants that are there. */
+  2: (world) => {
+    const old = world as { seed: number; tick: number; plants: Plant[] };
+    return { ...old, creatures: createFirstCreatures(old.seed, old.tick, old.plants) };
   },
 };

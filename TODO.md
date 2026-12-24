@@ -6,7 +6,7 @@
 - [x] M1: First 3D island (terrain, cottage, pond, stream, trees, orbit camera with limits, GLB pipeline)
 - [x] M2: Object interaction
 - [x] M3: Living world simulation (growth, water, weather, seasons)
-- [ ] M4: Creatures
+- [x] M4: Creatures
 - [ ] M5: Inventory and crafting
 - [ ] M6: AI and world expansion
 - [ ] M7: Optimization and release
@@ -27,6 +27,12 @@
 - There is no way to look through the collected discoveries yet.
 - Objects can only be selected with a pointer or by touch, not with the keyboard alone.
 - Pebbles, grass, moss, vines and stepping stones cannot be selected.
+
+- Creatures walk through grass and flowers rather than around them. In tall grass their feet are hidden.
+- Two creatures never stop in the same place, but may brush past each other on the bridge.
+- Lumis fly low over the ground and follow the same routes as the others.
+- Dewdrops play at the edge of the water. They do not swim.
+- The number of creatures is fixed. Nobody new moves in yet.
 
 ## Not yet verified
 

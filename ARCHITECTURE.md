@@ -8,10 +8,10 @@ stores       src/store                   Zustand: the only link between session 
 session      src/game/session            load, tick, autosave, flush
 persistence  src/game/save               IndexedDB, versions, recovery
 interaction  src/game/interaction        what can be selected, and what can be done with it
-simulation   src/game/{simulation,time,world,environment,plants}   pure functions
+simulation   src/game/{simulation,time,world,environment,plants,creatures}   pure functions
 ```
 
-`src/game/{simulation,time,world,environment,plants,save,interaction}` may not import React, Three.js, Zustand, components or stores. All but `save` may not call `Math.random` or `Date.now` either. ESLint enforces both rules.
+`src/game/{simulation,time,world,environment,plants,creatures,save,interaction}` may not import React, Three.js, Zustand, components or stores. All but `save` may not call `Math.random` or `Date.now` either. ESLint enforces both rules.
 
 ## Simulation
 
@@ -35,11 +35,12 @@ Randomness comes from `createRng(seed, stream)`. Give each system its own stream
 | 2. Weather | `environment/weather.ts` | Starts the next spell when the current one ends |
 | 3. Environment | `environment/environment.ts` | Combines hour, weather and season into sunlight, night, rain, wind and warmth |
 | 4. Plants | `plants/plants.ts` | Uses water, changes health, grows |
+| 5. Creatures | `creatures/behavior.ts` | Decides what to do next, for whoever has finished what they were doing |
 
 - **One clock.** Seasons and sunlight are worked out from `tick`. Only the current weather spell is stored.
 - **Weather** is a spell with a kind, a start and an end. Spell number `n` uses its own random stream, so the same seed always gives the same weather. A table says what may follow what, and seasons change the odds. Changes blend over 45 ticks.
 - **Seasons** last 7 days. The last day of a season drifts into the next.
-- **Plants** are stepped every 10th tick of the world clock, always the same ones however the time is divided. That keeps 8 hours of catch-up around 20 ms, and the `plants` list keeps its identity in between, so nothing redraws needlessly.
+- **Plants** are stepped every 10th tick of the world clock, always the same ones however the time is divided. That keeps their part of 8 hours of catch-up around 20 ms, and the `plants` list keeps its identity in between, so nothing redraws needlessly.
 - **Plants never die.** Lack of water or light slows them to 12% at worst for each cause, and health stops falling at 0.35.
 
 ### What is stored
@@ -48,13 +49,14 @@ Randomness comes from `createRng(seed, stream)`. Give each system its own stream
 | --- | --- |
 | `weather` | `kind`, `previous`, `startedAt`, `endsAt`, `spell` |
 | `plants[]` | `id`, `species`, `x`, `z`, `stage`, `progress`, `water`, `health`, `plantedAt`, `updatedAt` |
+| `creatures[]` | See "Creatures" |
 | `discoveries[]` | `objectId` and the `tick` it was found, oldest first |
 
 ### Extend it
 
 - **Tune** weather, seasons or species in their tables: `WEATHER`, `SEASON_EFFECTS`, `SPECIES`. No code changes.
 - **Add a species:** an entry in `SPECIES`, a model in `components/game/models/plants.ts`, a text in `KINDS` and a size in `PLANT_SIZES`. TypeScript names whatever is missing.
-- **Add a system** (creatures in M4): a pure step called from `stepWorld` after the plants. It gets the same `Environment`.
+- **Add a system:** a pure step called from `stepWorld`. It gets the same `Environment`.
 - **Watering:** `waterPlant(plant, amount)` exists and is tested, but nothing calls it yet. Add an action outcome that the game session applies, the way `discover` works.
 - **Planting:** adding to `plants` is enough. The scene notices new ids by itself.
 
@@ -65,6 +67,64 @@ Randomness comes from `createRng(seed, stream)`. Give each system its own stream
 - Rain is one instanced draw call moved by its shader, and is not drawn in dry weather.
 - Wind, rain, wetness and seasonal leaf colour are shared uniforms set once per frame in `island.tsx`.
 - Create a material with shared uniforms using `new ShaderMaterial`, not `<shaderMaterial uniforms>`. React Three Fiber copies uniforms given in JSX, and the copy never changes. This had frozen the water since M1.
+
+## Creatures
+
+`src/game/creatures` knows nothing about React, Three.js or the screen.
+
+| File | Job |
+| --- | --- |
+| `species.ts` | All character, as data: speed, personality, when it is awake, what follows what, favourite places |
+| `creature.ts` | One creature, and where it is at any moment |
+| `habitat.ts` | Where creatures can walk, the places worth visiting, and routes between them |
+| `behavior.ts` | The state machine, needs, meetings and reactions to the player |
+| `population.ts` | Who lives on a new island, and the most it can hold (24) |
+
+### One plan at a time
+
+A creature holds a single plan: a behavior, a path, a speed, a start (`updatedAt`) and an end (`until`). `whereaboutsAt(creature, tick)` works out its position from that, for any fraction of a tick.
+
+- Movement is equally smooth at any frame rate, and frames never change the simulation.
+- A creature object is replaced only when it decides something, every 5 to 90 seconds. Nothing has to be stepped or stored in between.
+- Every new plan starts exactly where the old one was at that moment. A test checks that nobody ever jumps.
+
+### Deciding
+
+When a plan ends, `decide` asks in this order:
+
+1. Is it in somebody's way, on the bridge, or inside something? Then it walks off first.
+2. Has it arrived somewhere? Then it does what it came for.
+3. Does it need sleep, or shelter from the rain?
+4. Otherwise it picks from the `next` table of its species, weighted by personality and energy.
+
+A place is chosen by taste, distance, weather, season, the state of the plant there and who else is around. Nobody picks a place that another creature stands at or is heading for.
+
+Two awake creatures that come close may stop to greet or play. Selecting a creature calls `session.meet`: friendly ones turn to the player, shy ones flee and hide, sleepers sleep on.
+
+Every decision has its own random stream, made of the seed, the id and a counter. The same island always lives the same life, whether watched or caught up. No AI service is involved.
+
+### Finding the way
+
+The habitat is a grid of 0.2 units, worked out from the seed and the plants and never saved. Water, cottage, garden, trees, rocks and plants are closed; the bridge is open. The first journey to a place works out the shortest way there from everywhere, and later ones reuse it. Straight stretches are then joined and corners rounded.
+
+### How they are drawn
+
+- One instanced mesh per species. Each vertex carries a `part` (eyes, feet, arms, crest), and the `moving` material moves the parts from four numbers per creature.
+- `animation.ts` turns a creature and a moment into a pose. Moods fade into each other, so no change is abrupt. It is pure and tested.
+- `signs.ts` draws every mark above their heads, such as sleep and hearts, in one call. Another call draws the shadows beneath them. Creatures add about six draw calls in all.
+- `keepApart` makes passing creatures step aside. It is only visual, and the simulation never sees it.
+- When the camera is far away, poses update on every second frame.
+
+### Add a species
+
+1. Add its id and an entry in `species.ts`.
+2. Add names and a number in `population.ts`.
+3. Add a model in `components/game/models/creatures.ts`, with coats.
+4. Add its texts in `interaction/creatures.ts`.
+
+TypeScript names whatever is missing. Existing islands keep the creatures they have. To bring a new species to them, add a migration.
+
+A GLB can replace a model if it carries the same `part` and `shine` attributes.
 
 ## Session
 
@@ -85,6 +145,10 @@ Each save is `{ format, version, savedAt, world }`, checked with Zod on load.
 ### Version 2
 
 Version 2 added `weather`, `plants` and `discoveries`. Opening a version 1 island keeps its name, seed, age and time, starts it in sunshine, gives it the first plants and an empty collection. The version 1 save stays in the `previous` slot until the second save.
+
+### Version 3
+
+Version 3 added `creatures`. Older islands receive the first population at their current time, and keep everything else. Each creature is checked on load: known species and behavior, a position on the island, a plan of at most 400 ticks, a unique id.
 
 To change `WorldState`: raise `SAVE_VERSION`, add a migration in `migrations.ts`, update `worldSchema`, and add a test.
 
@@ -122,7 +186,7 @@ pointer → Picker → interaction system → interaction store → panel, highl
 | Taps | `tap.ts` | Tells a click from a drag, a pinch and a long press |
 | Views | `src/components/game/interaction` | Raycasting, glow and selection light |
 
-- Rays test simple shapes that are never drawn, not the detailed models. There is at most one ray per frame, and none while nothing moves.
+- Rays test simple shapes that are never drawn, not the detailed models. There is at most one ray per frame. A resting pointer is checked again ten times a second, because a creature may walk under it.
 - The picker only listens. It never stops an event, so the camera controls are unaffected.
 - The glow is one number per model copy, read by the shared materials. It adds no draw calls. A GLB that keeps its own material does not glow, so use a shared material name.
 - Hover and selection reach React only when they change. Fading runs in `useFrame`.
@@ -137,7 +201,7 @@ pointer → Picker → interaction system → interaction store → panel, highl
 
 ### Add an object
 
-Describe it in `KINDS`, then add it in `createIslandObjects` or call `interaction.register(objects)` from the feature that owns it. `register` returns a function that removes the objects again. It refuses duplicate ids and unknown actions. Something with its own renderer calls `highlights.attachSurface(id, setGlow)` to receive the glow. Something that grows sets `base` and is resized with `pickScene.resize`. Moving creatures will need a similar call in M4.
+Describe it in `KINDS`, then add it in `createIslandObjects` or call `interaction.register(objects)` from the feature that owns it. `register` returns a function that removes the objects again. It refuses duplicate ids and unknown actions. Something with its own renderer calls `highlights.attachSurface(id, setGlow)` to receive the glow. Something that grows sets `base` and is resized with `pickScene.resize`. Something that walks sets `moves`, describes its shapes around the origin, and writes its position into `whereabouts` of the scene kit on every frame. The picker and the selection light follow it from there.
 
 ## Models
 

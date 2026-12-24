@@ -1,6 +1,7 @@
 import "fake-indexeddb/auto";
 import { openDB } from "idb";
 import { beforeEach, describe, expect, it } from "vitest";
+import { advanceWorld } from "@/game/simulation/engine";
 import { createWorld } from "@/game/world/world";
 import { decodeSave, encodeSave } from "./codec";
 import { createSaveRepository, type SaveRepository } from "./repository";
@@ -13,6 +14,66 @@ const VERSION_1 = {
   savedAt: 1_800_000_000_000,
   world: { seed: 1234, islandName: "Bramblewick", createdAt: 1_799_000_000_000, tick: 30_410, lastSimulatedAt: 1_800_000_000_000 },
 };
+
+/** A save as version 2 wrote it. Never update it either. */
+const VERSION_2 = {
+  format: "moss-and-moon",
+  version: 2,
+  savedAt: 1_800_000_000_000,
+  world: {
+    seed: 1234,
+    islandName: "Bramblewick",
+    createdAt: 1_799_000_000_000,
+    tick: 30_410,
+    lastSimulatedAt: 1_800_000_000_000,
+    weather: { kind: "rainy", previous: "cloudy", startedAt: 30_300, endsAt: 30_600, spell: 41 },
+    plants: [
+      { id: "sprout", species: "moonbell", x: 0.25, z: -1.25, stage: "flowering", progress: 0.4, water: 0.6, health: 0.9, plantedAt: 0, updatedAt: 30_410 },
+      { id: "poppy-1", species: "poppy", x: -0.65, z: 4, stage: "young", progress: 0.2, water: 0.5, health: 1, plantedAt: 0, updatedAt: 30_410 },
+    ],
+    discoveries: [{ objectId: "blossom-tree-1", tick: 20_000 }],
+  },
+};
+
+describe("version 2 saves", () => {
+  it("keep everything they had and are joined by creatures", () => {
+    const result = decodeSave(structuredClone(VERSION_2));
+    if (!result.ok) throw new Error(result.detail);
+    const { creatures, ...rest } = result.world;
+    expect(rest).toEqual(VERSION_2.world);
+    expect(creatures.length).toBeGreaterThan(8);
+    expect(creatures.every(({ spawnedAt, updatedAt }) => spawnedAt === 30_410 && updatedAt === 30_410)).toBe(true);
+    // Opening the same save again must not bring somebody else.
+    expect(decodeSave(structuredClone(VERSION_2))).toEqual(result);
+  });
+});
+
+describe("creatures in a save", () => {
+  const [creature] = world.creatures;
+  const withCreature = (change: object) => encodeSave({ ...world, creatures: [{ ...creature!, ...change }] }, 1);
+
+  it("keep who they are and what they were doing", () => {
+    const { world: later } = advanceWorld(world, world.lastSimulatedAt + 250_000);
+    const result = decodeSave(JSON.parse(JSON.stringify(encodeSave(later, 1))));
+    if (!result.ok) throw new Error(result.detail);
+    expect(result.world.creatures).toEqual(later.creatures);
+  });
+
+  it.each([
+    ["an unknown species", { species: "dragon" }],
+    ["a position in the sky", { x: 900 }],
+    ["a position that is not a number", { z: NaN }],
+    ["a plan without an end", { until: 1e9 }],
+    ["a plan that ends before it began", { updatedAt: 50, until: 40 }],
+    ["a journey without speed", { path: [[0, 0], [1, 1]], speed: 0 }],
+    ["an impossible character", { personality: { ...creature!.personality, curiosity: 4 } }],
+  ])("are rejected with %s", (_, change) => expect(decodeSave(withCreature(change))).toMatchObject({ ok: false, reason: "invalid" }));
+
+  it("are rejected as twins or as a crowd", () => {
+    const crowd = Array.from({ length: 25 }, (_, i) => ({ ...creature!, id: `mossling-${i}` }));
+    for (const creatures of [[creature!, creature!], crowd]) expect(decodeSave(encodeSave({ ...world, creatures }, 1))).toMatchObject({ ok: false, reason: "invalid" });
+  });
+});
 
 describe("decodeSave", () => {
   it("round-trips through JSON", () => {
@@ -135,7 +196,7 @@ describe("save repository", () => {
     await repository.save(loaded.world, 5);
     const db = await openDB(name);
     expect(await db.get("saves", "previous")).toEqual(VERSION_1);
-    expect(await db.get("saves", "current")).toMatchObject({ version: 2 });
+    expect(await db.get("saves", "current")).toMatchObject({ version: 3 });
     db.close();
   });
 

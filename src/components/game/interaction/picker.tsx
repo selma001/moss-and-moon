@@ -29,12 +29,15 @@ function toView(canvas: HTMLCanvasElement, x: number, y: number, into: Vector2) 
   return into.set(((x - left) / width) * 2 - 1, 1 - ((y - top) / height) * 2);
 }
 
+/** Seconds between checks for creatures that wander under the pointer. */
+const LOOK_AGAIN = 0.1;
+
 /**
  * Turns pointer events into hovering and selecting. It only listens and never
  * stops an event, so the camera controls keep working exactly as before.
  */
 export function Picker({ island, objects, calm }: { island: Island; objects: readonly WorldObject[]; calm: boolean }) {
-  const { highlights } = useSceneKit();
+  const { highlights, whereabouts } = useSceneKit();
   const get = useThree((state) => state.get);
   const canvas = useThree((state) => state.gl.domElement);
   const scene = useMemo(() => createPickScene(island, objects), [island, objects]);
@@ -92,6 +95,7 @@ export function Picker({ island, objects, calm }: { island: Island; objects: rea
     };
   }, [canvas, get, scene]);
 
+  const sinceLook = useRef(0);
   const measured = useRef<{ scene: typeof scene; plants: unknown }>(null);
 
   useFrame(({ camera, raycaster }, delta) => {
@@ -102,7 +106,13 @@ export function Picker({ island, objects, calm }: { island: Island; objects: rea
       plants.forEach((plant) => scene.resize(plant.id, pickSizeOf(plant)));
     }
     const { hovered, selected } = useInteractionStore.getState();
-    // At most one ray per frame, and none while nothing moves. A gliding camera changes what is under a still mouse.
+    // At most one ray per frame. A gliding camera changes what is under a still mouse, and so does a passing creature.
+    sinceLook.current += delta;
+    if (sinceLook.current > LOOK_AGAIN) {
+      sinceLook.current = 0;
+      whereabouts.forEach((at, id) => scene.move(id, at));
+      moved.current ||= whereabouts.size > 0 && resting.current !== null;
+    }
     if (moved.current || lastEye.current.distanceToSquared(camera.position) > 1e-6) {
       moved.current = false;
       lastEye.current.copy(camera.position);

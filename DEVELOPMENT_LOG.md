@@ -1,5 +1,37 @@
 # Development log
 
+## 2026-12-24: M4, the living creatures
+
+**Built**
+
+- Four species with their own routines, tastes and ways of moving, driven by a state machine without any AI service
+- Walking map, places to visit and routes around obstacles and over the bridge
+- Models with moving parts, moods that fade into each other, and marks above their heads
+- Meeting, inspecting and discovering creatures through the existing panel
+- Save version 3 with a migration from versions 1 and 2
+
+**Fixed along the way**
+
+- A creature stopped at the edge of the walking map was moved to the nearest free square in one jump. It now walks there.
+- Two creatures could stop almost on top of each other after a meeting.
+- A Dewdrop slept on the bridge and blocked it. Nobody settles there any more.
+- Fur and moss grew over the faces, and one Puffkin never opened its eyes.
+
+**Checked**
+
+- Type check, lint and production build pass
+- 225 unit tests and 34 browser tests pass
+- Printed diaries of several days, and compared picture sequences by day, at night and in rain
+
+**Measured** (production build, 1920 × 1080, Edge, Intel UHD Graphics, 4 seconds each, all eleven creatures, frame limit off)
+
+| Detail | Sunny | Rainy | Draw calls |
+| --- | --- | --- | --- |
+| Low | 157 FPS | 142 FPS | 55 to 56 |
+| High | 114 FPS | 97 FPS | 56 to 58 |
+
+With the normal frame limit it holds 60 FPS on both, in rain. Catching up on 8 hours takes about 0.4 seconds, up from 20 ms, and happens once, before the island appears.
+
 ## 2026-12-24: M3, living world simulation
 
 **Built**
