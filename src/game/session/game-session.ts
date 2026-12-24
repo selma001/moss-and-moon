@@ -1,11 +1,14 @@
 import { meetPlayer } from "@/game/creatures/behavior";
 import { type CraftResult, craft } from "@/game/crafting/crafting";
+import type { GameEvent } from "@/game/discovery/events";
+import { dress, markRead, record } from "@/game/discovery/journal";
+import type { Journal } from "@/game/discovery/milestones";
+import { type Season, seasonAt } from "@/game/environment/seasons";
 import { gather, type GatherResult } from "@/game/gathering/gathering";
 import type { DecorationId, Pose } from "@/game/placement/decorations";
 import { placeItem, type PlacingResult, takeBack, type TakingResult } from "@/game/placement/placing";
 import type { SaveRepository } from "@/game/save/repository";
 import { advanceWorld, DEFAULT_SIMULATION, type SimulationConfig, surroundingsOf } from "@/game/simulation/engine";
-import { addDiscovery } from "@/game/world/discoveries";
 import { createWorld, type WorldState } from "@/game/world/world";
 import type { Arrival, Persistence, SessionView } from "@/store/world-store";
 
@@ -22,14 +25,20 @@ export interface SessionOptions {
   config?: SimulationConfig;
   updateEveryMs?: number;
   saveEveryMs?: number;
+  /** Whether the player can see the island right now. What happens unseen is not remembered as an experience. */
+  isWatched?: () => boolean;
 }
 
 export interface GameSession {
   start(): Promise<void>;
   /** Writes the current state immediately, for example when the tab is hidden. */
   flush(): Promise<void>;
-  /** Adds a found object to the island's discoveries, and saves. */
-  discover(objectId: string): void;
+  /** Tells the journal what the player just did. Saves if there was anything new in it. */
+  report(event: Extract<GameEvent, { objectId: string }>): void;
+  /** The player has looked through the journal. */
+  readJournal(): void;
+  /** Changes the title or the cover, if they have been unlocked. */
+  dressJournal(wish: Parameters<typeof dress>[1]): void;
   /** The player turns to a creature, looking from the given direction. It reacts in its own way. */
   meet(creatureId: string, viewer: { x: number; z: number }): void;
   /** Takes what an object has to give. */
@@ -63,11 +72,14 @@ export function createGameSession({
   config = DEFAULT_SIMULATION,
   updateEveryMs = 250,
   saveEveryMs = 15_000,
+  isWatched = () => true,
 }: SessionOptions): GameSession {
   let world: WorldState | undefined;
   let arrival: Arrival = { kind: "new" };
   let canSave = true;
   let disposed = false;
+  /** The season the player last saw. */
+  let lastSeason: Season | undefined;
   let timers: ReturnType<typeof setInterval>[] = [];
 
   const publish = (next: WorldState) => {
@@ -78,7 +90,11 @@ export function createGameSession({
   const update = () => {
     if (!world) return;
     const { world: next } = advanceWorld(world, now(), config);
-    if (next !== world) publish(next);
+    if (next === world) return;
+    if (!isWatched()) return publish(next);
+    const remembered = record(next, { type: "time-passed", since: lastSeason ?? seasonAt(next.tick) });
+    lastSeason = seasonAt(next.tick);
+    publish(remembered);
   };
 
   const flush = async () => {
@@ -100,14 +116,24 @@ export function createGameSession({
   };
 
   /** Brings the world up to date, applies one change by its own rules, and saves. A change that fails leaves everything as it was. */
-  const change = <R extends { ok: boolean }>(attempt: (world: WorldState) => R, apply: (world: WorldState, result: Extract<R, { ok: true }>) => WorldState): R | Closed => {
+  const change = <R extends { ok: boolean }>(attempt: (world: WorldState) => R, apply: (world: WorldState, result: Extract<R, { ok: true }>) => WorldState, eventOf?: (result: Extract<R, { ok: true }>) => GameEvent): R | Closed => {
     update();
     if (!world || disposed) return CLOSED;
     const result = attempt(world);
     if (!result.ok) return result;
-    publish(apply(world, result as Extract<R, { ok: true }>));
+    const done = result as Extract<R, { ok: true }>;
+    const next = apply(world, done);
+    publish(eventOf ? record(next, eventOf(done)) : next);
     void flush();
     return result;
+  };
+
+  const changeJournal = (edit: (world: WorldState) => Journal) => {
+    if (!world || disposed) return;
+    const journal = edit(world);
+    if (journal === world.journal) return;
+    publish({ ...world, journal });
+    void flush();
   };
 
   return {
@@ -127,6 +153,7 @@ export function createGameSession({
       }
 
       if (loaded?.status === "loaded") {
+        lastSeason = seasonAt(loaded.world.tick);
         const { world: next, ticks } = advanceWorld(loaded.world, now(), config);
         begin(next, loaded.from === "previous" ? { kind: "restored-backup" } : { kind: "returned", ticksAway: ticks });
       } else {
@@ -144,14 +171,17 @@ export function createGameSession({
 
     flush,
 
-    discover(objectId) {
+    report(event) {
       update();
       if (!world || disposed) return;
-      const discoveries = addDiscovery(world.discoveries, objectId, world.tick);
-      if (discoveries === world.discoveries) return;
-      publish({ ...world, discoveries });
+      const next = record(world, event);
+      if (next === world) return;
+      publish(next);
       void flush();
     },
+
+    readJournal: () => changeJournal(markRead),
+    dressJournal: (wish) => changeJournal(({ journal }) => dress(journal, wish)),
 
     meet(creatureId, viewer) {
       update();
@@ -161,9 +191,9 @@ export function createGameSession({
       if (reaction !== creature) publish({ ...world, creatures: world.creatures.map((other) => (other === creature ? reaction : other)) });
     },
 
-    gather: (objectId) => change((now) => gather(now, objectId), (now, { inventory, gathered }) => ({ ...now, inventory, gathered })),
-    craft: (recipeId) => change((now) => craft(now, recipeId), (now, { inventory }) => ({ ...now, inventory })),
-    place: (item, pose) => change((now) => placeItem(now, item, pose), (now, { inventory, decorations, creatures }) => ({ ...now, inventory, decorations, creatures })),
+    gather: (objectId) => change((now) => gather(now, objectId), (now, { inventory, gathered }) => ({ ...now, inventory, gathered }), ({ items }) => ({ type: "gathered", objectId, items })),
+    craft: (recipeId) => change((now) => craft(now, recipeId), (now, { inventory }) => ({ ...now, inventory }), ({ made }) => ({ type: "crafted", item: made.item })),
+    place: (item, pose) => change((now) => placeItem(now, item, pose), (now, { inventory, decorations, creatures }) => ({ ...now, inventory, decorations, creatures }), () => ({ type: "placed", item })),
     putAway: (id) => change((now) => takeBack(now, id), (now, { inventory, decorations }) => ({ ...now, inventory, decorations })),
 
     async startOver() {
@@ -171,6 +201,7 @@ export function createGameSession({
       if (canSave) await repository.clear();
       if (disposed) return;
       arrival = { kind: "new" };
+      lastSeason = undefined;
       publish(createWorld(createSeed(), now()));
       await flush();
     },

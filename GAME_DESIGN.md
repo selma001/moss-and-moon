@@ -51,9 +51,9 @@ Eleven creatures live on an island. Each has a name, a character of its own and 
 - **Collect** and **Gather** appear on things that have something to give: flowers, mushrooms, rocks, reeds, trees, open seed heads, the blossom tree and the moonbell.
 - Nothing is ever used up. A few flowers are picked and the rest stay. What was taken grows back in 4 to 12 in-game hours, also while the player is away.
 - The satchel has 30 pockets. If something does not fit, it stays where it is and the panel says so.
-- There are 15 things to find and 12 to make, in five groups: garden decorations, planters, small furniture, magical decorations and the surroundings.
+- There are 15 things to find and 13 to make, in five groups: garden decorations, planters, small furniture, magical decorations and the surroundings.
 - Making something is instant. There are no timers, tools, energy or levels.
-- Two recipes are known only after a discovery. Until then they show as a shadow with a hint.
+- Two recipes are known only after a discovery, and one after a milestone. Until then they show as a shadow with a hint.
 - Placing shows a preview that follows the pointer. Click to set it down, turn it in steps, then place it. If it cannot stand there, the bar says why.
 - Placed things can be selected and put back into the satchel at any time, without loss.
 - Creatures walk around what is placed. The way through the island always stays open.
@@ -67,6 +67,29 @@ Eleven creatures live on an island. Each has a name, a character of its own and 
 - **Discover** appears only where something is hidden. It reveals a thing that is really there to be found.
 - Texts describe what the player can see. They never hint at features that do not exist yet.
 - Discoveries are kept with the island.
+
+### The journal
+
+A field journal that belongs to the island. It is a keepsake, not a checklist: there are no points, levels or deadlines, and nothing in the game waits for it.
+
+- **It writes itself.** Looking at something is enough for a page. A small note says so and leaves by itself.
+- **Five sections:** Creatures (4 families and everyone who lives here), Plants (5), Nature & Resources (23), Island Secrets (13) and Memories (8).
+- **Creatures** are met one by one. What they are seen doing is noted on the page of their family, and a favourite place on their own.
+- **Seeing is not collecting.** A page says what a thing gives, but names it only once it has been gathered.
+- **Secrets** are the hidden things, what changes after dark, and three rare moments.
+- **Memories** are firsts, such as the first neighbour, the first lantern and the first rain. Only what matters gets one.
+- **What has not been found** is a shadow and a hint. Its name and text stay hidden. Secrets do not even show their shape.
+
+| Milestone | Reached by | Brings |
+| --- | --- | --- |
+| First Steps | 10 pages of plants and nature | A map of the island |
+| Little Botanist | 4 kinds of plants | A page of pressed flowers, the pressed meadow cover |
+| Creature Friend | All 4 families | A portrait of the neighbours |
+| Curious Explorer | 3 secrets | The moonlit lavender cover |
+| Little Artisan | 4 different things made | The recipe for a reading stand |
+| Garden Keeper | 5 decorations standing at once | Fireflies around decorations at night |
+
+Each one is also a title that can be written on the first page. Once reached, it stays reached.
 
 ## Look
 

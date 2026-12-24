@@ -1,13 +1,14 @@
 import { createWeather, type WeatherState } from "@/game/environment/weather";
 import type { Creature } from "@/game/creatures/creature";
 import { createFirstCreatures } from "@/game/creatures/population";
+import type { Discovery } from "@/game/discovery/discoveries";
+import { type Journal, NEW_JOURNAL } from "@/game/discovery/milestones";
 import type { Gathered } from "@/game/gathering/gathering";
 import { EMPTY_INVENTORY, type Inventory } from "@/game/items/inventory";
 import type { Decoration } from "@/game/placement/decorations";
 import { createFirstPlants } from "@/game/plants/first-plants";
 import type { Plant } from "@/game/plants/plants";
 import { createRng } from "@/lib/random";
-import type { Discovery } from "./discoveries";
 
 /** The complete persistent state of an island. Must stay JSON-serialisable. */
 export interface WorldState {
@@ -22,8 +23,9 @@ export interface WorldState {
   weather: WeatherState;
   plants: readonly Plant[];
   creatures: readonly Creature[];
-  /** What the player has found, oldest first. */
+  /** What the player has found out, oldest first. */
   discoveries: readonly Discovery[];
+  journal: Journal;
   /** What the player carries. */
   inventory: Inventory;
   /** What the player has taken from, until it is ready again. */
@@ -55,6 +57,7 @@ export function createWorld(seed: number, now: number): WorldState {
     plants,
     creatures: createFirstCreatures(seed, 0, plants),
     discoveries: [],
+    journal: NEW_JOURNAL,
     ...UNTOUCHED,
   };
 }

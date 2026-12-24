@@ -8,7 +8,8 @@
 - [x] M3: Living world simulation (growth, water, weather, seasons)
 - [x] M4: Creatures
 - [x] M5: Inventory, gathering, crafting and placement
-- [ ] M6: AI and world expansion
+- [x] M6.1: Discovery journal and milestones
+- [ ] M6.2 and later: AI and world expansion
 - [ ] M7: Optimization and release
 
 ## Known issues
@@ -24,7 +25,10 @@
 - Seasons change leaf colour, light and growth, but not the models. There is no snow, and the blossom tree keeps its blossom.
 - Players cannot water plants yet, only watch the rain do it.
 - With calm motion, falling raindrops are not drawn. The light and the wet ground still show the rain.
-- There is no way to look through the collected discoveries yet.
+- Creatures, plants and places that were looked at before M6.1 are not in the journal, because nobody wrote that down. Looking again adds them.
+- The journal cannot be exported or printed, and pages take no notes from the player.
+- All creatures of a family share one drawing. Their colours differ only on the island.
+- The map in the journal is the same drawing for every island.
 - Seeds are an ingredient only. They cannot be sown yet.
 - Placed decorations cannot be moved directly. Put them in the satchel and place them again.
 - Creatures walk around decorations but do not use them. Nobody sits on the bench yet.

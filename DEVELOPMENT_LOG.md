@@ -1,5 +1,36 @@
 # Development log
 
+## 2026-12-24: M6.1, the discovery journal
+
+**Built**
+
+- A registry of everything that can be found, with one function that turns events into discoveries
+- An illustrated journal in five sections, with search, filters, hints, unread marks and empty states
+- Six milestones with rewards: three drawings, two covers, a recipe with a new reading stand, and fireflies
+- Save version 5 with migrations from versions 1 to 4. What an older island can prove is written into its journal, marked as earlier
+
+**Fixed along the way**
+
+- On tablets the last bookmark covered the close button.
+- Turning pages stuttered, with frames of up to 100 ms. Every shadow used a colour filter, and the page turned by a fraction of a degree. Flat colours and a plain slide brought most turns back to 56 to 60 FPS.
+- A secret reported for an object without one was remembered as "the first secret".
+- A browser test for placing things gave up on some random islands. It now tries more spots.
+
+**Checked**
+
+- Type check, lint and production build pass
+- 465 unit tests and 58 browser tests pass
+- A copy of a real version 4 island was converted, and everything else in it stayed identical
+
+**Measured** (production build, 1920 × 1080, Edge, Intel UHD Graphics, 3 seconds each, two runs, eleven creatures, 15 decorations with fireflies, clear night, frame limit off)
+
+| Detail | M6.1, with fireflies | M5, by day, without |
+| --- | --- | --- |
+| Low | 113 to 117 FPS | 101 to 120 FPS |
+| High | 92 to 95 FPS | 94 to 99 FPS |
+
+With the normal frame limit it holds 60 FPS, also with the journal open. Turning a page shows single frames of 17 to 67 ms. The journal opens in about half a second the first time, and is loaded only then.
+
 ## 2026-12-24: M5, inventory, gathering and crafting
 
 **Built**

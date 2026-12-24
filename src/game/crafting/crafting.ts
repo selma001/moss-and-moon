@@ -1,12 +1,14 @@
 import { addItems, countOf, type Inventory, removeItems } from "@/game/items/inventory";
 import type { ItemCount, ItemId } from "@/game/items/items";
-import { type Discovery, isDiscovered } from "@/game/world/discoveries";
+import { type Discovery, isDiscovered } from "@/game/discovery/discoveries";
+import { isReached, type Journal } from "@/game/discovery/milestones";
 import { type Recipe, recipeById } from "./recipes";
 
-/** What crafting depends on. Recipes stay known because discoveries are saved. */
+/** What crafting depends on. Recipes stay known because discoveries and milestones are saved. */
 export interface Workbench {
   inventory: Inventory;
   discoveries: readonly Discovery[];
+  journal: Pick<Journal, "milestones">;
 }
 
 export interface Requirement {
@@ -19,16 +21,17 @@ export type CraftResult =
   | { ok: true; made: ItemCount; inventory: Inventory }
   | { ok: false; reason: "unknown-recipe" | "locked" | "missing-ingredients" | "full" };
 
-export const isUnlocked = ({ unlock }: Recipe, discoveries: readonly Discovery[]) => !unlock || unlock.discoveries.some((id) => isDiscovered(discoveries, id));
+export const isUnlocked = ({ unlock }: Recipe, { discoveries, journal }: Omit<Workbench, "inventory">) =>
+  !unlock || ("milestone" in unlock ? isReached(journal, unlock.milestone) : unlock.discoveries.some((id) => isDiscovered(discoveries, id)));
 
 export const requirementsOf = ({ ingredients }: Recipe, inventory: Inventory): Requirement[] =>
   ingredients.map(({ item, count }) => ({ item, needed: count, owned: countOf(inventory, item) }));
 
 /** Makes one batch. Works on copies, so a failure at any point leaves the satchel as it was. */
-export function craft({ inventory, discoveries }: Workbench, recipeId: string): CraftResult {
+export function craft({ inventory, ...known }: Workbench, recipeId: string): CraftResult {
   const recipe = recipeById(recipeId);
   if (!recipe) return { ok: false, reason: "unknown-recipe" };
-  if (!isUnlocked(recipe, discoveries)) return { ok: false, reason: "locked" };
+  if (!isUnlocked(recipe, known)) return { ok: false, reason: "locked" };
   const used = removeItems(inventory, recipe.ingredients);
   if (!used.ok) return { ok: false, reason: "missing-ingredients" };
   // The ingredients leave their pockets first, which may be just the room the result needs.

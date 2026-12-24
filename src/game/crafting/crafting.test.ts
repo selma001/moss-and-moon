@@ -6,10 +6,13 @@ import { isItemId, itemOf } from "@/game/items/items";
 import { isDecorationId } from "@/game/placement/decorations";
 import { createWorld, type WorldState } from "@/game/world/world";
 import { craft, isUnlocked, readinessOf, requirementsOf } from "./crafting";
+import { NEW_JOURNAL } from "@/game/discovery/milestones";
 import { recipeById, RECIPES } from "./recipes";
 
-const everything = RECIPES.flatMap(({ unlock }) => unlock?.discoveries ?? []).map((objectId) => ({ objectId, tick: 0 }));
-const having = (...items: Inventory) => ({ inventory: items, discoveries: [] });
+const everything = ["secret:glowcap-ring-1", "secret:blossom-tree-1"].map((id) => ({ id, tick: 0 }));
+const journal = NEW_JOURNAL;
+const artisan = { ...NEW_JOURNAL, milestones: [{ id: "little-artisan" as const, tick: 0 }] };
+const having = (...items: Inventory) => ({ inventory: items, discoveries: [], journal });
 
 describe("recipes", () => {
   it("have ids of their own", () => expect(new Set(RECIPES.map(({ id }) => id)).size).toBe(RECIPES.length));
@@ -28,7 +31,7 @@ describe("recipes", () => {
   });
 
   it("can all be made on a real island, by gathering and nothing else", () => {
-    let world: WorldState = { ...createWorld(2728666226, 0), discoveries: everything };
+    let world: WorldState = { ...createWorld(2728666226, 0), discoveries: everything, journal: artisan };
     world = { ...world, plants: world.plants.map((plant) => ({ ...plant, stage: "flowering" as const })) };
     const kinds = ["daisy", "tulip", "lavender", "bluebell", "toadstool", "glowcap", "rock", "reeds", "round-tree", "conifer"];
     const places = [...kinds.flatMap((kind) => [1, 2, 3].map((n) => `${kind}-${n}`)), "blossom-tree-1", "sprout", "sunflower-1"];
@@ -68,7 +71,7 @@ describe("crafting", () => {
 
   it("uses nothing when something is missing", () => {
     const inventory: Inventory = Object.freeze([{ item: "branch" as const, count: 5 }, { item: "stone" as const, count: 1 }]);
-    expect(craft({ inventory, discoveries: [] }, "garden-bench")).toEqual({ ok: false, reason: "missing-ingredients" });
+    expect(craft({ inventory, discoveries: [], journal }, "garden-bench")).toEqual({ ok: false, reason: "missing-ingredients" });
     expect(inventory).toEqual([{ item: "branch", count: 5 }, { item: "stone", count: 1 }]);
   });
 
@@ -79,23 +82,23 @@ describe("crafting", () => {
   it("uses nothing when there is no pocket for the result", () => {
     // Three stones are used, but none of the pockets becomes free.
     const inventory: Inventory = Array.from({ length: POCKETS }, () => ({ item: "stone", count: 20 }));
-    expect(craft({ inventory, discoveries: [] }, "pebble-path")).toEqual({ ok: false, reason: "full" });
-    expect(readinessOf({ inventory, discoveries: [] }, recipeById("pebble-path")!)).toBe("full");
+    expect(craft({ inventory, discoveries: [], journal }, "pebble-path")).toEqual({ ok: false, reason: "full" });
+    expect(readinessOf({ inventory, discoveries: [], journal }, recipeById("pebble-path")!)).toBe("full");
   });
 
   it("may use the pocket that the ingredients leave behind", () => {
     const inventory: Inventory = [...Array.from({ length: POCKETS - 1 }, () => ({ item: "moss" as const, count: 20 })), { item: "stone", count: 3 }];
-    expect(craft({ inventory, discoveries: [] }, "pebble-path")).toMatchObject({ ok: true });
+    expect(craft({ inventory, discoveries: [], journal }, "pebble-path")).toMatchObject({ ok: true });
   });
 
   it("keeps some recipes for those who have looked around", () => {
     const recipe = recipeById("ring-stone")!;
     const filled = addItems([], recipe.ingredients);
     const inventory = filled.ok ? filled.inventory : [];
-    expect(craft({ inventory, discoveries: [] }, "ring-stone")).toEqual({ ok: false, reason: "locked" });
-    const discoveries = [{ objectId: "glowcap-ring-1", tick: 3 }];
-    expect(isUnlocked(recipe, discoveries)).toBe(true);
-    expect(craft({ inventory, discoveries }, "ring-stone")).toMatchObject({ ok: true });
+    expect(craft({ inventory, discoveries: [], journal }, "ring-stone")).toEqual({ ok: false, reason: "locked" });
+    const discoveries = [{ id: "secret:glowcap-ring-1", tick: 3 }];
+    expect(isUnlocked(recipe, { discoveries, journal })).toBe(true);
+    expect(craft({ inventory, discoveries, journal }, "ring-stone")).toMatchObject({ ok: true });
   });
 
   it.each(["", "sword", "toString"])("does not know the recipe %j", (id) => expect(craft(having(), id)).toEqual({ ok: false, reason: "unknown-recipe" }));

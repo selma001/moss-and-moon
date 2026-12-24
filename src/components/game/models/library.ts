@@ -44,6 +44,7 @@ const BUILDERS: Record<AssetId, () => ModelPart[]> = {
   "mushroom-lantern": made.buildMushroomLantern,
   "ring-stone": made.buildRingStone,
   "moon-orb": made.buildMoonOrb,
+  "reading-stand": made.buildReadingStand,
 };
 
 export interface ModelLibrary {

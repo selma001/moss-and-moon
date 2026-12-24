@@ -200,6 +200,28 @@ export function buildRingStone(): ModelPart[] {
   ]);
 }
 
+export function buildReadingStand(): ModelPart[] {
+  const rng = createRng(72, "model-reading-stand");
+  const tilt = 0.5;
+  /** A point on the slanted board: across it, down it, and above it. */
+  const onBoard = (x: number, down: number, above: number): Vec3 => [x, 0.43 - down * Math.sin(tilt) + above * Math.cos(tilt), down * Math.cos(tilt) + above * Math.sin(tilt)];
+  const parts: BufferGeometry[] = [
+    paint(limb([[0, -0.06, -0.01], [0.012, 0.18, 0], [0, 0.42, 0]], 0.04, 0.032, 5, 7), DARK_WOOD, { to: WOOD, soft: true }),
+    place(paint(beam([0.46, 0.028, 0.32]), WOOD), onBoard(0, 0, 0), [tilt, 0, 0]),
+    // A ledge, so that the book does not slide off.
+    place(paint(beam([0.46, 0.06, 0.026]), DARK_WOOD), onBoard(0, 0.15, 0.022), [tilt, 0, 0]),
+    place(paint(beam([0.41, 0.012, 0.262]), "#7c9c80"), onBoard(0, 0.002, 0.02), [tilt, 0, 0]),
+    place(mossyStone(rng, 0.075, 0.7), [-0.09, -0.02, 0.06]), place(mossyStone(rng, 0.06, 0.7), [0.08, -0.02, 0.07]), place(mossyStone(rng, 0.065, 0.7), [0.02, -0.02, -0.09]),
+    moss(rng, [0.12, 0, -0.03], 0.7),
+  ];
+  for (const side of [-1, 1]) {
+    parts.push(place(paint(beam([0.19, 0.022, 0.24]), "#fbf1e0"), onBoard(side * 0.096, 0.002, 0.036), [tilt, 0, 0]));
+    for (let line = 0; line < 4; line++) parts.push(place(paint(beam([0.13 - (line % 2) * 0.03, 0.004, 0.01]), side > 0 && line === 1 ? "#b9a8d9" : "#a9968a"), onBoard(side * 0.096, -0.07 + line * 0.045, 0.048), [tilt, 0, 0]));
+  }
+  parts.push(place(buildLavender()[0]!.geometry, onBoard(0, 0.11, 0.055), [tilt - Math.PI / 2, 0, 0.1], 0.6));
+  return crafted(parts);
+}
+
 export function buildMoonOrb(): ModelPart[] {
   const rng = createRng(71, "model-moon-orb");
   const parts: BufferGeometry[] = [

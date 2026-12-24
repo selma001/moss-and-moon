@@ -69,10 +69,88 @@ const VERSION_3 = {
   },
 };
 const NOTHING_CARRIED = { inventory: [], gathered: [], decorations: [] };
+const NEW_JOURNAL = { milestones: [], read: 0, title: null, cover: "moss" };
+
+/** A save as version 4 wrote it. Never update it either. */
+const VERSION_4 = {
+  ...VERSION_3,
+  version: 4,
+  world: {
+    ...VERSION_3.world,
+    discoveries: [{ objectId: "blossom-tree-1", tick: 20_000 }, { objectId: "mossling-1", tick: 25_000 }],
+    inventory: [{ item: "daisy", count: 4 }, { item: "stone", count: 2 }, { item: "garden-bench", count: 1 }],
+    gathered: [{ objectId: "daisy-1", gatheredAt: 30_200, readyAt: 30_560 }],
+    decorations: [{ id: "placed-1", item: "mushroom-lantern", x: 1.5, z: 2.25, turn: 0.3927 }],
+  },
+};
+/** What the one secret in the older saves becomes. */
+const REMEMBERED = [
+  { id: "nature:blossom-tree", about: "blossom-tree-1", isEarlier: true, tick: 20_000 },
+  { id: "secret:blossom-tree-1", about: "blossom-tree-1", tick: 20_000 },
+  { id: "memory:first-discovery", about: "secret:blossom-tree-1", tick: 20_000 },
+];
+
+describe("version 4 saves", () => {
+  const open = (save: object) => {
+    const result = decodeSave(structuredClone(save));
+    if (!result.ok) throw new Error(result.detail);
+    return result.world;
+  };
+
+  it("keep everything they had and gain a journal", () => {
+    const { discoveries, journal, ...kept } = open(VERSION_4);
+    const { discoveries: secrets, ...before } = VERSION_4.world;
+    expect(kept).toEqual(before);
+    expect(journal).toEqual(NEW_JOURNAL);
+    expect(secrets.every(({ objectId, tick }) => discoveries.some(({ id, tick: at }) => id.endsWith(`:${objectId}`) && at === tick))).toBe(true);
+  });
+
+  it("remember what the island proves, and mark what has no date of its own", () => {
+    const { discoveries } = open(VERSION_4);
+    expect(discoveries).toEqual(expect.arrayContaining([
+      ...REMEMBERED,
+      { id: "favourite:mossling-1", about: "mossling-1", tick: 25_000 },
+      { id: "creature:mossling-1", about: "mossling-1", isEarlier: true, tick: 25_000 },
+      { id: "nature:daisy", about: "daisy-1", isEarlier: true, tick: 30_200 },
+      { id: "collected:stone", isEarlier: true, tick: 30_410 },
+      { id: "made:mushroom-lantern", about: "mushroom-lantern", isEarlier: true, tick: 30_410 },
+      { id: "memory:first-decoration", isEarlier: true, tick: 30_410 },
+    ]));
+    expect(discoveries.map(({ tick }) => tick)).toEqual(discoveries.map(({ tick }) => tick).toSorted((a, b) => a - b));
+  });
+
+  it("invent nothing for an island where nothing was found, taken or placed", () => {
+    expect(open({ ...VERSION_4, world: { ...VERSION_4.world, discoveries: [], ...NOTHING_CARRIED } }).discoveries).toEqual([]);
+  });
+
+  it("drop secrets of things that do not exist", () => {
+    expect(open({ ...VERSION_4, world: { ...VERSION_4.world, ...NOTHING_CARRIED, discoveries: [{ objectId: "dragon", tick: 5 }] } }).discoveries).toEqual([]);
+  });
+
+  it("are set aside when they are damaged", () => {
+    for (const change of [{ decorations: "none" }, { discoveries: null }, { inventory: [{ item: "sword", count: 1 }] }]) expect(decodeSave({ ...VERSION_4, world: { ...VERSION_4.world, ...change } })).toMatchObject({ ok: false, reason: "invalid" });
+  });
+});
+
+describe("the journal in a save", () => {
+  const kept = { ...world, tick: 500, discoveries: [{ id: "plant:poppy", about: "poppy-1", tick: 4 }, { id: "memory:first-rain", tick: 90 }], journal: { milestones: [{ id: "little-botanist", tick: 200 }], read: 1, title: "little-botanist", cover: "meadow" } } as const satisfies Partial<typeof world>;
+
+  it("comes back exactly as it was", () => expect(decodeSave(JSON.parse(JSON.stringify(encodeSave(kept, 1))))).toEqual({ ok: true, world: kept }));
+
+  it.each([
+    ["an unknown discovery", { discoveries: [{ id: "plant:cactus", tick: 1 }] }],
+    ["a discovery without a time", { discoveries: [{ id: "plant:poppy" }] }],
+    ["an unknown milestone", { journal: { ...kept.journal, milestones: [{ id: "champion", tick: 1 }], title: null, cover: "moss" } }],
+    ["a milestone reached twice", { journal: { ...kept.journal, milestones: [kept.journal.milestones[0], kept.journal.milestones[0]] } }],
+    ["a title that was never earned", { journal: { ...kept.journal, title: "garden-keeper" } }],
+    ["a cover that was never unlocked", { journal: { ...kept.journal, cover: "moonlit" } }],
+    ["no journal", { journal: undefined }],
+  ])("is rejected with %s", (_, change) => expect(decodeSave(JSON.parse(JSON.stringify({ ...encodeSave(kept, 1), world: { ...kept, ...change } })))).toMatchObject({ ok: false, reason: "invalid" }));
+});
 
 describe("version 3 saves", () => {
   it("keep everything they had and gain an empty satchel", () => {
-    expect(decodeSave(structuredClone(VERSION_3))).toEqual({ ok: true, world: { ...VERSION_3.world, ...NOTHING_CARRIED } });
+    expect(decodeSave(structuredClone(VERSION_3))).toEqual({ ok: true, world: { ...VERSION_3.world, ...NOTHING_CARRIED, discoveries: REMEMBERED, journal: NEW_JOURNAL } });
   });
 
   it("are set aside when they are damaged", () => {
@@ -121,7 +199,7 @@ describe("version 2 saves", () => {
     const result = decodeSave(structuredClone(VERSION_2));
     if (!result.ok) throw new Error(result.detail);
     const { creatures, ...rest } = result.world;
-    expect(rest).toEqual({ ...VERSION_2.world, ...NOTHING_CARRIED });
+    expect(rest).toEqual({ ...VERSION_2.world, ...NOTHING_CARRIED, discoveries: REMEMBERED, journal: NEW_JOURNAL });
     expect(creatures.length).toBeGreaterThan(8);
     expect(creatures.every(({ spawnedAt, updatedAt }) => spawnedAt === 30_410 && updatedAt === 30_410)).toBe(true);
     // Opening the same save again must not bring somebody else.
@@ -218,8 +296,8 @@ describe("the living world in a save", () => {
     ["a missing stage", { plants: [{ ...plant, stage: undefined }] }],
     ["two plants with one id", { plants: [plant, plant] }],
     ["unknown weather", { weather: { ...world.weather, kind: "tornado" } }],
-    ["a repeated discovery", { discoveries: [{ objectId: "sprout", tick: 1 }, { objectId: "sprout", tick: 2 }] }],
-    ["a nameless discovery", { discoveries: [{ objectId: "", tick: 1 }] }],
+    ["a repeated discovery", { discoveries: [{ id: "secret:sprout", tick: 1 }, { id: "secret:sprout", tick: 2 }] }],
+    ["a nameless discovery", { discoveries: [{ id: "", tick: 1 }] }],
   ])("rejects %s", (_, change) => {
     const raw = JSON.parse(JSON.stringify({ ...encodeSave(world, 1), world: { ...world, ...change } }));
     expect(decodeSave(raw)).toMatchObject({ ok: false, reason: "invalid" });
@@ -269,7 +347,7 @@ describe("save repository", () => {
     expect(await quarantined()).toHaveLength(2);
   });
 
-  it.each([VERSION_1, VERSION_2, VERSION_3])("opens a version $version save, and keeps the original as the previous one", async (original) => {
+  it.each([VERSION_1, VERSION_2, VERSION_3, VERSION_4])("opens a version $version save, and keeps the original as the previous one", async (original) => {
     await overwrite("current", original);
     const loaded = await repository.load(0);
     if (loaded.status !== "loaded") throw new Error(loaded.status);
@@ -277,12 +355,12 @@ describe("save repository", () => {
     await repository.save(loaded.world, 5);
     const db = await openDB(name);
     expect(await db.get("saves", "previous")).toEqual(original);
-    expect(await db.get("saves", "current")).toMatchObject({ version: 4 });
+    expect(await db.get("saves", "current")).toMatchObject({ version: 5 });
     db.close();
   });
 
   it("keeps discoveries", async () => {
-    const discoveries = [{ objectId: "blossom-tree-1", tick: 4 }, { objectId: "sprout", tick: 9 }];
+    const discoveries = [{ id: "secret:blossom-tree-1", tick: 4 }, { id: "secret:sprout", tick: 9 }];
     await repository.save({ ...world, discoveries }, 5);
     expect(await repository.load(0)).toMatchObject({ status: "loaded", world: { discoveries } });
   });

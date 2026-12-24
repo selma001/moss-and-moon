@@ -48,6 +48,16 @@ export function SatchelIcon() {
   );
 }
 
+export function JournalIcon({ className = "size-6" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M12 6.5C9.5 4.8 6.5 4.5 3.5 5v13.5c3-.5 6-.2 8.5 1.5 2.5-1.7 5.5-2 8.5-1.5V5c-3-.5-6-.2-8.5 1.5Z" />
+      <path d="M12 6.5V20" />
+      <path d="M16.3 14.5c-.3-2.5.4-4.2 2-5.2M16.3 14.5c-1-.6-1.7-1.5-1.9-2.7" />
+    </svg>
+  );
+}
+
 export function TurnIcon({ isMirrored = false }: { isMirrored?: boolean }) {
   return (
     <svg viewBox="0 0 24 24" className={`size-6 ${isMirrored ? "-scale-x-100" : ""}`} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

@@ -1,7 +1,7 @@
 import type { GameSession } from "@/game/session/game-session";
 
 /** What the player can ask of the island. Only the running game session changes it. */
-export type WorldActions = Pick<GameSession, "discover" | "meet" | "gather" | "craft" | "place" | "putAway">;
+export type WorldActions = Pick<GameSession, "report" | "readJournal" | "dressJournal" | "meet" | "gather" | "craft" | "place" | "putAway">;
 
 let current: WorldActions | undefined;
 

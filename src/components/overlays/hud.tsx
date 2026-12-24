@@ -1,11 +1,15 @@
 import { useEffect, useRef } from "react";
-import { HomeIcon, LeafIcon, PhaseIcon, SatchelIcon } from "@/components/ui/icons";
+import { HomeIcon, JournalIcon, LeafIcon, PhaseIcon, SatchelIcon } from "@/components/ui/icons";
+import { countNew } from "@/game/discovery/pages";
 import { seasonAt } from "@/game/environment/seasons";
 import { formatTime, readClock } from "@/game/time/clock";
 import { selectWorld, useWorldStore } from "@/store/world-store";
+import { journal } from "@/store/journal-store";
 import { usePlacementStore } from "@/store/placement-store";
 import { satchel } from "@/store/satchel-store";
 import { ArrivalNote } from "./arrival-note";
+import { Journal, prepareJournal } from "./journal/journal";
+import { JournalNote } from "./journal/journal-note";
 import { InspectionPanel } from "./inspection-panel";
 import { NoticeCard } from "./notice-card";
 import { PlacementBar } from "./placement-bar";
@@ -36,6 +40,28 @@ function SatchelButton() {
   );
 }
 
+/** Opens the journal. A small mark shows that something has been written since it was last read. */
+function JournalButton() {
+  const added = useWorldStore((state) => {
+    const world = selectWorld(state);
+    return world ? countNew(world) : 0;
+  });
+  return (
+    <button
+      type="button"
+      onClick={() => journal.open()}
+      onPointerEnter={prepareJournal}
+      onFocus={prepareJournal}
+      className="relative grid size-12 place-items-center rounded-full bg-parchment shadow-soft transition-transform duration-200 hover:-translate-y-0.5"
+      aria-label={added > 0 ? `Journal, ${added} new` : "Journal"}
+      title="Journal"
+    >
+      <JournalIcon />
+      {added > 0 && <span className="absolute -top-0.5 -right-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-[#b9605f] px-1 text-xs font-bold text-white tabular-nums">{added}</span>}
+    </button>
+  );
+}
+
 export function Hud({ onStartOver, onResetView }: { onStartOver: () => Promise<void>; onResetView: () => void }) {
   const settings = useRef<HTMLDialogElement>(null);
   const islandName = useWorldStore((state) => selectWorld(state)?.islandName);
@@ -62,26 +88,30 @@ export function Hud({ onStartOver, onResetView }: { onStartOver: () => Promise<v
             )}
           </div>
         </div>
-        <div className="flex gap-2">
-          <SatchelButton />
-          <button
-            type="button"
-            onClick={onResetView}
-            className="grid size-12 place-items-center rounded-full bg-parchment shadow-soft transition-transform duration-200 hover:-translate-y-0.5"
-            aria-label="Reset view"
-            title="Reset view"
-          >
-            <HomeIcon />
-          </button>
-          <button
-            type="button"
-            onClick={() => settings.current?.showModal()}
-            className="grid size-12 place-items-center rounded-full bg-parchment shadow-soft transition-transform duration-200 hover:rotate-12"
-            aria-label="Settings"
-            title="Settings"
-          >
-            <LeafIcon />
-          </button>
+        <div className="relative shrink-0">
+          <div className="flex gap-2 max-[27rem]:grid max-[27rem]:grid-cols-2">
+            <JournalButton />
+            <SatchelButton />
+            <button
+              type="button"
+              onClick={onResetView}
+              className="grid size-12 place-items-center rounded-full bg-parchment shadow-soft transition-transform duration-200 hover:-translate-y-0.5"
+              aria-label="Reset view"
+              title="Reset view"
+            >
+              <HomeIcon />
+            </button>
+            <button
+              type="button"
+              onClick={() => settings.current?.showModal()}
+              className="grid size-12 place-items-center rounded-full bg-parchment shadow-soft transition-transform duration-200 hover:rotate-12"
+              aria-label="Settings"
+              title="Settings"
+            >
+              <LeafIcon />
+            </button>
+          </div>
+          <JournalNote />
         </div>
       </header>
 
@@ -100,6 +130,7 @@ export function Hud({ onStartOver, onResetView }: { onStartOver: () => Promise<v
       </div>
 
       <Satchel />
+      <Journal />
       <SettingsPanel dialogRef={settings} onStartOver={onStartOver} />
     </div>
   );

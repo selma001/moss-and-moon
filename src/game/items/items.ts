@@ -59,6 +59,7 @@ export const ITEMS = {
   "mushroom-lantern": { name: "Mushroom lantern", category: "crafted", maxStack: 5, rarity: "uncommon", description: "A glowcap hung from a crooked branch. It lights up after dark." },
   "ring-stone": { name: "Ring stone", category: "crafted", maxStack: 5, rarity: "rare", description: "A standing stone with a glowing ring, like the one behind the hill." },
   "moon-orb": { name: "Moon orb", category: "crafted", maxStack: 5, rarity: "rare", description: "A pale globe on a stone stand. It fills with light at night." },
+  "reading-stand": { name: "Reading stand", category: "crafted", maxStack: 5, rarity: "uncommon", description: "A slanted stand with an open book on it, and a sprig of lavender to keep the page." },
 } as const satisfies Record<string, ItemDefinition>;
 
 export type ItemId = keyof typeof ITEMS;

@@ -1,3 +1,4 @@
+import type { MilestoneId } from "@/game/discovery/milestones";
 import type { ItemCount, ItemId } from "@/game/items/items";
 
 export const RECIPE_CATEGORIES = {
@@ -17,8 +18,8 @@ export interface Recipe {
   category: RecipeCategory;
   ingredients: readonly ItemCount[];
   output: { item: ItemId; count: number };
-  /** Known only after finding the secret of one of these objects. */
-  unlock?: { discoveries: readonly string[]; hint: string };
+  /** Known only after finding the secret of one of these objects, or reaching a milestone of the journal. */
+  unlock?: ({ discoveries: readonly string[] } | { milestone: MilestoneId }) & { hint: string };
 }
 
 /** Every recipe. See "Adding items and recipes" in ARCHITECTURE.md. */
@@ -72,6 +73,11 @@ export const RECIPES: readonly Recipe[] = [
     id: "moon-orb", name: "Moon orb", category: "magical", description: "Dew for the light, blossom to hold it.",
     ingredients: [{ item: "stone", count: 2 }, { item: "moon-blossom", count: 2 }, { item: "moonbell-dew", count: 1 }], output: { item: "moon-orb", count: 1 },
     unlock: { discoveries: ["blossom-tree-1"], hint: "Discover what the old blossom tree is hiding." },
+  },
+  {
+    id: "reading-stand", name: "Reading stand", category: "furniture", description: "Somewhere to leave the journal open.",
+    ingredients: [{ item: "branch", count: 3 }, { item: "stone", count: 1 }, { item: "lavender", count: 1 }], output: { item: "reading-stand", count: 1 },
+    unlock: { milestone: "little-artisan", hint: "Make a few different things first. This one is a gift from your journal." },
   },
 ];
 

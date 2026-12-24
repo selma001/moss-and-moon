@@ -5,13 +5,15 @@ import { type Recipe, RECIPE_CATEGORIES, type RecipeCategory, recipeById, RECIPE
 import { countOf, type Inventory } from "@/game/items/inventory";
 import { itemOf } from "@/game/items/items";
 import { isDecorationId } from "@/game/placement/decorations";
-import type { Discovery } from "@/game/world/discoveries";
+import type { Journal } from "@/game/discovery/milestones";
+import type { Discovery } from "@/game/discovery/discoveries";
 import { beginPlacing } from "@/store/placement-store";
 import { worldActions } from "@/store/world-actions";
 
 interface Bench {
   inventory: Inventory;
   discoveries: readonly Discovery[];
+  journal: Journal;
 }
 
 const WHY_NOT = { "missing-ingredients": "You need a little more for this.", full: "There is no pocket free for it.", locked: "You don’t know how to make this yet." } as const;
@@ -87,8 +89,8 @@ function RecipeDetails({ recipe, bench }: { recipe: Recipe; bench: Bench }) {
   );
 }
 
-export function CraftingView({ inventory, discoveries, chosen, onChoose }: Bench & { chosen: string; onChoose: (id: string) => void }) {
-  const bench = { inventory, discoveries };
+export function CraftingView({ inventory, discoveries, journal, chosen, onChoose }: Bench & { chosen: string; onChoose: (id: string) => void }) {
+  const bench = { inventory, discoveries, journal };
   const recipe = recipeById(chosen) ?? RECIPES[0]!;
   return (
     <div className="flex min-h-0 flex-1 flex-col sm:flex-row">
@@ -98,7 +100,7 @@ export function CraftingView({ inventory, discoveries, chosen, onChoose }: Bench
             <h3 className="mb-1.5 text-sm font-bold text-forest-soft">{label}</h3>
             <ul className="grid grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] gap-2.5">
               {RECIPES.filter((other) => other.category === category).map((other) => {
-                const isKnown = isUnlocked(other, discoveries);
+                const isKnown = isUnlocked(other, bench);
                 const isReady = isKnown && readinessOf(bench, other) === "ready";
                 return (
                   <li key={other.id}>

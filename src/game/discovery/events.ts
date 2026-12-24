@@ -1,0 +1,86 @@
+import type { Creature } from "@/game/creatures/creature";
+import { type Season, seasonAt } from "@/game/environment/seasons";
+import type { WeatherState } from "@/game/environment/weather";
+import type { ItemCount, ItemId } from "@/game/items/items";
+import { standingOn } from "@/game/interaction/standing";
+import type { Plant } from "@/game/plants/plants";
+import { minuteOfDayAt, phaseAt } from "@/game/time/clock";
+import { isDiscoveryId, natureIdOf } from "./definitions";
+import type { Found } from "./discoveries";
+
+/** Something that happened in the game. Whoever reports it need not know what the journal makes of it. */
+export type GameEvent =
+  /** The player turned to something and saw what it is. */
+  | { type: "looked"; objectId: string }
+  /** The player had a closer look, and read what there was to see. */
+  | { type: "inspected"; objectId: string }
+  /** The Discover action revealed what was hidden. */
+  | { type: "secret-found"; objectId: string }
+  | { type: "gathered"; objectId: string; items: readonly ItemCount[] }
+  | { type: "crafted"; item: ItemId }
+  | { type: "placed"; item: ItemId }
+  /** Time passed while the player was there. `since` is the season they last saw. */
+  | { type: "time-passed"; since: Season };
+
+/** The parts of the world that events are read against. */
+export interface Scene {
+  seed: number;
+  tick: number;
+  weather: WeatherState;
+  plants: readonly Plant[];
+  creatures: readonly Creature[];
+}
+
+const isGrown = ({ stage }: Plant) => stage === "mature" || stage === "flowering";
+
+function seenAt(scene: Scene, objectId: string): Found[] {
+  const creature = scene.creatures.find(({ id }) => id === objectId);
+  if (creature) return [{ id: `species:${creature.species}`, about: objectId }, { id: `creature:${objectId}`, about: objectId }, { id: "memory:first-creature", about: objectId }];
+  const plant = scene.plants.find(({ id }) => id === objectId);
+  if (plant) return [{ id: `plant:${plant.species}`, about: objectId }, ...(plant.species === "moonbell" && isGrown(plant) ? [{ id: "nature:moonbell-dew", about: objectId }] : [])];
+  const kind = standingOn(scene.seed).get(objectId);
+  return kind ? [{ id: natureIdOf(kind), about: objectId }] : [];
+}
+
+function noticedAt(scene: Scene, objectId: string): Found[] {
+  const isNight = phaseAt(minuteOfDayAt(scene.tick)) === "night";
+  const creature = scene.creatures.find(({ id }) => id === objectId);
+  if (creature) {
+    const { species, activity } = creature;
+    const found: Found[] = [{ id: `sighting:${species}.${activity}`, about: objectId }];
+    if (species === "dewdrop" && activity === "splashing" && scene.weather.kind === "rainy") found.push({ id: "moment:rain-dance", about: objectId });
+    if (species === "lumi" && activity === "dancing" && isNight) found.push({ id: "moment:light-dance", about: objectId });
+    return found;
+  }
+  const plant = scene.plants.find(({ id }) => id === objectId);
+  if (plant) return [{ id: `sighting:${plant.species}.${plant.stage}`, about: objectId }, ...(plant.species === "moonbell" && plant.stage === "flowering" && isNight ? [{ id: "moment:late-flower", about: objectId }] : [])];
+  const kind = standingOn(scene.seed).get(objectId);
+  return kind && isNight ? [{ id: `night:${kind}`, about: objectId }] : [];
+}
+
+/** What an event teaches the player. May list things that are already known, or that nothing is written about. */
+export function discoveriesIn(scene: Scene, event: GameEvent): Found[] {
+  switch (event.type) {
+    case "looked":
+      return seenAt(scene, event.objectId);
+    case "inspected":
+      return [...seenAt(scene, event.objectId), ...noticedAt(scene, event.objectId)];
+    case "secret-found": {
+      const { objectId } = event;
+      const isCreature = scene.creatures.some(({ id }) => id === objectId);
+      if (isCreature) return [...seenAt(scene, objectId), { id: `favourite:${objectId}`, about: objectId }];
+      const secret = `secret:${objectId}`;
+      return isDiscoveryId(secret) ? [...seenAt(scene, objectId), { id: secret, about: objectId }, { id: "memory:first-discovery", about: secret }] : [];
+    }
+    case "gathered":
+      return [...seenAt(scene, event.objectId), ...event.items.map(({ item }) => ({ id: `collected:${item}`, about: event.objectId })), { id: "memory:first-gathering", about: event.items[0]?.item }];
+    case "crafted":
+      return [{ id: `made:${event.item}`, about: event.item }, { id: "memory:first-crafted", about: event.item }, ...(event.item === "mushroom-lantern" ? [{ id: "memory:first-lantern", about: event.item }] : [])];
+    case "placed":
+      return [{ id: "memory:first-decoration", about: event.item }];
+    case "time-passed": {
+      const season = seasonAt(scene.tick);
+      return [...(scene.weather.kind === "rainy" ? [{ id: "memory:first-rain" }] : []), ...(season !== event.since ? [{ id: "memory:first-season", about: season }] : [])];
+    }
+  }
+}

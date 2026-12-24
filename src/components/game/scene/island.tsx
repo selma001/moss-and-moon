@@ -21,6 +21,9 @@ import { Decorations } from "./decorations";
 import { Drifting } from "./drifting";
 import { GrowingPlants } from "./growing-plants";
 import { Rain } from "./rain";
+import { hasReward, NEW_JOURNAL } from "@/game/discovery/milestones";
+import { selectWorld, useWorldStore } from "@/store/world-store";
+import { Fireflies } from "./fireflies";
 import { Sparks } from "./sparks";
 import { Terrain } from "./terrain";
 import { Upkeep } from "./upkeep";
@@ -79,6 +82,7 @@ function NightLights({ door, tree }: { door: [number, number, number]; tree: [nu
 }
 
 export function IslandScene({ seed, plants, creatures, decorations, profile, calm }: { seed: number; plants: readonly Plant[]; creatures: readonly Creature[]; decorations: readonly Decoration[]; profile: QualityProfile; calm: boolean }) {
+  const hasFireflies = useWorldStore((state) => hasReward(selectWorld(state)?.journal ?? NEW_JOURNAL, "fireflies"));
   const island = useMemo(() => createIsland(seed), [seed]);
   const layout = useMemo(() => createLayout(island, seed), [island, seed]);
   const { placements: at, occluders } = layout;
@@ -135,6 +139,7 @@ export function IslandScene({ seed, plants, creatures, decorations, profile, cal
       />
       <SelectionLight island={island} calm={calm} />
       <PlacementGhost island={island} calm={calm} />
+      {hasFireflies && decorations.length > 0 && <Fireflies island={island} decorations={decorations} />}
       <Sparks island={island} calm={calm} />
       <Picker island={island} objects={objects} calm={calm} />
       <Drifting island={island} petals={profile.petals} motes={profile.motes} calm={calm} />

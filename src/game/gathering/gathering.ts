@@ -1,9 +1,7 @@
-import { type KindId, KINDS } from "@/game/interaction/kinds";
-import { createIslandObjects } from "@/game/interaction/objects";
+import { standingOn } from "@/game/interaction/standing";
 import { addItems, type Inventory } from "@/game/items/inventory";
 import type { ItemCount } from "@/game/items/items";
 import type { Plant } from "@/game/plants/plants";
-import { groundOf } from "@/game/terrain/ground";
 import { type Resource, RESOURCES } from "./resources";
 
 /** Something the player has taken from, until it is ready again. Part of the save. */
@@ -33,20 +31,6 @@ export type Harvest =
 export type GatherResult =
   | { ok: true; items: readonly ItemCount[]; note: string; inventory: Inventory; gathered: readonly Gathered[] }
   | { ok: false; reason: "nothing-here" | "not-ready" | "full" };
-
-const known = new WeakMap<object, ReadonlyMap<string, KindId>>();
-
-/** Everything on an island that can be gathered from, except its living plants. */
-function standingOn(seed: number): ReadonlyMap<string, KindId> {
-  const { island, layout } = groundOf(seed);
-  let kinds = known.get(layout);
-  if (!kinds) {
-    const kindIds = new Map(Object.entries(KINDS).map(([id, kind]) => [kind as object, id as KindId]));
-    kinds = new Map(createIslandObjects(island, layout).map(({ id, kind }) => [id, kindIds.get(kind)!]));
-    known.set(layout, kinds);
-  }
-  return kinds;
-}
 
 /** How things stand with one object. Undefined for anything that has nothing to give, or does not exist. */
 export function harvestOf({ seed, tick, plants, gathered }: Omit<GatheringGround, "inventory">, objectId: string): Harvest | undefined {

@@ -65,6 +65,29 @@
   animation: made 600ms cubic-bezier(0.3, 0.7, 0.3, 1);
 }
 
+/* The shadow of a drawing. Flat colours, because a filter on every picture makes turning pages stutter. */
+@utility silhouette {
+  opacity: 0.13;
+  & [fill]:not([fill="none"]) {
+    fill: #000;
+  }
+  & [stroke]:not([stroke="none"]) {
+    stroke: #000;
+  }
+}
+
+/* A page laid down from the spine. */
+@keyframes page {
+  from {
+    opacity: 0;
+    transform: translateX(10px);
+  }
+}
+
+@utility animate-page {
+  animation: page 320ms cubic-bezier(0.2, 0.7, 0.3, 1) backwards;
+}
+
 dialog::backdrop {
   background: rgb(41 60 57 / 0.35);
 }

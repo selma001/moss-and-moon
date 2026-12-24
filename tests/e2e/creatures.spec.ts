@@ -82,7 +82,7 @@ test("a creature can be pointed at, selected, inspected and discovered", async (
   await expect(card.getByText(`${name} has a favourite place`)).toBeVisible();
 
   // What was learned about it is remembered.
-  expect((await editSave(page)).world.discoveries.map(({ objectId }) => objectId)).toEqual([id]);
+  expect((await editSave(page)).world.discoveries.map((discovery) => discovery.id)).toEqual(expect.arrayContaining([`creature:${id}`, `favourite:${id}`]));
 });
 
 test("creatures answer in character when the player turns to them", async ({ page }) => {
@@ -104,7 +104,7 @@ test("an island saved before there were creatures gets them, and keeps everythin
   const { world: before } = await editSave(page, { version: 2, tick: 4000 });
   await openGame(page);
   const { version, world } = await editSave(page);
-  expect(version).toBe(4);
+  expect(version).toBe(5);
   expect(world.creatures.length).toBeGreaterThan(8);
   expect(world.creatures.every(({ spawnedAt }) => spawnedAt === 4000)).toBe(true);
   expect(world.plants.map(({ id }) => id)).toEqual(before.plants.map(({ id }) => id));

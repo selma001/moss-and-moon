@@ -98,14 +98,15 @@ it("keeps discoveries in the world, once each, and saves them at once", async ()
   const { session, saved, views } = setup(async () => ({ status: "empty" }));
   await session.start();
   await vi.advanceTimersByTimeAsync(4000);
-  session.discover("sprout");
-  session.discover("sprout");
+  session.report({ type: "secret-found", objectId: "sprout" });
+  session.report({ type: "secret-found", objectId: "sprout" });
   await vi.advanceTimersByTimeAsync(0);
-  expect(readyWorld(views).world.discoveries).toEqual([{ objectId: "sprout", tick: 4 }]);
+  const secrets = () => readyWorld(views).world.discoveries.filter(({ id }) => id.startsWith("secret:"));
+  expect(secrets()).toEqual([{ id: "secret:sprout", about: "sprout", tick: 4 }]);
   expect(saved).toHaveLength(2);
-  expect(saved.at(-1)?.discoveries).toHaveLength(1);
+  expect(saved.at(-1)?.discoveries).toEqual(readyWorld(views).world.discoveries);
   await vi.advanceTimersByTimeAsync(3000);
-  expect(readyWorld(views).world.discoveries).toHaveLength(1);
+  expect(secrets()).toHaveLength(1);
 
   await session.startOver();
   expect(readyWorld(views).world.discoveries).toEqual([]);
@@ -196,4 +197,57 @@ it("refuses changes before there is an island, and after it is closed", async ()
   await session.start();
   await session.dispose();
   expect(session.gather("rock-1")).toEqual({ ok: false, reason: "closed" });
+});
+
+it("writes gathering, crafting and placing into the journal as they happen", async () => {
+  const { session, saved, views } = setup(async () => ({ status: "loaded", world: { ...createWorld(1, T0), inventory: [{ item: "stone", count: 3 }] }, from: "current" }));
+  await session.start();
+  const ids = () => readyWorld(views).world.discoveries.map(({ id }) => id);
+  session.report({ type: "looked", objectId: "daisy-1" });
+  expect(ids()).toEqual(["nature:daisy"]);
+  expect(session.gather("daisy-1").ok).toBe(true);
+  expect(ids()).toEqual(["nature:daisy", "collected:daisy", "collected:wildflower-seed", "memory:first-gathering"]);
+  expect(session.gather("daisy-1").ok).toBe(false);
+  expect(session.craft("pebble-path").ok).toBe(true);
+  expect(ids().slice(4)).toEqual(["made:pebble-path", "memory:first-crafted"]);
+  await vi.advanceTimersByTimeAsync(0);
+  expect(saved.at(-1)?.discoveries).toEqual(readyWorld(views).world.discoveries);
+});
+
+it("remembers rain only when somebody is there to see it", async () => {
+  let watched = false;
+  const world = createWorld(1, T0);
+  const views: SessionView[] = [];
+  const session = createGameSession({
+    repository: { load: async () => ({ status: "loaded", world: { ...world, weather: { ...world.weather, kind: "rainy", endsAt: 500 } }, from: "current" }), save: async () => {}, clear: async () => {} },
+    output: { setSession: (view) => views.push(view), setPersistence: () => {} },
+    isWatched: () => watched,
+  });
+  await session.start();
+  await vi.advanceTimersByTimeAsync(5000);
+  expect(readyWorld(views).world.discoveries).toEqual([]);
+  watched = true;
+  await vi.advanceTimersByTimeAsync(5000);
+  expect(readyWorld(views).world.discoveries).toEqual([{ id: "memory:first-rain", tick: 6 }]);
+  await session.dispose();
+});
+
+it("notices when the season turned since the island was last seen", async () => {
+  const spring = createWorld(1, T0 - 3_600_000);
+  const { session, views } = setup(async () => ({ status: "loaded", world: { ...spring, tick: 7 * 1440 - 420 - 60, plants: [], creatures: [], weather: { ...spring.weather, endsAt: 1e6 } }, from: "current" }));
+  await session.start();
+  await vi.advanceTimersByTimeAsync(1000);
+  expect(readyWorld(views).world.discoveries).toMatchObject([{ id: "memory:first-season", about: "summer" }]);
+});
+
+it("keeps what was read, and only allows a title and a cover that were earned", async () => {
+  const { session, saved, views } = setup(async () => ({ status: "loaded", world: { ...createWorld(1, T0), journal: { milestones: [{ id: "little-botanist", tick: 0 }], read: 0, title: null, cover: "moss" } }, from: "current" }));
+  await session.start();
+  session.report({ type: "looked", objectId: "pond" });
+  session.readJournal();
+  session.dressJournal({ title: "garden-keeper", cover: "moonlit" });
+  expect(readyWorld(views).world.journal).toMatchObject({ read: 1, title: null, cover: "moss" });
+  session.dressJournal({ title: "little-botanist", cover: "meadow" });
+  await vi.advanceTimersByTimeAsync(0);
+  expect(saved.at(-1)?.journal).toMatchObject({ read: 1, title: "little-botanist", cover: "meadow" });
 });

@@ -9,6 +9,7 @@ session      src/game/session            load, tick, autosave, flush
 persistence  src/game/save               IndexedDB, versions, recovery
 interaction  src/game/interaction        what can be selected, and what can be done with it
 rules        src/game/{items,gathering,crafting,placement}   what the player can take, make and place
+journal      src/game/discovery          what has been found, and what that unlocks
 simulation   src/game/{simulation,time,world,environment,plants,creatures}   pure functions
 ```
 
@@ -51,7 +52,7 @@ Randomness comes from `createRng(seed, stream)`. Give each system its own stream
 | `weather` | `kind`, `previous`, `startedAt`, `endsAt`, `spell` |
 | `plants[]` | `id`, `species`, `x`, `z`, `stage`, `progress`, `water`, `health`, `plantedAt`, `updatedAt` |
 | `creatures[]` | See "Creatures" |
-| `discoveries[]` | `objectId` and the `tick` it was found, oldest first |
+| `discoveries[]`, `journal` | See "Discoveries and the journal" |
 | `inventory[]`, `gathered[]`, `decorations[]` | See "Items, crafting and placement" |
 
 ### Extend it
@@ -59,7 +60,7 @@ Randomness comes from `createRng(seed, stream)`. Give each system its own stream
 - **Tune** weather, seasons or species in their tables: `WEATHER`, `SEASON_EFFECTS`, `SPECIES`. No code changes.
 - **Add a species:** an entry in `SPECIES`, a model in `components/game/models/plants.ts`, a text in `KINDS` and a size in `PLANT_SIZES`. TypeScript names whatever is missing.
 - **Add a system:** a pure step called from `stepWorld`. It gets the same `Environment`.
-- **Watering:** `waterPlant(plant, amount)` exists and is tested, but nothing calls it yet. Add an action outcome that the game session applies, the way `discover` works.
+- **Watering:** `waterPlant(plant, amount)` exists and is tested, but nothing calls it yet. Add an action outcome that the game session applies, the way `requests: "gather"` works.
 - **Planting:** adding to `plants` is enough. The scene notices new ids by itself.
 
 ### How it is drawn
@@ -155,7 +156,7 @@ Every rule either succeeds as a whole or changes nothing. The views show the rea
 - **Inventory** is a list of 30 pockets, each `{ item, count }`. Items stack up to `maxStack`. Unknown items, and amounts that are not positive whole numbers, are refused.
 - **Gathering** adds an entry `{ objectId, gatheredAt, readyAt }`. Growing back is a comparison with the clock, so it costs nothing and works while the player is away. Entries that are ready are dropped the next time something is gathered.
 - **Living plants** give seeds or dew at certain stages. Gathering never changes the plant.
-- **Unlocks** are not stored. A recipe names the discoveries it needs, and those are saved already.
+- **Unlocks** are not stored. A recipe names the discoveries or the milestone it needs, and those are saved already.
 - **Crafting** removes the ingredients first, then adds the result. A result may therefore use the pocket that its ingredients leave behind.
 
 ### Where something may stand
@@ -182,6 +183,60 @@ Placed things are obstacles in the walking map. Creatures whose route or resting
 **A decoration:** an item in the category `crafted`, its shape in `DECORATIONS`, its id in `assets/manifest.ts`, and a builder in `models/decorations.ts`. A test checks that the model stays inside its footprint.
 
 Never rename or remove an item id that players may already have. Add a migration instead.
+
+## Discoveries and the journal
+
+```
+panel, satchel, clock → session.report(event) or the session's own changes
+                              ↓
+          record(world, event):  discoveriesIn → register → milestones
+                              ↓
+        publish and save → journal store → note, unread mark, pages
+```
+
+Whoever reports an event does not know what the journal makes of it, and no system knows the interface.
+
+| Part | Where (`src/game/discovery`) | Job |
+| --- | --- | --- |
+| Definitions | `definitions.ts` | Everything that can be found: id, category, title, text, hint, picture, group, rarity |
+| Discoveries | `discoveries.ts` | `register`: refuses unknown ids and anything already found |
+| Events | `events.ts` | What each thing that happens teaches the player |
+| Milestones | `milestones.ts` | Goals, rewards, and what the journal itself stores |
+| Journal | `journal.ts` | `record`, `markRead`, `dress` (title and cover) |
+| Pages | `pages.ts` | What may be shown of an entry. The views get nothing else |
+| History | `history.ts` | What a version 4 island already proves |
+
+**Stored:**
+
+- `discoveries[]`: `{ id, tick, about?, isEarlier? }`, oldest first. `about` is the object or item involved. `isEarlier` means it happened before the journal existed, at the latest at this `tick`.
+- `journal`: `{ milestones: [{ id, tick }], read, title, cover }`. `read` is how many discoveries the player has had a chance to read about. The rest are "new".
+
+**Ids** start with their family, such as `species:lumi`, `creature:lumi-1`, `plant:poppy`, `nature:pond`, `secret:stream`, `night:cottage`, `moment:rain-dance` and `memory:first-rain`. These are *entries* with a page of their own. `sighting:`, `favourite:`, `collected:` and `made:` are *notes*: they add a line to another page, or count towards a milestone.
+
+- **Seeing is not collecting.** Selecting something writes its page. Gathering adds `collected:` to it.
+- **Secrets stay secret.** `detailsOf` returns nothing for what has not been found, and `pagesOf` gives no title, only a hint. The text is never in the page's markup.
+- **Milestones** are checked after every event, and stay reached. Rewards are not stored: they follow from the milestones.
+- **Time** counts only while the tab is visible, so rain during an absence is not "seen".
+- An event that teaches nothing returns the same world, so nothing is drawn or saved.
+
+### The book
+
+`components/overlays/journal` holds the interface. `journal.tsx` is the cover and is always there. `book.tsx`, with its pages and drawings, is a chunk of its own. It loads when the pointer reaches the button, and exists only while the journal is open. It reads the discoveries, not the whole world, so walking creatures do not redraw it. Drawings are inline SVG in `art.tsx`, without any request.
+
+### Adding discoveries
+
+1. Add the definition in `definitions.ts`. A new kind in `KINDS` needs only a line in `NATURE_GROUPS`. New species of plants and creatures get their pages by themselves, and TypeScript asks for a hint.
+2. Return its id from `discoveriesIn`, for an existing event or a new type of `GameEvent`.
+3. Report a new event with `session.report(event)`, or with `record(world, event)` inside the session.
+4. Draw it in `art.tsx`. TypeScript asks for the picture.
+
+Never rename or remove an id that players may already have. Loading refuses unknown ids, so add a migration.
+
+### Adding milestones
+
+Add an entry to `MILESTONES`: `title`, `description`, `reached`, `goal`, `count(world)` and `rewards`, and an emblem in `journey-view.tsx`. `count` may read the discoveries and the decorations. The page, the note and saving follow from that. On an existing island it is reached at the next event, if it has been earned.
+
+Rewards can be an `illustration` (drawn in `ILLUSTRATIONS`), a `cover` (listed in `COVERS`), a `recipe` (which names the milestone in its `unlock`) or an `effect` (ask `hasReward(journal, id)` where it is drawn, as `scene/fireflies.tsx` does). Nothing the game needs may depend on one.
 
 ## Session
 
@@ -210,6 +265,10 @@ Version 3 added `creatures`. Older islands receive the first population at their
 ### Version 4
 
 Version 4 added `inventory`, `gathered` and `decorations`. Older islands start with an empty satchel and keep everything else. Checked on load: known items, whole amounts within the stack size, at most 30 pockets and 40 decorations, positions on the island, unique ids, and a regrowth time no longer than the slowest resource.
+
+### Version 5
+
+Version 5 added `journal`, and gave discoveries ids with a family. Nothing else in the island changes. Secrets keep the moment they were found. What the satchel, the gathered things and the decorations prove is written down too, marked `isEarlier`. Creatures, plants and places that were only looked at were never recorded, so they start as not found. Checked on load: known and unique discoveries and milestones, and a title and cover that have been unlocked.
 
 To change `WorldState`: raise `SAVE_VERSION`, add a migration in `migrations.ts`, update `worldSchema`, and add a test.
 
@@ -258,7 +317,7 @@ pointer → Picker → interaction system → interaction store → panel, highl
 2. Register it in `src/store/interaction-store.ts`.
 3. Add its id to the `actions` of each kind that offers it. The panel shows the button by itself.
 
-`perform` changes nothing. It returns an outcome, and the system carries it out after checking that the action exists, is offered by that object and is available. An action that changes the world adds a kind of outcome that is handed to the game session. Discover is one example: `discovers` → `onDiscover` → `session.discover`, which stores and saves it. Collect is another: it `requests: "gather"`, the session answers with a result, and the store puts that into words.
+`perform` changes nothing. It returns an outcome, and the system carries it out after checking that the action exists, is offered by that object and is available. An action that changes the world adds a kind of outcome that is handed to the game session. Discover is one example: it `discovers`, and the store reports `secret-found` to the session, which writes it into the journal and saves. Collect is another: it `requests: "gather"`, the session answers with a result, and the store puts that into words.
 
 ### Add an object
 

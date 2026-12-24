@@ -3,7 +3,7 @@ import { harvestOf } from "@/game/gathering/gathering";
 import { collect, createActionRegistry, discover, gather, inspect, putAway } from "@/game/interaction/actions";
 import { createInteractionSystem, type InteractionState, NO_INTERACTION, type Note } from "@/game/interaction/system";
 import { itemOf } from "@/game/items/items";
-import { isDiscovered } from "@/game/world/discoveries";
+import { isDiscovered } from "@/game/discovery/discoveries";
 import { minuteOfDayAt, phaseAt } from "@/game/time/clock";
 import { satchel } from "./satchel-store";
 import { worldActions } from "./world-actions";
@@ -37,7 +37,9 @@ export const interaction = createInteractionSystem({
   actions,
   isNight: () => phaseAt(minuteOfDayAt(currentWorld()?.tick ?? 0)) === "night",
   isDiscovered: (id) => isDiscovered(currentWorld()?.discoveries ?? [], id),
-  onDiscover: (id) => worldActions()?.discover(id),
+  onDiscover: (id) => worldActions()?.report({ type: "secret-found", objectId: id }),
+  onLook: (id) => worldActions()?.report({ type: "looked", objectId: id }),
+  onObserve: (id) => worldActions()?.report({ type: "inspected", objectId: id }),
   onRequest: carryOut,
   plantOf: (id) => currentWorld()?.plants.find((plant) => plant.id === id),
   creatureOf: (id) => currentWorld()?.creatures.find((creature) => creature.id === id),

@@ -13,6 +13,7 @@ export function useGameSession() {
   useEffect(() => {
     const session = createGameSession({
       repository,
+      isWatched: () => document.visibilityState === "visible",
       output: {
         setSession: (view) => useWorldStore.setState({ session: view }),
         setPersistence: (persistence) => useWorldStore.setState({ persistence }),

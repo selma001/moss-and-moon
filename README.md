@@ -2,7 +2,7 @@
 
 A cozy magical ecosystem simulation in the browser. You tend a small floating island that keeps growing while you are away.
 
-**Status: M5 (inventory, gathering and crafting) is complete.** The floating island has weather, seasons, growing plants and eleven small inhabitants with lives of their own, also while you are away. You can look around from dawn to night, find hidden things, gather flowers, wood and stones, make decorations from them and place them on the island.
+**Status: M6.1 (discovery journal) is complete.** The floating island has weather, seasons, growing plants and eleven small inhabitants with lives of their own, also while you are away. You can look around from dawn to night, find hidden things, gather flowers, wood and stones, make decorations from them and place them on the island. Whatever you find is written into an illustrated journal.
 
 | To | Mouse | Keys | Touch |
 | --- | --- | --- | --- |
@@ -32,7 +32,7 @@ Then open http://localhost:3000. No account, key or environment variable is need
 | --- | --- |
 | `npm run typecheck` | TypeScript, strict mode |
 | `npm run lint` | ESLint, including the architecture boundaries |
-| `npm test` | Unit tests for simulation, saves, session, terrain, models, camera, interaction, items, crafting and placement |
+| `npm test` | Unit tests for simulation, saves, session, terrain, models, camera, interaction, items, crafting, placement and the journal |
 | `npm run build` then `npm run test:e2e` | Browser tests against the production build |
 
 `npm run models:build` rebuilds `public/models/lantern.glb`. You only need it after changing its script.

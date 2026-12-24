@@ -3,9 +3,9 @@ import type { ItemId } from "@/game/items/items";
 
 /* Small pictures of every item, drawn on a 48 × 48 sheet in the colours of the island. */
 
-const ring = (count: number, draw: (angle: number, i: number) => ReactNode) => Array.from({ length: count }, (_, i) => draw((i / count) * 360, i));
+export const ring = (count: number, draw: (angle: number, i: number) => ReactNode) => Array.from({ length: count }, (_, i) => draw((i / count) * 360, i));
 
-function Daisy({ x, y, size = 1 }: { x: number; y: number; size?: number }) {
+export function Daisy({ x, y, size = 1 }: { x: number; y: number; size?: number }) {
   return (
     <g transform={`translate(${x} ${y}) scale(${size})`}>
       {ring(9, (angle) => <ellipse key={angle} cy="-6" rx="2.3" ry="4.6" fill={angle > 90 && angle < 270 ? "#f1e2cc" : "#fffaf0"} transform={`rotate(${angle})`} />)}
@@ -15,7 +15,7 @@ function Daisy({ x, y, size = 1 }: { x: number; y: number; size?: number }) {
   );
 }
 
-function Tulip({ x, y, size = 1, turn = 0 }: { x: number; y: number; size?: number; turn?: number }) {
+export function Tulip({ x, y, size = 1, turn = 0 }: { x: number; y: number; size?: number; turn?: number }) {
   return (
     <g transform={`translate(${x} ${y}) rotate(${turn}) scale(${size})`}>
       <path d="M-6-9 0-4l6-5c1.5 6-.5 13-6 13S-7.5-3-6-9Z" fill="#dd9298" />
@@ -24,7 +24,7 @@ function Tulip({ x, y, size = 1, turn = 0 }: { x: number; y: number; size?: numb
   );
 }
 
-function Lavender({ x, y, size = 1, turn = 0 }: { x: number; y: number; size?: number; turn?: number }) {
+export function Lavender({ x, y, size = 1, turn = 0 }: { x: number; y: number; size?: number; turn?: number }) {
   return (
     <g transform={`translate(${x} ${y}) rotate(${turn}) scale(${size})`}>
       <path d="M0 18V-4" stroke="#668c70" strokeWidth="1.6" strokeLinecap="round" />
@@ -39,7 +39,7 @@ function Lavender({ x, y, size = 1, turn = 0 }: { x: number; y: number; size?: n
   );
 }
 
-const Bell = ({ x, y, size = 1, turn = 0 }: { x: number; y: number; size?: number; turn?: number }) => (
+export const Bell = ({ x, y, size = 1, turn = 0 }: { x: number; y: number; size?: number; turn?: number }) => (
   <g transform={`translate(${x} ${y}) rotate(${turn}) scale(${size})`}>
     <path d="M0 0c3.2 0 3.6 3 4 6 .3 1.5 1.2 2.3 2 3-1.6.7-3 .2-4-.4-1 .9-3 .9-4 0-1 .6-2.4 1.1-4 .4.8-.7 1.7-1.5 2-3 .4-3 .8-6 4-6Z" fill="#8fa9d8" />
     <path d="M0 0c-2.5 1-2.7 4-2.9 7" stroke="#c4d3ee" strokeWidth="1.2" strokeLinecap="round" fill="none" />
@@ -59,25 +59,25 @@ function Mushroom({ x, y, size = 1, cap, shade, spots, stem = "#f8ecdd", turn = 
     </g>
   );
 }
-const Toadstool = (at: { x: number; y: number; size?: number; turn?: number }) => <Mushroom {...at} cap="#d98a88" shade="#bf6f72" spots="#fff4e4" />;
-const Glowcap = (at: { x: number; y: number; size?: number; turn?: number }) => <Mushroom {...at} cap="#a9afe4" shade="#8a94cf" spots="#f4ecff" stem="#efe6fb" />;
+export const Toadstool = (at: { x: number; y: number; size?: number; turn?: number }) => <Mushroom {...at} cap="#d98a88" shade="#bf6f72" spots="#fff4e4" />;
+export const Glowcap = (at: { x: number; y: number; size?: number; turn?: number }) => <Mushroom {...at} cap="#a9afe4" shade="#8a94cf" spots="#f4ecff" stem="#efe6fb" />;
 
-const Stone = ({ x, y, size = 1, tone = "#a99da5" }: { x: number; y: number; size?: number; tone?: string }) => (
+export const Stone = ({ x, y, size = 1, tone = "#a99da5" }: { x: number; y: number; size?: number; tone?: string }) => (
   <g transform={`translate(${x} ${y}) scale(${size})`}>
     <path d="M-10 3c-1-6 4-10 10-9.5S11-2 10 3c-1 4-19 4-20 0Z" fill={tone} />
     <path d="M-7-.5C-6-4.5-2-6 2-5.5c2.5.3 4 1.5 4.5 2.5-5-1-9 0-13.5 2.5Z" fill="#dcd1cd" />
   </g>
 );
-const Moss = ({ x, y, size = 1 }: { x: number; y: number; size?: number }) => (
+export const Moss = ({ x, y, size = 1 }: { x: number; y: number; size?: number }) => (
   <g transform={`translate(${x} ${y}) scale(${size})`}>
     <path d="M-10 3c-1.5-4 1.5-6.5 4-6 .5-3 4.5-4.5 7-2.5 3-1 6 1 6 3.5C10-2 11 .5 10 3Z" fill="#7fa678" />
     <path d="M-6-1.5c.5-2 3.5-3 5-1.5C1-4.5 4-3.5 4.5-1.5" stroke="#b9d3a4" strokeWidth="1.5" strokeLinecap="round" fill="none" />
   </g>
 );
-const Leaf = ({ x, y, turn = 0, size = 1, fill = "#7fa678" }: { x: number; y: number; turn?: number; size?: number; fill?: string }) => (
+export const Leaf = ({ x, y, turn = 0, size = 1, fill = "#7fa678" }: { x: number; y: number; turn?: number; size?: number; fill?: string }) => (
   <path d="M0 0c-4-3-5-8-2-13 4 3 5 8 2 13Z" fill={fill} transform={`translate(${x} ${y}) rotate(${turn}) scale(${size})`} />
 );
-const stem = (d: string, width = 1.8) => <path d={d} stroke="#668c70" strokeWidth={width} strokeLinecap="round" fill="none" />;
+export const stem = (d: string, width = 1.8) => <path d={d} stroke="#668c70" strokeWidth={width} strokeLinecap="round" fill="none" />;
 const Seeds = ({ at, fill, stripe }: { at: readonly (readonly [number, number, number])[]; fill: string; stripe: string }) =>
   at.map(([x, y, turn]) => (
     <g key={`${x},${y}`} transform={`translate(${x} ${y}) rotate(${turn})`}>
@@ -86,7 +86,20 @@ const Seeds = ({ at, fill, stripe }: { at: readonly (readonly [number, number, n
     </g>
   ));
 
-const ART: Record<ItemId, ReactNode> = {
+export const ITEM_ART: Record<ItemId, ReactNode> = {
+  "reading-stand": (
+    <>
+      <path d="M22 27h4.5l1 15h-6.5Z" fill="#8b654f" />
+      <path d="M7 31 12 11h24l5 20Z" fill="#b98f6d" />
+      <path d="M10.5 28 14 12.5c4-1.3 7.5-.5 10 1.2 2.5-1.7 6-2.5 10-1.2L37.5 28c-5-1.5-9.5-1-13.5 1.2-4-2.2-8.5-2.7-13.5-1.2Z" fill="#fbf1e0" />
+      <path d="M24 13.7v15.5" stroke="#dcc3a8" strokeWidth="1.3" />
+      <path d="m16 17 5 .6M15.3 20.5l5.7.6M14.6 24l6 .7M27.5 21l5.5-.6M27.5 24.7l6-.7" stroke="#b9a59a" strokeWidth="1.2" strokeLinecap="round" />
+      <path d="m27.3 17.6 4.8-.6" stroke="#b9a8d9" strokeWidth="1.6" strokeLinecap="round" />
+      <rect x="5.5" y="29.5" width="37" height="4" rx="2" fill="#8b654f" />
+      <Lavender x={24} y={20} size={0.45} turn={6} />
+      <Stone x={17} y={42.5} size={0.6} /><Stone x={31} y={43} size={0.55} tone="#b3a59f" /><Moss x={24} y={43} size={0.55} />
+    </>
+  ),
   "wildflower-seed": (
     <>
       <path d="M12 21c-3 5-4 11-2 16 1 3 4 4 14 4s13-1 14-4c2-5 1-11-2-16Z" fill="#e3c39d" />
@@ -350,7 +363,7 @@ const ART: Record<ItemId, ReactNode> = {
 export function ItemArt({ item, className = "size-12" }: { item: ItemId; className?: string }) {
   return (
     <svg viewBox="0 0 48 48" className={className} aria-hidden="true">
-      {ART[item]}
+      {ITEM_ART[item]}
     </svg>
   );
 }

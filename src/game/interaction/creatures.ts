@@ -10,7 +10,7 @@ interface Character {
 }
 
 /** Every text describes something the creature really does. */
-const CHARACTERS: Record<CreatureSpeciesId, Character> = {
+export const CHARACTERS: Record<CreatureSpeciesId, Character> = {
   mossling: {
     description: "Curious and gentle. It stops for every mushroom, flower and odd stone.",
     closer: "Moss covers it from head to toe, and two leaves sprout from the top of its head.",
@@ -74,7 +74,7 @@ const TRAITS: Record<keyof Personality, readonly [more: string, less: string]> =
 };
 
 /** What sets one creature apart from others of its kind. */
-function traitOf({ species, personality }: Creature): string {
+export function traitOf({ species, personality }: Creature): string {
   const usual = CREATURE_SPECIES[species].personality;
   const traits = Object.keys(TRAITS) as (keyof Personality)[];
   const difference = (trait: keyof Personality) => personality[trait] - usual[trait];
@@ -82,7 +82,7 @@ function traitOf({ species, personality }: Creature): string {
   return TRAITS[strongest][difference(strongest) >= 0 ? 0 : 1];
 }
 
-const FAVORITES: Record<SpotKind, string> = {
+export const FAVORITES: Record<SpotKind, string> = {
   flower: "the flower drifts",
   plant: "the plants that are still growing",
   mushroom: "the red toadstools",

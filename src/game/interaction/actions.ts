@@ -26,6 +26,8 @@ export interface ActionContext {
 export interface ActionOutcome {
   note: string;
   discovers?: boolean;
+  /** The player had a closer look. */
+  observes?: boolean;
   requests?: "gather" | "put-away";
 }
 
@@ -59,6 +61,7 @@ export const inspect: ObjectAction = {
   isAvailable: () => true,
   perform: ({ object: { kind }, isNight, plant, creature }) => ({
     note: (plant && kind.stages?.[plant.stage]) || (creature && kind.activities?.[creature.activity]) || (isNight && kind.closer.night) || kind.closer.day,
+    observes: true,
   }),
 };
 

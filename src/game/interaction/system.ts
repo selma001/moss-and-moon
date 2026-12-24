@@ -44,6 +44,10 @@ export interface InteractionOptions {
   /** Discoveries belong to the world, which keeps and saves them. */
   isDiscovered: (objectId: string) => boolean;
   onDiscover: (objectId: string) => void;
+  /** The player turned to an object. */
+  onLook?: ((objectId: string) => void) | undefined;
+  /** The player had a closer look at an object. */
+  onObserve?: ((objectId: string) => void) | undefined;
   /** Hands a request to the world and returns what to tell the player. */
   onRequest?: ((request: NonNullable<ActionOutcome["requests"]>, objectId: string, note: string) => Note) | undefined;
   /** The living plant behind an object, if it is one. */
@@ -57,7 +61,7 @@ export interface InteractionOptions {
 }
 
 /** Owns what is hovered and selected. Everything that happens to an object goes through here. */
-export function createInteractionSystem({ actions, isNight, isDiscovered, onDiscover, onRequest, plantOf, creatureOf, harvestOf, output }: InteractionOptions): InteractionSystem {
+export function createInteractionSystem({ actions, isNight, isDiscovered, onDiscover, onLook, onObserve, onRequest, plantOf, creatureOf, harvestOf, output }: InteractionOptions): InteractionSystem {
   const objects = new Map<string, WorldObject>();
   let state = NO_INTERACTION;
 
@@ -100,6 +104,7 @@ export function createInteractionSystem({ actions, isNight, isDiscovered, onDisc
       const selected = (id !== null && objects.get(id)) || null;
       if (selected === state.selected) return;
       publish({ selected, actions: selected ? offeredFor(selected) : [], note: selected && knownSecret(selected) });
+      if (selected) onLook?.(selected.id);
     },
 
     perform(id) {
@@ -111,8 +116,9 @@ export function createInteractionSystem({ actions, isNight, isDiscovered, onDisc
       const context = contextOf(object);
       if (!action.isAvailable(context)) return { ok: false, reason: "unavailable" };
 
-      const { note, discovers, requests } = action.perform(context);
+      const { note, discovers, observes, requests } = action.perform(context);
       if (discovers) onDiscover(object.id);
+      if (observes) onObserve?.(object.id);
       const answer: Note = (requests && onRequest?.(requests, object.id, note)) ?? { text: note, tone: discovers ? "discovery" : "plain" };
       // Something that was put away is no longer there to be described.
       if (state.selected === object) publish({ actions: offeredFor(object), note: answer });

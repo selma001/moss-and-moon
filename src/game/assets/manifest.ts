@@ -45,6 +45,7 @@ export const ASSETS = {
   "mushroom-lantern": { url: null },
   "ring-stone": { url: null },
   "moon-orb": { url: null },
+  "reading-stand": { url: null },
 } as const satisfies Record<string, { url: `/models/${string}.glb` | null }>;
 
 export type AssetId = keyof typeof ASSETS;

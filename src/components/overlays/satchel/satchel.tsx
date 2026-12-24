@@ -27,8 +27,9 @@ function Contents() {
   const view = useSatchelStore((state) => state.view);
   const inventory = useWorldStore((state) => selectWorld(state)?.inventory);
   const discoveries = useWorldStore((state) => selectWorld(state)?.discoveries);
+  const journal = useWorldStore((state) => selectWorld(state)?.journal);
   const [recipe, setRecipe] = useState(RECIPES[0]!.id);
-  if (!inventory || !discoveries) return null;
+  if (!inventory || !discoveries || !journal) return null;
 
   return (
     <div className="relative flex h-full flex-col">
@@ -64,7 +65,7 @@ function Contents() {
           }}
         />
       ) : (
-        <CraftingView inventory={inventory} discoveries={discoveries} chosen={recipe} onChoose={setRecipe} />
+        <CraftingView inventory={inventory} discoveries={discoveries} journal={journal} chosen={recipe} onChoose={setRecipe} />
       )}
     </div>
   );

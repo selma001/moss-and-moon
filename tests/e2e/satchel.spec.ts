@@ -105,7 +105,10 @@ test("a recipe uses its ingredients, and only when there are enough", async ({ p
   await expect(recipe.getByRole("listitem").first()).toContainText("4 / 5");
   await expect(recipe.getByRole("button", { name: "Make" })).toBeDisabled();
 
+  // The first unknown recipe comes from a milestone, the second from a discovery.
   await satchel(page).getByRole("button", { name: "Not known yet" }).first().click();
+  await expect(satchel(page).getByRole("region", { name: "Unknown recipe" })).toContainText("a gift from your journal");
+  await satchel(page).getByRole("button", { name: "Not known yet" }).nth(1).click();
   await expect(satchel(page).getByRole("region", { name: "Unknown recipe" })).toContainText("mushrooms that grow in a circle");
   await satchel(page).getByRole("tab", { name: "Satchel" }).click();
   await expect(satchel(page).getByRole("button", { name: "Garden bench, 1" })).toBeVisible();
@@ -130,7 +133,7 @@ test("something made can be turned, placed, found again after a reload, and put 
 
   // The meadow in front, wherever there is room for it.
   await expect(async () => {
-    for (const y of [525, 510, 540]) {
+    for (const y of [525, 510, 540, 495, 480, 395, 380]) {
       for (const x of [600, 560, 520, 640, 680, 440]) {
         await page.mouse.click(x, y);
         if (await place.isEnabled()) return;
@@ -196,7 +199,7 @@ test("an island from version 3 keeps everything and gains an empty satchel", asy
   expect(before.world.inventory).toBeUndefined();
   await openGame(page);
   const after = await editSave(page);
-  expect(after.version).toBe(4);
+  expect(after.version).toBe(5);
   expect(after.world).toMatchObject({ inventory: [], gathered: [], decorations: [] });
   expect(after.world.plants.map(({ id }) => id)).toEqual(before.world.plants.map(({ id }) => id));
   expect(after.world.creatures.map(({ id, name }) => ({ id, name }))).toEqual(before.world.creatures.map(({ id, name }) => ({ id, name })));

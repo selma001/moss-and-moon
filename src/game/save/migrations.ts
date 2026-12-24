@@ -1,4 +1,5 @@
 import { createFirstCreatures } from "@/game/creatures/population";
+import { rememberVersion4, type Version4 } from "@/game/discovery/history";
 import { createWeather } from "@/game/environment/weather";
 import { createFirstPlants } from "@/game/plants/first-plants";
 import type { Plant } from "@/game/plants/plants";
@@ -27,4 +28,9 @@ export const MIGRATIONS: Migrations = {
   },
   /** Version 4 brought the satchel, gathering and decorations. Everything starts out empty and untouched. */
   3: (world) => ({ ...(world as object), inventory: [], gathered: [], decorations: [] }),
+  /**
+   * Version 5 brought the journal. The secrets that were found become discoveries like any other, with
+   * their old dates, and whatever the island itself proves about the past is written down too.
+   */
+  4: (world) => ({ ...(world as object), discoveries: rememberVersion4(world as Version4), journal: { milestones: [], read: 0, title: null, cover: "moss" } }),
 };
