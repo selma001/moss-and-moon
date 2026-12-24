@@ -2,10 +2,13 @@ import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
 import type { PointLight } from "three";
 import type { QualityProfile } from "@/game/quality/quality";
+import { createIslandObjects } from "@/game/interaction/objects";
 import { createIsland, PLACES } from "@/game/terrain/island";
 import { createLayout, scatterGrass } from "@/game/terrain/layout";
 import { Asset } from "../assets/asset";
 import { useSceneKit } from "../assets/scene-kit";
+import { Picker } from "../interaction/picker";
+import { SelectionLight } from "../interaction/selection-light";
 import { currentSky } from "./current-sky";
 import { Drifting } from "./drifting";
 import { Sprout } from "./sprout";
@@ -48,7 +51,9 @@ function NightLights({ door, tree }: { door: [number, number, number]; tree: [nu
 
 export function IslandScene({ seed, profile, calm }: { seed: number; profile: QualityProfile; calm: boolean }) {
   const island = useMemo(() => createIsland(seed), [seed]);
-  const { placements: at, occluders } = useMemo(() => createLayout(island, seed), [island, seed]);
+  const layout = useMemo(() => createLayout(island, seed), [island, seed]);
+  const { placements: at, occluders } = layout;
+  const objects = useMemo(() => createIslandObjects(island, layout), [island, layout]);
   const grass = useMemo(() => scatterGrass(island, seed, profile.grassTufts), [island, seed, profile.grassTufts]);
   const { cottage, blossomTree, sprout } = PLACES;
 
@@ -93,6 +98,8 @@ export function IslandScene({ seed, profile, calm }: { seed: number; profile: Qu
         door={[cottage.x + 0.35, island.heightAt(cottage.x, cottage.z) + 1.1, cottage.z + 1.95]}
         tree={[blossomTree.x - 0.2, island.heightAt(blossomTree.x, blossomTree.z) + 0.9, blossomTree.z + 1.2]}
       />
+      <SelectionLight island={island} calm={calm} />
+      <Picker island={island} objects={objects} calm={calm} />
       <Drifting island={island} petals={profile.petals} motes={profile.motes} calm={calm} />
     </>
   );

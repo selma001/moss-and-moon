@@ -28,6 +28,18 @@ function pastel(uniforms: SceneUniforms, { sway = 0, glow }: Traits, leafy: bool
     shader.uniforms.uTime = uniforms.time;
     shader.uniforms.uWind = uniforms.wind;
     shader.uniforms.uNight = uniforms.night;
+    // Hovered and selected copies glow softly: a little more of their own colour, and a warm rim.
+    shader.vertexShader = shader.vertexShader
+      .replace("#include <common>", "#include <common>\nattribute float glint;\nvarying float vGlint;")
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvGlint = glint;");
+    shader.fragmentShader = shader.fragmentShader
+      .replace("#include <common>", "#include <common>\nvarying float vGlint;")
+      .replace(
+        "#include <emissivemap_fragment>",
+        `#include <emissivemap_fragment>
+        float rim = pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 2.0);
+        totalEmissiveRadiance += vGlint * (vColor.rgb * 0.15 + vec3(1.0, 0.85, 0.6) * rim * 0.18);`,
+      );
     if (sway > 0) {
       shader.vertexShader = shader.vertexShader
         .replace("#include <common>", "#include <common>\nuniform float uTime;\nuniform float uWind;")

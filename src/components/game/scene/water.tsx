@@ -26,6 +26,7 @@ const fragmentShader = /* glsl */ `
   uniform vec3 lightColor;
   uniform vec3 lightFrom;
   uniform vec3 ambient;
+  uniform vec3 glint; // hover glow of the pond, the stream and the waterfall
   varying vec4 vFlow;
   varying float vFade;
   varying vec3 vWorld;
@@ -72,6 +73,9 @@ const fragmentShader = /* glsl */ `
     float streaks = smoothstep(0.62, 0.85, noise(vec2(vFlow.y * 7.0, vFlow.z * 1.6 - time * speed * 1.7))) * smoothstep(0.0, 0.5, speed);
     float foam = clamp(edge * 0.55 + ripple * 0.28 + streaks * mix(0.35, 0.8, falling), 0.0, 1.0);
     color = mix(color, vec3(0.93, 0.97, 0.95) * ambient, foam);
+
+    float lit = speed < 0.01 ? glint.x : mix(glint.y, glint.z, falling);
+    color += lit * vec3(0.14, 0.15, 0.12) * (0.75 + a * 0.5);
 
     float alpha = mix(0.72, 0.93, smoothstep(0.0, 0.6, shore)) + foam * 0.2;
     // The waterfall thins into mist before it ends.
@@ -170,7 +174,7 @@ function buildWater(island: Island): BufferGeometry {
 export function Water({ island }: { island: Island }) {
   const material = useRef<ShaderMaterial>(null);
   const haze = useRef(new Color());
-  const { uniforms: scene } = useSceneKit();
+  const { uniforms: scene, highlights } = useSceneKit();
   const geometry = useMemo(() => buildWater(island), [island]);
   useEffect(() => () => geometry.dispose(), [geometry]);
   const uniforms = useMemo(
@@ -180,9 +184,18 @@ export function Water({ island }: { island: Island }) {
       lightColor: { value: new Color() },
       lightFrom: { value: new Vector3() },
       ambient: { value: new Color() },
+      glint: { value: new Vector3() },
     }),
     [scene],
   );
+
+  useEffect(() => {
+    const glow = (axis: 0 | 1 | 2) => (level: number) => {
+      material.current?.uniforms.glint?.value.setComponent(axis, level);
+    };
+    const detach = [highlights.attachSurface("pond", glow(0)), highlights.attachSurface("stream", glow(1)), highlights.attachSurface("waterfall", glow(2))];
+    return () => detach.forEach((stop) => stop());
+  }, [highlights]);
 
   useFrame(() => {
     const sky = currentSky();

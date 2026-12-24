@@ -1,6 +1,7 @@
 import { useFrame } from "@react-three/fiber";
-import { useMemo, useRef } from "react";
-import { CatmullRomCurve3, type Group, Vector3 } from "three";
+import { useEffect, useMemo, useRef } from "react";
+import { CatmullRomCurve3, type Group, Mesh, type MeshStandardMaterial, Vector3 } from "three";
+import { useSceneKit } from "../assets/scene-kit";
 
 const STEM = [
   [0, -0.05, 0],
@@ -14,15 +15,27 @@ function Leaf({ height, turn, size, color }: { height: number; turn: number; siz
     <group position={[0.01, height, 0]} rotation={[0, turn, 0]}>
       <mesh position={[size * 0.92, size * 0.42, 0]} rotation={[0.15, 0, 0.45]} scale={[size, size * 0.16, size * 0.52]} castShadow>
         <sphereGeometry args={[1, 14, 10]} />
-        <meshStandardMaterial color={color} roughness={0.85} />
+        <meshStandardMaterial color={color} emissive={color} emissiveIntensity={0} roughness={0.85} />
       </mesh>
     </group>
   );
 }
 
+/** The bud always shines a little. */
+const BUD_GLOW = 0.25;
+
+function setGlow(group: Group | null, level: number) {
+  group?.traverse((node) => {
+    if (node instanceof Mesh) (node.material as MeshStandardMaterial).emissiveIntensity = (node.name === "bud" ? BUD_GLOW : 0) + level * 0.35;
+  });
+}
+
 export function Sprout({ calm }: { calm: boolean }) {
   const group = useRef<Group>(null);
   const stem = useMemo(() => new CatmullRomCurve3(STEM.map(([x, y, z]) => new Vector3(x, y, z))), []);
+
+  const { highlights } = useSceneKit();
+  useEffect(() => highlights.attachSurface("sprout", (level) => setGlow(group.current, level)), [highlights]);
 
   useFrame(({ clock }) => {
     if (!group.current) return;
@@ -35,13 +48,13 @@ export function Sprout({ calm }: { calm: boolean }) {
     <group ref={group}>
       <mesh castShadow>
         <tubeGeometry args={[stem, 20, 0.028, 8]} />
-        <meshStandardMaterial color="#5f8768" roughness={0.9} />
+        <meshStandardMaterial color="#5f8768" emissive="#5f8768" emissiveIntensity={0} roughness={0.9} />
       </mesh>
       <Leaf height={0.26} turn={0.35} size={0.24} color="#8fb887" />
       <Leaf height={0.4} turn={3.3} size={0.27} color="#a8c69f" />
-      <mesh position={[0.05, 0.82, 0.02]} scale={[0.1, 0.13, 0.1]} castShadow>
+      <mesh name="bud" position={[0.05, 0.82, 0.02]} scale={[0.1, 0.13, 0.1]} castShadow>
         <sphereGeometry args={[1, 14, 12]} />
-        <meshStandardMaterial color="#e8afaf" emissive="#e8afaf" emissiveIntensity={0.25} roughness={0.7} />
+        <meshStandardMaterial color="#e8afaf" emissive="#e8afaf" emissiveIntensity={BUD_GLOW} roughness={0.7} />
       </mesh>
     </group>
   );

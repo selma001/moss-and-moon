@@ -21,6 +21,9 @@
   --shadow-soft: 0 10px 30px -12px rgb(41 60 57 / 0.45);
 }
 
+/* Phones held sideways. */
+@custom-variant short (@media (max-height: 480px));
+
 @layer base {
   html,
   body {

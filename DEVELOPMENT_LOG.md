@@ -1,5 +1,34 @@
 # Development log
 
+## 2026-12-24: M2, object interaction
+
+**Built**
+
+- Interaction system with registered objects, hovering, selection and a validated action registry
+- 24 kinds of object, with Inspect everywhere and Discover on four of them
+- Picking by raycast against simple shapes, hover glow in the shared materials, a ribbon of light around the selection
+- Inspection panel for desktop, tablet and phone
+
+**Fixed along the way**
+
+- The first selection light was hidden by grass and too pale to see by day.
+- The panel cut off its buttons on phones held sideways.
+
+**Checked**
+
+- Type check, lint and production build pass
+- 118 unit tests and 19 browser tests pass
+- Clicked a grid of 480 points across the opening view and compared each hit with the picture
+
+**Measured** (production build, 1920 × 1080, Edge, Intel UHD Graphics, 4 seconds each, frame limit off)
+
+| Detail | Pointer still | Pointer sweeping | Draw calls | With a selection |
+| --- | --- | --- | --- | --- |
+| Low | 173 FPS | 173 FPS | 48 | 49 |
+| High | 139 FPS | 136 FPS | 49 | 50 |
+
+With the normal frame limit it holds 60 FPS on both.
+
 ## 2026-12-23: M1, the first island
 
 **Built**

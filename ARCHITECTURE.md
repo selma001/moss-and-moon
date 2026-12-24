@@ -7,10 +7,11 @@ views        src/components, src/app     React, React Three Fiber, HUD
 stores       src/store                   Zustand: the only link between session and views
 session      src/game/session            load, tick, autosave, flush
 persistence  src/game/save               IndexedDB, versions, recovery
+interaction  src/game/interaction        what can be selected, and what can be done with it
 simulation   src/game/{simulation,time,world}   pure functions
 ```
 
-`src/game/{simulation,time,world,save}` may not import React, Three.js, Zustand, components or stores. The first three may not call `Math.random` or `Date.now` either. ESLint enforces both rules.
+`src/game/{simulation,time,world,save,interaction}` may not import React, Three.js, Zustand, components or stores. All but `save` may not call `Math.random` or `Date.now` either. ESLint enforces both rules.
 
 ## Simulation
 
@@ -59,6 +60,39 @@ Settings live in `localStorage`, separately from the island.
 ## Camera
 
 The limits are in `src/game/camera/limits.ts`. The closer the camera is, the higher it must stay, so it cannot enter the trees or pass below the island. `camera-moves.ts` applies the limit to where the camera is heading. Limiting it mid-glide would bend its goal, which once made "Reset view" end at the wrong angle.
+
+## Interaction
+
+```
+pointer → Picker → interaction system → interaction store → panel, highlights, selection light
+                         ↑ perform(action)  ←  panel buttons
+```
+
+| Part | Where | Job |
+| --- | --- | --- |
+| Kinds | `src/game/interaction/kinds.ts` | Name, category, texts and allowed actions of each sort of object |
+| Objects | `objects.ts` | Builds the objects of an island from its layout: stable id, model copies, pick shapes, outline |
+| Actions | `actions.ts` | The action registry, with Inspect and Discover |
+| System | `system.ts` | The only place that changes what is hovered, selected or discovered |
+| Taps | `tap.ts` | Tells a click from a drag, a pinch and a long press |
+| Views | `src/components/game/interaction` | Raycasting, glow and selection light |
+
+- Rays test simple shapes that are never drawn, not the detailed models. There is at most one ray per frame, and none while nothing moves.
+- The picker only listens. It never stops an event, so the camera controls are unaffected.
+- The glow is one number per model copy, read by the shared materials. It adds no draw calls. A GLB that keeps its own material does not glow, so use a shared material name.
+- Hover and selection reach React only when they change. Fading runs in `useFrame`.
+
+### Add an action
+
+1. Write an `ObjectAction` with an `id`, a `label`, `isAvailable(context)` and `perform(context)`.
+2. Register it in `src/store/interaction-store.ts`.
+3. Add its id to the `actions` of each kind that offers it. The panel shows the button by itself.
+
+`perform` changes nothing. It returns an outcome, and the system carries it out after checking that the action exists, is offered by that object and is available. An action that changes the world, such as watering in M3, should add a new kind of outcome that the system hands to the game session.
+
+### Add an object
+
+Describe it in `KINDS`, then add it in `createIslandObjects` or call `interaction.register(objects)` from the feature that owns it. `register` returns a function that removes the objects again. It refuses duplicate ids and unknown actions. Something with its own renderer calls `highlights.attachSurface(id, setGlow)` to receive the glow. The picker tests the shapes it is given when the island loads, so moving creatures will need to update theirs in M4.
 
 ## Models
 

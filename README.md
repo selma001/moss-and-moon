@@ -2,13 +2,15 @@
 
 A cozy magical ecosystem simulation in the browser. You tend a small floating island that keeps growing while you are away.
 
-**Status: M1 (the first island) is complete.** You can look around a floating island with a cottage, garden, pond, stream and trees, from dawn to night. Interacting with it comes in M2.
+**Status: M2 (object interaction) is complete.** You can look around a floating island from dawn to night, select what stands on it, inspect it and find a few hidden things.
 
 | To | Mouse | Keys | Touch |
 | --- | --- | --- | --- |
 | Turn | Drag | Arrow keys | One finger |
 | Zoom | Wheel | `+` and `-` | Pinch |
 | Move | Right-drag | | Two fingers |
+| Select | Click | | Tap |
+| Let go | Click empty space | Escape | Tap empty space |
 
 ## Run it
 
@@ -27,7 +29,7 @@ Then open http://localhost:3000. No account, key or environment variable is need
 | --- | --- |
 | `npm run typecheck` | TypeScript, strict mode |
 | `npm run lint` | ESLint, including the architecture boundaries |
-| `npm test` | Unit tests for simulation, saves, session, terrain, models and camera |
+| `npm test` | Unit tests for simulation, saves, session, terrain, models, camera and interaction |
 | `npm run build` then `npm run test:e2e` | Browser tests against the production build |
 
 `npm run models:build` rebuilds `public/models/lantern.glb`. You only need it after changing its script.

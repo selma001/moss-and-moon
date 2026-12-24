@@ -22,8 +22,17 @@ export interface Occluder {
   radius: number;
 }
 
+/** Plants that were sown together: a run of `count` placements of one asset. */
+export interface Cluster {
+  kind: "daisy" | "tulip" | "lavender" | "bluebell" | "fern" | "toadstool" | "glowcap" | "glowcap-ring";
+  asset: "daisy" | "tulip" | "lavender" | "bluebell" | "fern" | "toadstool" | "glowcap";
+  start: number;
+  count: number;
+}
+
 export interface Layout {
   placements: Partial<Record<AssetId, Placement[]>>;
+  clusters: Cluster[];
   occluders: Occluder[];
 }
 
@@ -43,7 +52,7 @@ const ROCKS: readonly Spot[] = [
 ];
 
 interface Patch {
-  asset: AssetId;
+  asset: Exclude<Cluster["asset"], "glowcap"> | "moss-mound";
   x: number;
   z: number;
   radius: number;
@@ -106,6 +115,7 @@ function scatter(count: number, attempt: () => Placement | undefined): Placement
 export function createLayout(island: Island, seed: number): Layout {
   const rng = createRng(seed, "layout");
   const placements: Layout["placements"] = {};
+  const clusters: Cluster[] = [];
   const occluders: Occluder[] = [];
 
   const add = (asset: AssetId, placement: Placement) => (placements[asset] ??= []).push(placement);
@@ -145,14 +155,17 @@ export function createLayout(island: Island, seed: number): Layout {
   }
 
   for (const { asset, x, z, radius, count } of PATCHES) {
-    scatter(count, () => {
+    const start = placements[asset]?.length ?? 0;
+    const sown = scatter(count, () => {
       const angle = rng.range(0, Math.PI * 2);
       const distance = Math.sqrt(rng.next()) * radius;
       const px = x + Math.cos(angle) * distance;
       const pz = z + Math.sin(angle) * distance;
       if (island.reachAt(px, pz) > 0.93 || !isOpenGround(island, px, pz, 0.05)) return undefined;
       return stand(px, pz, rng.range(0.75, 1.15), undefined, asset === "moss-mound" ? 0.05 : 0.01);
-    }).forEach((placement) => add(asset, placement));
+    });
+    sown.forEach((placement) => add(asset, placement));
+    if (asset !== "moss-mound") clusters.push({ kind: asset, asset, start, count: sown.length });
   }
 
   // Stepping stones along the path, except where the bridge carries it.
@@ -171,7 +184,9 @@ export function createLayout(island: Island, seed: number): Layout {
     const angle = (i / 9) * Math.PI * 2;
     add("glowcap", stand(2.15 + Math.cos(angle) * 0.42, -4.0 + Math.sin(angle) * 0.36, rng.range(0.6, 0.95)));
   }
+  clusters.push({ kind: "glowcap-ring", asset: "glowcap", start: 0, count: 9 });
   for (const [x, z, scale] of [[3.95, -2.25, 1], [2.75, -2.35, 0.8], [3.6, -3.25, 0.9], [3.75, 1.55, 0.7], [-0.45, -2.95, 0.7], [1.0, 1.25, 0.6]] as const) {
+    clusters.push({ kind: "glowcap", asset: "glowcap", start: placements.glowcap?.length ?? 0, count: 1 });
     add("glowcap", stand(x, z, scale));
   }
 
@@ -184,7 +199,7 @@ export function createLayout(island: Island, seed: number): Layout {
     add("vine", { x, y: rim - 0.12, z, turn: -angle + Math.PI / 2, scale: rng.range(0.6, 1.3), shade: rng.next() });
   }
 
-  return { placements, occluders };
+  return { placements, clusters, occluders };
 }
 
 function addWaterside(

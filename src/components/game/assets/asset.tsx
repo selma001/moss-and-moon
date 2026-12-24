@@ -1,6 +1,6 @@
 import { useGLTF } from "@react-three/drei";
 import { Component, type ReactNode, Suspense, useLayoutEffect, useMemo, useRef } from "react";
-import { Color, type InstancedMesh, type Material, Mesh, Object3D } from "three";
+import { Color, InstancedBufferAttribute, type InstancedMesh, type Material, Mesh, Object3D } from "three";
 import { type AssetId, ASSETS } from "@/game/assets/manifest";
 import type { Placement } from "@/game/terrain/layout";
 import { MATERIAL_NAMES, type MaterialName, type ModelPart } from "../models/model";
@@ -18,12 +18,13 @@ interface AssetProps {
 const isShared = (name: string): name is MaterialName => (MATERIAL_NAMES as readonly string[]).includes(name);
 
 /** Draws every copy of a model with one draw call per part. */
-function Instances({ parts, placements, tints, castShadow = false }: Omit<AssetProps, "id" | "placements"> & { parts: ModelPart[]; placements: readonly Placement[] }) {
+function Instances({ id, parts, placements, tints, castShadow = false }: Omit<AssetProps, "placements"> & { parts: ModelPart[]; placements: readonly Placement[] }) {
   const { materials } = useSceneKit();
   return parts.map(({ geometry, material }, i) => (
     <Part
       // An instanced mesh cannot grow, so a new count needs a new mesh.
       key={`${i}-${placements.length}`}
+      id={id}
       geometry={geometry}
       material={typeof material === "string" ? materials[material] : material}
       placements={placements}
@@ -34,6 +35,7 @@ function Instances({ parts, placements, tints, castShadow = false }: Omit<AssetP
 }
 
 interface PartProps {
+  id: AssetId;
   geometry: ModelPart["geometry"];
   material: Material;
   placements: readonly Placement[];
@@ -41,8 +43,9 @@ interface PartProps {
   castShadow: boolean;
 }
 
-function Part({ geometry, material, placements, tints, castShadow }: PartProps) {
+function Part({ id, geometry, material, placements, tints, castShadow }: PartProps) {
   const ref = useRef<InstancedMesh>(null);
+  const { highlights } = useSceneKit();
 
   useLayoutEffect(() => {
     const mesh = ref.current;
@@ -62,6 +65,13 @@ function Part({ geometry, material, placements, tints, castShadow }: PartProps) 
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     mesh.computeBoundingSphere();
   }, [placements, tints]);
+
+  // How brightly each copy glows, read by the shared materials.
+  useLayoutEffect(() => {
+    const glint = new InstancedBufferAttribute(new Float32Array(placements.length), 1);
+    ref.current?.geometry.setAttribute("glint", glint);
+    return highlights.attachCopies(id, glint);
+  }, [highlights, id, geometry, placements.length]);
 
   // Geometry and material are shared, so React Three Fiber must not dispose of them.
   return <instancedMesh ref={ref} args={[geometry, material, placements.length]} castShadow={castShadow} receiveShadow dispose={null} />;
@@ -108,12 +118,12 @@ export function Asset({ id, placements, ...look }: AssetProps) {
   if (!placements?.length) return null;
 
   const url: string | null = ASSETS[id].url;
-  const builtIn = <Instances parts={models.get(id)} placements={placements} {...look} />;
+  const builtIn = <Instances id={id} parts={models.get(id)} placements={placements} {...look} />;
   if (!url) return builtIn;
   return (
     <ModelBoundary url={url} fallback={builtIn}>
       <Suspense fallback={builtIn}>
-        <LoadedModel url={url} placements={placements} {...look} />
+        <LoadedModel id={id} url={url} placements={placements} {...look} />
       </Suspense>
     </ModelBoundary>
   );

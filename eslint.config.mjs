@@ -11,12 +11,12 @@ export default defineConfig([
   { rules: { "@typescript-eslint/no-explicit-any": "error" } },
   {
     // The simulation must stay runnable without a browser, renderer or store.
-    files: ["src/game/{simulation,time,world,save}/**/*.ts"],
+    files: ["src/game/{simulation,time,world,save,interaction}/**/*.ts"],
     rules: { "no-restricted-imports": ["error", { patterns: viewImports }] },
   },
   {
     // Determinism: time and randomness are always passed in.
-    files: ["src/game/{simulation,time,world}/**/*.ts"],
+    files: ["src/game/{simulation,time,world,interaction}/**/*.ts"],
     ignores: ["**/*.test.ts"],
     rules: {
       "no-restricted-properties": [

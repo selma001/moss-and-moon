@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+import type { Category } from "@/game/interaction/kinds";
 import type { DayPhase } from "@/game/time/clock";
 
 const HORIZON = "M3 19c4-3 6-3 9-1.5 3-1.5 6-1 9 1.5";
@@ -31,6 +33,74 @@ export function HomeIcon() {
     <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d="M4 11.5 12 4.5l8 7" />
       <path d="M6.5 10v9h11v-9M10.5 19v-3.5a1.5 1.5 0 0 1 3 0V19" />
+    </svg>
+  );
+}
+
+export function CloseIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+      <path d="m7 7 10 10M17 7 7 17" />
+    </svg>
+  );
+}
+
+const CATEGORY_SHAPES: Record<Category, ReactNode> = {
+  home: (
+    <>
+      <path d="M6 11h12v8.5H6Z" fill="#c99a72" />
+      <path d="M3.5 11.8 12 4.5l8.5 7.3Z" fill="#d2806f" />
+      <path d="M10.2 19.5v-3.7a1.8 1.8 0 0 1 3.6 0v3.7Z" fill="#4b625c" />
+    </>
+  ),
+  tree: (
+    <>
+      <path d="M11 13h2v7.5h-2Z" fill="#8c6a58" />
+      <circle cx="12" cy="9.5" r="6" fill="#668c70" />
+      <circle cx="10" cy="7.8" r="2.4" fill="#a8c69f" />
+    </>
+  ),
+  water: (
+    <>
+      <path d="M12 3.5c3.6 4.4 5.8 7.3 5.8 10.2a5.8 5.8 0 0 1-11.6 0c0-2.9 2.2-5.8 5.8-10.2Z" fill="#6fa9b0" />
+      <path d="M9.2 13.8a2.9 2.9 0 0 0 2.5 3" fill="none" stroke="#f8ecdd" strokeWidth="1.5" strokeLinecap="round" />
+    </>
+  ),
+  stone: (
+    <>
+      <path d="M3.5 18.5 6 11.5l5-4 6 2.5 3.5 8.5Z" fill="#9d90a3" />
+      <path d="m6 11.5 5-4 6 2.5-4.5 2.3Z" fill="#8bb07f" />
+    </>
+  ),
+  flower: (
+    <>
+      {[0, 72, 144, 216, 288].map((turn) => (
+        <circle key={turn} cx="12" cy="7.3" r="3.3" fill="#e8afaf" transform={`rotate(${turn} 12 12)`} />
+      ))}
+      <circle cx="12" cy="12" r="2.6" fill="#edbd6c" />
+    </>
+  ),
+  mushroom: (
+    <>
+      <path d="M10 12h4l.8 7a1 1 0 0 1-1 1h-3.6a1 1 0 0 1-1-1Z" fill="#e9c9a8" />
+      <path d="M3.8 12.8a8.2 8.2 0 0 1 16.4 0Z" fill="#b9a8d9" />
+      <circle cx="9" cy="9.5" r="1.2" fill="#f8ecdd" />
+      <circle cx="14.3" cy="8.5" r="1.5" fill="#f8ecdd" />
+    </>
+  ),
+  greenery: (
+    <>
+      <path d="M12 20c-5-1-7.5-4.5-7.5-9.5 4.5.5 7.5 4 7.5 9.5Z" fill="#668c70" />
+      <path d="M12 20c0-7 2.5-12 7.5-14 .5 7-2 12.5-7.5 14Z" fill="#a8c69f" />
+    </>
+  ),
+  curiosity: <path d="M12 3.5c.8 5 3.5 7.7 8.5 8.5-5 .8-7.7 3.5-8.5 8.5-.8-5-3.5-7.7-8.5-8.5 5-.8 7.7-3.5 8.5-8.5Z" fill="#edbd6c" />,
+};
+
+export function CategoryIcon({ category }: { category: Category }) {
+  return (
+    <svg viewBox="0 0 24 24" className="size-7" aria-hidden="true">
+      {CATEGORY_SHAPES[category]}
     </svg>
   );
 }

@@ -3,6 +3,7 @@ import { HomeIcon, LeafIcon, PhaseIcon } from "@/components/ui/icons";
 import { formatTime, readClock } from "@/game/time/clock";
 import { selectWorld, useWorldStore } from "@/store/world-store";
 import { ArrivalNote } from "./arrival-note";
+import { InspectionPanel } from "./inspection-panel";
 import { SettingsPanel } from "./settings-panel";
 
 export function Hud({ onStartOver, onResetView }: { onStartOver: () => Promise<void>; onResetView: () => void }) {
@@ -45,13 +46,16 @@ export function Hud({ onStartOver, onResetView }: { onStartOver: () => Promise<v
         </div>
       </header>
 
-      <div className="pointer-events-none! flex flex-col items-center gap-2">
-        {unsaved && (
-          <p role="alert" className="rounded-2xl bg-petal px-4 py-2 text-center text-sm font-bold">
-            Your island isn’t being saved. Check that this browser allows site storage.
-          </p>
-        )}
-        <ArrivalNote />
+      <div className="pointer-events-none! flex flex-col items-center gap-3 sm:flex-row sm:items-end">
+        <div className="flex flex-1 flex-col items-center gap-2">
+          {unsaved && (
+            <p role="alert" className="rounded-2xl bg-petal px-4 py-2 text-center text-sm font-bold">
+              Your island isn’t being saved. Check that this browser allows site storage.
+            </p>
+          )}
+          <ArrivalNote />
+        </div>
+        <InspectionPanel />
       </div>
 
       <SettingsPanel dialogRef={settings} onStartOver={onStartOver} />
