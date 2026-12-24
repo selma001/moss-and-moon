@@ -23,6 +23,9 @@ export interface StoredWorld {
   plants: StoredPlant[];
   creatures: StoredCreature[];
   discoveries: { objectId: string }[];
+  inventory: { item: string; count: number }[];
+  gathered: { objectId: string; gatheredAt: number; readyAt: number }[];
+  decorations: { id: string; item: string; x: number; z: number; turn: number }[];
 }
 export interface Change {
   version?: number;
@@ -31,6 +34,9 @@ export interface Change {
   weather?: "sunny" | "cloudy" | "rainy" | "windy";
   stage?: string;
   water?: number;
+  inventory?: StoredWorld["inventory"];
+  gathered?: StoredWorld["gathered"];
+  decorations?: StoredWorld["decorations"];
   /**
    * Keeps only this creature, busy with this for the next few minutes. Creatures wander where they
    * like, so tests that look at something else leave them out: that is what happens by default.
@@ -67,6 +73,7 @@ export async function editSave(page: Page, change: Change = {}): Promise<{ versi
         if (change.hoursAgo) world.lastSimulatedAt -= change.hoursAgo * 3_600_000;
         if (change.tick !== undefined) world.tick = change.tick;
         if (change.weather) world.weather = { kind: change.weather, previous: change.weather, startedAt: 0, endsAt: world.tick + 400, spell: 0 };
+        for (const kept of ["inventory", "gathered", "decorations"] as const) if (change[kept]) world[kept] = change[kept];
         for (const plant of world.plants) {
           plant.updatedAt = Math.min(plant.updatedAt, world.tick);
           if (change.stage) Object.assign(plant, { stage: change.stage, progress: 0.5 });
@@ -80,8 +87,9 @@ export async function editSave(page: Page, change: Change = {}): Promise<{ versi
           world.lastSimulatedAt = Date.now();
           world.creatures = [Object.assign(chosen, { path: [], heading: 0.3, focus: null, purpose: "visit" }, plan, { updatedAt: world.tick, until: world.tick + seconds, busyUntil: world.tick + (only.path ? seconds : 0) })];
         } else if (isEdited) world.creatures = [];
-        if (change.version === 1 || change.version === 2) {
-          for (const added of change.version === 1 ? ["weather", "plants", "creatures", "discoveries"] : ["creatures"]) delete world[added];
+        if (change.version !== undefined && change.version < 4) {
+          const added: Record<number, string[]> = { 2: ["weather", "plants", "discoveries"], 3: ["creatures"], 4: ["inventory", "gathered", "decorations"] };
+          for (const [since, fields] of Object.entries(added)) if (Number(since) > change.version) for (const field of fields) delete world[field];
           save.version = change.version;
         }
         if (isEdited) saves.put(save, "current");

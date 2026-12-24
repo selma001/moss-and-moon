@@ -1,8 +1,10 @@
 import type { KindId } from "@/game/interaction/kinds";
 import { createIslandObjects } from "@/game/interaction/objects";
 import type { Plant } from "@/game/plants/plants";
-import { createIsland, type Island, PLACES, type Point } from "@/game/terrain/island";
-import { createLayout, type Layout } from "@/game/terrain/layout";
+import { type Decoration, obstaclesOf, type Patch } from "@/game/placement/decorations";
+import { groundOf } from "@/game/terrain/ground";
+import { type Island, PLACES, type Point } from "@/game/terrain/island";
+import type { Layout } from "@/game/terrain/layout";
 import { createRng } from "@/lib/random";
 import type { SpotKind } from "./species";
 
@@ -24,7 +26,7 @@ export interface Spot {
   isHidden: boolean;
 }
 
-/** Everything creatures know about the island. Worked out from the seed and the plants, and never saved. */
+/** Everything creatures know about the island. Worked out from the seed, the plants and the decorations, and never saved. */
 export interface Habitat {
   spots: readonly Spot[];
   spotById(id: string): Spot | undefined;
@@ -33,6 +35,8 @@ export interface Habitat {
   nearestWalkable(x: number, z: number): Point;
   /** A route around every obstacle, starting at the given point. Null if there is none. */
   routeTo(spot: Spot, x: number, z: number): Point[] | null;
+  /** Whether every part of the island could still be reached with these patches of ground taken. */
+  staysOpen(patches: readonly Patch[]): boolean;
 }
 
 /** Size of a square of the walking map. */
@@ -76,7 +80,12 @@ export function createSurface(island: Island, { placements }: Layout): (x: numbe
 /** How far creatures keep from the middle of things, before scaling. They include half a creature. */
 const KEEP_AWAY = { "round-tree": 0.36, conifer: 0.5, birch: 0.32, bush: 0.58, rock: 1.05, lantern: 0.26, "blossom-tree": 0.6, reeds: 0.22, toadstool: 0.2, glowcap: 0.2 } as const;
 
-function createWalkable(island: Island, { placements }: Layout, plants: readonly Pick<Plant, "x" | "z">[]) {
+/** Half a creature, kept clear around whatever the player has placed. */
+const BESIDE_DECORATION = 0.18;
+/** Corners this small, in squares, may be lost behind a decoration. */
+const LOST_CORNER = 8;
+
+function createWalkable(island: Island, { placements }: Layout, plants: readonly Pick<Plant, "x" | "z">[], obstacles: readonly Patch[]) {
   const solid = [
     { x: PLACES.cottage.x, z: PLACES.cottage.z, radius: 1.5 },
     { x: PLACES.garden.x, z: PLACES.garden.z, radius: 1.08 },
@@ -84,6 +93,7 @@ function createWalkable(island: Island, { placements }: Layout, plants: readonly
       (placements[asset as keyof typeof KEEP_AWAY] ?? []).map(({ x, z, scale }) => ({ x, z, radius: radius * scale + (asset === "rock" ? 0.12 : 0) })),
     ),
     ...plants.map(({ x, z }) => ({ x, z, radius: 0.24 })),
+    ...obstacles.map(({ x, z, radius }) => ({ x, z, radius: radius + BESIDE_DECORATION })),
   ];
   return (x: number, z: number) => {
     const [along, across] = onBridge(x, z);
@@ -107,10 +117,9 @@ const VISITED: Partial<Record<KindId, readonly [kind: SpotKind, shelter: number]
 /** Degrees around an object. Beside it comes first, so both can be seen from the front of the island. */
 const SIDES = [15, 165, 55, 125, -25, 205, 270] as const;
 
-export function createHabitat(seed: number, plants: readonly Pick<Plant, "id" | "species" | "x" | "z">[]): Habitat {
-  const island = createIsland(seed);
-  const layout = createLayout(island, seed);
-  const canStand = createWalkable(island, layout, plants);
+export function createHabitat(seed: number, plants: readonly Pick<Plant, "id" | "species" | "x" | "z">[], decorations: readonly Decoration[] = []): Habitat {
+  const { island, layout } = groundOf(seed);
+  const canStand = createWalkable(island, layout, plants, obstaclesOf(decorations));
 
   const open = new Uint8Array(CELLS);
   for (let cell = 0; cell < CELLS; cell++) open[cell] = canStand(...centerOf(cell)) ? 1 : 0;
@@ -275,17 +284,41 @@ export function createHabitat(seed: number, plants: readonly Pick<Plant, "id" | 
       }
       return line;
     },
+    staysOpen(patches) {
+      const left = open.slice();
+      let expected = 0;
+      for (let cell = 0; cell < CELLS; cell++) {
+        if (!left[cell]) continue;
+        const [x, z] = centerOf(cell);
+        if (patches.some((patch) => (x - patch.x) ** 2 + (z - patch.z) ** 2 <= (patch.radius + BESIDE_DECORATION) ** 2)) left[cell] = 0;
+        else expected++;
+      }
+      if (!left[home]) return false;
+      left[home] = 0;
+      let reached = 1;
+      for (const waiting = [home]; waiting.length > 0; ) {
+        const cell = waiting.pop()!;
+        for (const step of [1, -1, COLUMNS, -COLUMNS]) {
+          const to = cell + step;
+          if (!left[to]) continue;
+          left[to] = 0;
+          reached++;
+          waiting.push(to);
+        }
+      }
+      return expected - reached <= LOST_CORNER;
+    },
   };
 }
 
 const recent: { key: string; habitat: Habitat }[] = [];
 
 /** The habitat of an island. Kept while it is in use, because it takes a moment to work out. */
-export function habitatOf(seed: number, plants: readonly Pick<Plant, "id" | "species" | "x" | "z">[]): Habitat {
-  const key = `${seed}|${plants.map(({ id, x, z }) => `${id}@${x},${z}`).join()}`;
+export function habitatOf(seed: number, plants: readonly Pick<Plant, "id" | "species" | "x" | "z">[], decorations: readonly Decoration[] = []): Habitat {
+  const key = `${seed}|${plants.map(({ id, x, z }) => `${id}@${x},${z}`).join()}|${obstaclesOf(decorations).map(({ x, z, radius }) => `${x},${z},${radius}`).join()}`;
   const known = recent.find((entry) => entry.key === key);
   if (known) return known.habitat;
-  const habitat = createHabitat(seed, plants);
+  const habitat = createHabitat(seed, plants, decorations);
   recent.unshift({ key, habitat });
   recent.length = Math.min(recent.length, 3);
   return habitat;

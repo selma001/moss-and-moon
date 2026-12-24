@@ -37,6 +37,26 @@ export function HomeIcon() {
   );
 }
 
+export function SatchelIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M8 8.5V7a4 4 0 0 1 8 0v1.5" />
+      <path d="M4.5 8.5h15l.8 9.5a2 2 0 0 1-2 2H5.7a2 2 0 0 1-2-2Z" />
+      <path d="M4.3 11.5c2.5 3 12.9 3 15.4 0" />
+      <path d="M12 13.7v2.6" />
+    </svg>
+  );
+}
+
+export function TurnIcon({ isMirrored = false }: { isMirrored?: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" className={`size-6 ${isMirrored ? "-scale-x-100" : ""}`} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M5 12a7 7 0 1 0 2.5-5.4" />
+      <path d="M8.2 2.8 7.3 6.8l4 .9" />
+    </svg>
+  );
+}
+
 export function CloseIcon() {
   return (
     <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
@@ -96,11 +116,20 @@ const CATEGORY_SHAPES: Record<Category, ReactNode> = {
   ),
   creature: (
     <>
-      <path d="M7.5 10C5.5 5.500 7 3.500 8.500 4c1.500.500 2 3 2 5M16.500 10c2-4.500.500-6.500-1-6-1.500.500-2 3-2 5" fill="#f0c4b4" />
-      <ellipse cx="12" cy="14" rx="7.500" ry="6.500" fill="#fbe9d8" />
-      <circle cx="9.300" cy="13" r="1.100" fill="#4b625c" />
-      <circle cx="14.700" cy="13" r="1.100" fill="#4b625c" />
-      <path d="M10.800 15.500q1.200 1 2.400 0" stroke="#4b625c" strokeWidth="1" strokeLinecap="round" fill="none" />
+      <path d="M7.5 10C5.5 5.5 7 3.5 8.5 4c1.5.5 2 3 2 5M16.5 10c2-4.5.5-6.5-1-6-1.5.5-2 3-2 5" fill="#f0c4b4" />
+      <ellipse cx="12" cy="14" rx="7.5" ry="6.5" fill="#fbe9d8" />
+      <circle cx="9.3" cy="13" r="1.1" fill="#4b625c" />
+      <circle cx="14.7" cy="13" r="1.1" fill="#4b625c" />
+      <path d="M10.8 15.5q1.2 1 2.4 0" stroke="#4b625c" strokeWidth="1" strokeLinecap="round" fill="none" />
+    </>
+  ),
+  decoration: (
+    <>
+      <path d="M4 12.5h16v6.5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1Z" fill="#c99a72" />
+      <path d="M4 15.8h16" stroke="#8c6a58" strokeWidth="1" />
+      <path d="M12 12.5V7M7.5 12.5c0-3-1.5-4-3-4.5M16.5 12.5c0-3 1.5-4 3-4.5" stroke="#668c70" strokeWidth="1.6" strokeLinecap="round" fill="none" />
+      <circle cx="12" cy="6" r="3" fill="#e8afaf" />
+      <circle cx="12" cy="6" r="1.2" fill="#edbd6c" />
     </>
   ),
   curiosity: <path d="M12 3.5c.8 5 3.5 7.7 8.5 8.5-5 .8-7.7 3.5-8.5 8.5-.8-5-3.5-7.7-8.5-8.5 5-.8 7.7-3.5 8.5-8.5Z" fill="#edbd6c" />,

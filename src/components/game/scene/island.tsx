@@ -4,7 +4,9 @@ import { MathUtils, type PointLight } from "three";
 import type { QualityProfile } from "@/game/quality/quality";
 import type { Creature } from "@/game/creatures/creature";
 import { createCreatureObjects } from "@/game/interaction/creatures";
+import { createDecorationObjects } from "@/game/interaction/decorations";
 import { createIslandObjects, createPlantObjects } from "@/game/interaction/objects";
+import type { Decoration } from "@/game/placement/decorations";
 import { createIsland, PLACES } from "@/game/terrain/island";
 import type { Plant } from "@/game/plants/plants";
 import { createLayout, scatterGrass } from "@/game/terrain/layout";
@@ -12,12 +14,16 @@ import { Asset } from "../assets/asset";
 import { useSceneKit } from "../assets/scene-kit";
 import { Creatures } from "../creatures/creatures";
 import { Picker } from "../interaction/picker";
+import { PlacementGhost } from "../interaction/placement-ghost";
 import { SelectionLight } from "../interaction/selection-light";
 import { currentConditions, currentSky } from "./current-sky";
+import { Decorations } from "./decorations";
 import { Drifting } from "./drifting";
 import { GrowingPlants } from "./growing-plants";
 import { Rain } from "./rain";
+import { Sparks } from "./sparks";
 import { Terrain } from "./terrain";
+import { Upkeep } from "./upkeep";
 import { Water } from "./water";
 
 const GRASS_TINTS = ["#84ad82", "#bcd4a4"] as const;
@@ -72,11 +78,15 @@ function NightLights({ door, tree }: { door: [number, number, number]; tree: [nu
   );
 }
 
-export function IslandScene({ seed, plants, creatures, profile, calm }: { seed: number; plants: readonly Plant[]; creatures: readonly Creature[]; profile: QualityProfile; calm: boolean }) {
+export function IslandScene({ seed, plants, creatures, decorations, profile, calm }: { seed: number; plants: readonly Plant[]; creatures: readonly Creature[]; decorations: readonly Decoration[]; profile: QualityProfile; calm: boolean }) {
   const island = useMemo(() => createIsland(seed), [seed]);
   const layout = useMemo(() => createLayout(island, seed), [island, seed]);
   const { placements: at, occluders } = layout;
-  const objects = useMemo(() => [...createIslandObjects(island, layout), ...createPlantObjects(island, plants), ...createCreatureObjects(creatures)], [island, layout, plants, creatures]);
+  const standing = useMemo(() => createIslandObjects(island, layout), [island, layout]);
+  const objects = useMemo(
+    () => [...standing, ...createPlantObjects(island, plants), ...createCreatureObjects(creatures), ...createDecorationObjects(island, decorations)],
+    [standing, island, plants, creatures, decorations],
+  );
   const grass = useMemo(() => scatterGrass(island, seed, profile.grassTufts, plants), [island, seed, profile.grassTufts, plants]);
   const { cottage, blossomTree } = PLACES;
 
@@ -116,12 +126,16 @@ export function IslandScene({ seed, plants, creatures, profile, calm }: { seed: 
 
       <GrowingPlants plants={plants} island={island} />
       <Creatures residents={creatures} island={island} layout={layout} castShadow={profile.shadowMapSize !== false} calm={calm} />
+      <Decorations decorations={decorations} island={island} />
+      <Upkeep objects={standing} placements={at} grass={grass} decorations={decorations} calm={calm} />
       <Rain key={`rain-${profile.raindrops}`} count={profile.raindrops} />
       <NightLights
         door={[cottage.x + 0.35, island.heightAt(cottage.x, cottage.z) + 1.1, cottage.z + 1.95]}
         tree={[blossomTree.x - 0.2, island.heightAt(blossomTree.x, blossomTree.z) + 0.9, blossomTree.z + 1.2]}
       />
       <SelectionLight island={island} calm={calm} />
+      <PlacementGhost island={island} calm={calm} />
+      <Sparks island={island} calm={calm} />
       <Picker island={island} objects={objects} calm={calm} />
       <Drifting island={island} petals={profile.petals} motes={profile.motes} calm={calm} />
     </>

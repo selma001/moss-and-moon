@@ -41,8 +41,14 @@ async function brightness(page: Page, [x, y]: Spot) {
 test("lights up what is under the pointer, and lets go of it again", async ({ page }) => {
   await page.clock.setFixedTime(new Date());
   await page.mouse.move(...SKY);
-  const before = await brightness(page, COTTAGE);
   await expectCursor(page, "");
+  // On a busy machine the picture takes a moment to settle.
+  let before = 0;
+  await expect(async () => {
+    const last = before;
+    before = await brightness(page, COTTAGE);
+    expect(Math.abs(before - last)).toBeLessThan(0.5);
+  }).toPass({ intervals: [600] });
   await page.mouse.move(...COTTAGE);
   await expectCursor(page, "pointer");
   await expect.poll(() => brightness(page, COTTAGE)).toBeGreaterThan(before + 5);

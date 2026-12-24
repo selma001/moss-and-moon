@@ -104,7 +104,7 @@ test("an island saved before there were creatures gets them, and keeps everythin
   const { world: before } = await editSave(page, { version: 2, tick: 4000 });
   await openGame(page);
   const { version, world } = await editSave(page);
-  expect(version).toBe(3);
+  expect(version).toBe(4);
   expect(world.creatures.length).toBeGreaterThan(8);
   expect(world.creatures.every(({ spawnedAt }) => spawnedAt === 4000)).toBe(true);
   expect(world.plants.map(({ id }) => id)).toEqual(before.plants.map(({ id }) => id));

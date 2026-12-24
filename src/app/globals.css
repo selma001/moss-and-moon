@@ -52,6 +52,19 @@
   animation: settle 500ms cubic-bezier(0.2, 0.7, 0.3, 1) backwards;
 }
 
+@keyframes made {
+  30% {
+    transform: scale(1.16) rotate(-4deg);
+  }
+  60% {
+    transform: scale(0.97) rotate(2deg);
+  }
+}
+
+@utility animate-made {
+  animation: made 600ms cubic-bezier(0.3, 0.7, 0.3, 1);
+}
+
 dialog::backdrop {
   background: rgb(41 60 57 / 0.35);
 }

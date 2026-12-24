@@ -1,4 +1,5 @@
 import type { Creature } from "@/game/creatures/creature";
+import type { Harvest } from "@/game/gathering/gathering";
 import type { Plant } from "@/game/plants/plants";
 import type { WorldObject } from "./objects";
 
@@ -14,12 +15,18 @@ export interface ActionContext {
   plant?: Plant | undefined;
   /** Set when the object is a creature. */
   creature?: Creature | undefined;
+  /** Set when the object can be gathered from. */
+  harvest?: Harvest | undefined;
 }
 
-/** What an action asks for. The interaction system carries it out, so actions never change anything themselves. */
+/**
+ * What an action asks for. The interaction system carries it out, so actions never change anything
+ * themselves. A request that reaches the world answers with a note of its own.
+ */
 export interface ActionOutcome {
   note: string;
   discovers?: boolean;
+  requests?: "gather" | "put-away";
 }
 
 export interface ObjectAction {
@@ -60,4 +67,20 @@ export const discover: ObjectAction = {
   label: "Discover",
   isAvailable: ({ object, isDiscovered }) => object.kind.secret !== undefined && !isDiscovered,
   perform: ({ object }) => ({ note: object.kind.secret ?? "", discovers: true }),
+};
+
+const gathering = (id: ActionId, label: string): ObjectAction => ({
+  id,
+  label,
+  isAvailable: ({ harvest }) => harvest?.status === "ready",
+  perform: ({ harvest }) => ({ note: harvest?.resource.note ?? "", requests: "gather" }),
+});
+export const collect = gathering("collect", "Collect");
+export const gather = gathering("gather", "Gather");
+
+export const putAway: ObjectAction = {
+  id: "put-away",
+  label: "Put in satchel",
+  isAvailable: () => true,
+  perform: () => ({ note: "", requests: "put-away" }),
 };

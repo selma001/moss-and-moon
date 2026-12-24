@@ -1,5 +1,9 @@
 import { useEffect } from "react";
 import { CategoryIcon, CloseIcon } from "@/components/ui/icons";
+import { ItemArt } from "@/components/ui/item-art";
+import { harvestOf } from "@/game/gathering/gathering";
+import { itemOf } from "@/game/items/items";
+import { formatDuration } from "@/game/time/clock";
 import { energyAt } from "@/game/creatures/creature";
 import { describeActivity } from "@/game/interaction/creatures";
 import { CATEGORIES } from "@/game/interaction/kinds";
@@ -50,6 +54,16 @@ function CreatureStatus({ id }: { id: string }) {
   );
 }
 
+/** Something was gathered here not long ago. The time is told in halves of an hour, so this rarely renders. */
+function RegrowthStatus({ id }: { id: string }) {
+  const text = useWorldStore((state) => {
+    const world = selectWorld(state);
+    const harvest = world && harvestOf(world, id);
+    return harvest?.status === "regrowing" ? `${harvest.resource.waiting} About ${formatDuration(Math.ceil(harvest.ticksLeft / 30) * 30).replace("hour", "island hour").replace("minute", "island minute")} to go.` : null;
+  });
+  return text && <p className="mt-3 text-sm leading-snug text-forest-soft short:mt-2">{text}</p>;
+}
+
 const close = () => interaction.select(null);
 
 /** What the player has selected: what it is, and what can be done with it. */
@@ -92,12 +106,22 @@ export function InspectionPanel() {
       <p className="mt-3 leading-snug short:mt-2">{description}</p>
       <PlantStatus id={selected.id} />
       <CreatureStatus id={selected.id} />
+      <RegrowthStatus id={selected.id} />
 
       <div role="status">
         {note && (
-          <p key={note.text} className={`mt-3 animate-settle rounded-2xl px-4 py-3 text-[0.95rem] leading-snug short:mt-2 short:py-2 short:text-sm ${note.tone === "discovery" ? "bg-dream" : "bg-parchment-deep/60"}`}>
+          <p key={note.text} className={`mt-3 animate-settle rounded-2xl px-4 py-3 text-[0.95rem] leading-snug short:mt-2 short:py-2 short:text-sm ${note.tone === "discovery" ? "bg-dream" : note.tone === "gathered" ? "bg-sage/40" : "bg-parchment-deep/60"}`}>
             {note.tone === "discovery" && <strong className="mb-0.5 block font-display">You discovered something</strong>}
             {note.text}
+            {note.items && (
+              <span className="mt-2 flex flex-wrap gap-2">
+                {note.items.map(({ item, count }) => (
+                  <span key={item} className="flex items-center gap-1.5 rounded-full bg-parchment py-0.5 pr-3 pl-1.5 text-sm font-bold">
+                    <ItemArt item={item} className="size-7" />+{count} {itemOf(item).name}
+                  </span>
+                ))}
+              </span>
+            )}
           </p>
         )}
       </div>

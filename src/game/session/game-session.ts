@@ -1,4 +1,8 @@
 import { meetPlayer } from "@/game/creatures/behavior";
+import { type CraftResult, craft } from "@/game/crafting/crafting";
+import { gather, type GatherResult } from "@/game/gathering/gathering";
+import type { DecorationId, Pose } from "@/game/placement/decorations";
+import { placeItem, type PlacingResult, takeBack, type TakingResult } from "@/game/placement/placing";
 import type { SaveRepository } from "@/game/save/repository";
 import { advanceWorld, DEFAULT_SIMULATION, type SimulationConfig, surroundingsOf } from "@/game/simulation/engine";
 import { addDiscovery } from "@/game/world/discoveries";
@@ -28,9 +32,22 @@ export interface GameSession {
   discover(objectId: string): void;
   /** The player turns to a creature, looking from the given direction. It reacts in its own way. */
   meet(creatureId: string, viewer: { x: number; z: number }): void;
+  /** Takes what an object has to give. */
+  gather(objectId: string): GatherResult | Closed;
+  craft(recipeId: string): CraftResult | Closed;
+  place(item: DecorationId, pose: Pose): PlacingResult | Closed;
+  /** Puts a placed decoration back into the satchel. */
+  putAway(decorationId: string): TakingResult | Closed;
   startOver(): Promise<void>;
   dispose(): Promise<void>;
 }
+
+/** The answer when there is no island to change. */
+export interface Closed {
+  ok: false;
+  reason: "closed";
+}
+const CLOSED: Closed = { ok: false, reason: "closed" };
 
 const randomSeed = () => crypto.getRandomValues(new Uint32Array(1))[0] ?? 0;
 
@@ -80,6 +97,17 @@ export function createGameSession({
     arrival = how;
     publish(next);
     timers = [setInterval(update, updateEveryMs), setInterval(() => void flush(), saveEveryMs)];
+  };
+
+  /** Brings the world up to date, applies one change by its own rules, and saves. A change that fails leaves everything as it was. */
+  const change = <R extends { ok: boolean }>(attempt: (world: WorldState) => R, apply: (world: WorldState, result: Extract<R, { ok: true }>) => WorldState): R | Closed => {
+    update();
+    if (!world || disposed) return CLOSED;
+    const result = attempt(world);
+    if (!result.ok) return result;
+    publish(apply(world, result as Extract<R, { ok: true }>));
+    void flush();
+    return result;
   };
 
   return {
@@ -132,6 +160,11 @@ export function createGameSession({
       const reaction = meetPlayer(creature, viewer, surroundingsOf(world), world.creatures);
       if (reaction !== creature) publish({ ...world, creatures: world.creatures.map((other) => (other === creature ? reaction : other)) });
     },
+
+    gather: (objectId) => change((now) => gather(now, objectId), (now, { inventory, gathered }) => ({ ...now, inventory, gathered })),
+    craft: (recipeId) => change((now) => craft(now, recipeId), (now, { inventory }) => ({ ...now, inventory })),
+    place: (item, pose) => change((now) => placeItem(now, item, pose), (now, { inventory, decorations, creatures }) => ({ ...now, inventory, decorations, creatures })),
+    putAway: (id) => change((now) => takeBack(now, id), (now, { inventory, decorations }) => ({ ...now, inventory, decorations })),
 
     async startOver() {
       if (disposed || !world) return;

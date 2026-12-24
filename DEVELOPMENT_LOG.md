@@ -1,5 +1,39 @@
 # Development log
 
+## 2026-12-24: M5, inventory, gathering and crafting
+
+**Built**
+
+- 27 items in six categories, a satchel with 30 pockets, and a drawn picture for every item
+- Collect and Gather on 18 kinds of objects, through the existing panel. Everything grows back
+- 12 recipes in five groups, two of them unlocked by discoveries
+- Placement with a preview, rotation and clear reasons, plus putting things back
+- 12 models that creatures walk around, some of which light up at night
+- Save version 4 with migrations from versions 1, 2 and 3
+
+**Fixed along the way**
+
+- The rules for coast and slope were so strict that most of the front meadow was refused.
+- After placing one of several pieces, the preview stayed on the same, now occupied, spot. It moves to the nearest free one.
+- The moon orb was so bright at night that it lost its shape.
+- An older browser test compared brightness before the picture had settled, and failed now and then on a busy machine.
+
+**Checked**
+
+- Type check, lint and production build pass
+- 408 unit tests and 45 browser tests pass
+- A test gathers everything needed for all 12 recipes on a real island
+- A test lets all creatures live for 2,000 ticks among placed things. None walks through one
+
+**Measured** (production build, 1920 × 1080, Edge, Intel UHD Graphics, 4 seconds each, all eleven creatures, sunny, frame limit off, two runs)
+
+| Detail | Nothing placed | 15 placed, every kind | Draw calls |
+| --- | --- | --- | --- |
+| Low | 126 to 129 FPS | 101 to 120 FPS | 55, then 67 |
+| High | 104 to 105 FPS | 94 to 99 FPS | 56, then 69 |
+
+With the normal frame limit it holds 60 FPS, also in rain, with the satchel open and while the preview follows the mouse. Placing something costs one frame of about 50 ms, because the walking map is worked out again. Catching up on 8 hours takes about 0.6 seconds, with or without decorations.
+
 ## 2026-12-24: M4, the living creatures
 
 **Built**

@@ -1,5 +1,6 @@
 import type { Environment } from "@/game/environment/environment";
 import type { Plant } from "@/game/plants/plants";
+import type { Patch } from "@/game/placement/decorations";
 import type { Point } from "@/game/terrain/island";
 import { clamp } from "@/lib/noise";
 import { createRng, type Rng } from "@/lib/random";
@@ -288,6 +289,22 @@ function meetEachOther(a: Creature, b: Creature, { seed, tick }: Surroundings): 
       ...facing(creature, [other.x, other.z]),
     });
   return [join(first, second), join(second, first)];
+}
+
+/** Anyone standing where something was just put, or about to walk through it, stops and thinks again. */
+export function makeRoom(creatures: readonly Creature[], patches: readonly Patch[], { seed, tick }: Pick<Surroundings, "seed" | "tick">): readonly Creature[] {
+  const isTaken = ([x, z]: Point) => patches.some((patch) => (x - patch.x) ** 2 + (z - patch.z) ** 2 < (patch.radius + 0.16) ** 2);
+  return creatures.map((creature) => {
+    const { x, z } = whereaboutsAt(creature, tick);
+    let isAffected = isTaken([x, z]);
+    for (let ahead = tick; !isAffected && creature.path.length > 0 && ahead < creature.until; ahead += 0.25) {
+      const next = whereaboutsAt(creature, ahead);
+      isAffected = isTaken([next.x, next.z]);
+    }
+    if (!isAffected) return creature;
+    const rng = createRng(seed, `${creature.id}-aside-${tick}`);
+    return stay(settle(creature, tick), "idle", "looking-around", rng.range(1, 2), { purpose: "visit", spot: null, focus: null });
+  });
 }
 
 /** One tick for every creature. Returns the same list when nobody changed plans. */

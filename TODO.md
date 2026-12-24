@@ -7,7 +7,7 @@
 - [x] M2: Object interaction
 - [x] M3: Living world simulation (growth, water, weather, seasons)
 - [x] M4: Creatures
-- [ ] M5: Inventory and crafting
+- [x] M5: Inventory, gathering, crafting and placement
 - [ ] M6: AI and world expansion
 - [ ] M7: Optimization and release
 
@@ -25,6 +25,11 @@
 - Players cannot water plants yet, only watch the rain do it.
 - With calm motion, falling raindrops are not drawn. The light and the wet ground still show the rain.
 - There is no way to look through the collected discoveries yet.
+- Seeds are an ingredient only. They cannot be sown yet.
+- Placed decorations cannot be moved directly. Put them in the satchel and place them again.
+- Creatures walk around decorations but do not use them. Nobody sits on the bench yet.
+- Large things such as the bench fit in fewer places, because trees, paths and passages stay free.
+- Trees and rocks look the same after gathering. Only flowers, mushrooms and reeds show it.
 - Objects can only be selected with a pointer or by touch, not with the keyboard alone.
 - Pebbles, grass, moss, vines and stepping stones cannot be selected.
 

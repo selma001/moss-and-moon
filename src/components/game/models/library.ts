@@ -1,5 +1,6 @@
 import type { AssetId } from "@/game/assets/manifest";
 import { buildCottage } from "./cottage";
+import * as made from "./decorations";
 import * as flora from "./flora";
 import type { ModelPart } from "./model";
 import * as props from "./props";
@@ -31,6 +32,18 @@ const BUILDERS: Record<AssetId, () => ModelPart[]> = {
   "lily-pad": flora.buildLilyPad,
   "water-lily": flora.buildWaterLily,
   vine: flora.buildVine,
+  "wooden-planter": made.buildWoodenPlanter,
+  "flower-pot": made.buildFlowerPot,
+  "wildflower-basket": made.buildWildflowerBasket,
+  "stone-birdbath": made.buildStoneBirdbath,
+  "seed-feeder": made.buildSeedFeeder,
+  "garden-bench": made.buildGardenBench,
+  "toadstool-seat": made.buildToadstoolSeat,
+  "pebble-path": made.buildPebblePath,
+  "mossy-log": made.buildMossyLog,
+  "mushroom-lantern": made.buildMushroomLantern,
+  "ring-stone": made.buildRingStone,
+  "moon-orb": made.buildMoonOrb,
 };
 
 export interface ModelLibrary {

@@ -45,26 +45,38 @@ interface PartProps {
 
 function Part({ id, geometry, material, placements, tints, castShadow }: PartProps) {
   const ref = useRef<InstancedMesh>(null);
-  const { highlights } = useSceneKit();
+  const { highlights, trims } = useSceneKit();
 
   useLayoutEffect(() => {
     const mesh = ref.current;
     if (!mesh) return;
     const pose = new Object3D();
-    const color = new Color();
-    const [from, to] = [new Color(tints?.[0] ?? "#ffffff"), new Color(tints?.[1] ?? "#ffffff")];
-    placements.forEach(({ x, y, z, turn, scale, shade }, i) => {
+    const put = (i: number, size: number) => {
+      const { x, y, z, turn, scale } = placements[i]!;
       pose.position.set(x, y, z);
       pose.rotation.y = turn;
-      pose.scale.setScalar(scale);
+      pose.scale.setScalar(scale * size);
       pose.updateMatrix();
       mesh.setMatrixAt(i, pose.matrix);
+    };
+    const color = new Color();
+    const [from, to] = [new Color(tints?.[0] ?? "#ffffff"), new Color(tints?.[1] ?? "#ffffff")];
+    // Taken at full size, so it still holds when a copy grows back.
+    placements.forEach((_, i) => put(i, 1));
+    mesh.computeBoundingSphere();
+    placements.forEach(({ shade }, i) => {
+      const size = trims.sizeOf(id, i);
+      if (size !== 1) put(i, size);
       if (tints) mesh.setColorAt(i, color.copy(from).lerp(to, shade));
     });
     mesh.instanceMatrix.needsUpdate = true;
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-    mesh.computeBoundingSphere();
-  }, [placements, tints]);
+    return trims.attach(id, (i, size) => {
+      if (i >= placements.length) return;
+      put(i, size);
+      mesh.instanceMatrix.needsUpdate = true;
+    });
+  }, [id, placements, tints, trims]);
 
   // How brightly each copy glows, read by the shared materials.
   useLayoutEffect(() => {

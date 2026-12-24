@@ -8,10 +8,11 @@ stores       src/store                   Zustand: the only link between session 
 session      src/game/session            load, tick, autosave, flush
 persistence  src/game/save               IndexedDB, versions, recovery
 interaction  src/game/interaction        what can be selected, and what can be done with it
+rules        src/game/{items,gathering,crafting,placement}   what the player can take, make and place
 simulation   src/game/{simulation,time,world,environment,plants,creatures}   pure functions
 ```
 
-`src/game/{simulation,time,world,environment,plants,creatures,save,interaction}` may not import React, Three.js, Zustand, components or stores. All but `save` may not call `Math.random` or `Date.now` either. ESLint enforces both rules.
+All of these except the views, the stores and the session may not import React, Three.js, Zustand, components or stores. All but `save` may not call `Math.random` or `Date.now` either. ESLint enforces both rules.
 
 ## Simulation
 
@@ -51,6 +52,7 @@ Randomness comes from `createRng(seed, stream)`. Give each system its own stream
 | `plants[]` | `id`, `species`, `x`, `z`, `stage`, `progress`, `water`, `health`, `plantedAt`, `updatedAt` |
 | `creatures[]` | See "Creatures" |
 | `discoveries[]` | `objectId` and the `tick` it was found, oldest first |
+| `inventory[]`, `gathered[]`, `decorations[]` | See "Items, crafting and placement" |
 
 ### Extend it
 
@@ -126,6 +128,61 @@ TypeScript names whatever is missing. Existing islands keep the creatures they h
 
 A GLB can replace a model if it carries the same `part` and `shine` attributes.
 
+## Items, crafting and placement
+
+```
+panel, satchel, placement bar → stores → session.gather / craft / place / putAway
+                                             ↓
+                              rule (pure) → { ok, …new values } or { ok: false, reason }
+                                             ↓
+                                      publish and save
+```
+
+| Part | Where | Job |
+| --- | --- | --- |
+| Items | `items/items.ts` | Every item: id, name, category, rarity, stack size, text |
+| Inventory | `items/inventory.ts` | `addItems` and `removeItems` on a list of pockets |
+| Resources | `gathering/resources.ts` | What each kind of object gives, and how long it takes to grow back |
+| Gathering | `gathering/gathering.ts` | Whether something is ready, and taking it |
+| Recipes | `crafting/recipes.ts` | Ingredients, result, category and unlock condition |
+| Crafting | `crafting/crafting.ts` | Checks and carries out a recipe |
+| Decorations | `placement/decorations.ts` | Footprint and height of everything that can be placed |
+| Placement | `placement/placement.ts` | Whether something may stand somewhere |
+| Planner | `placement/planner.ts` | The preview: follow, set down, turn, confirm, cancel |
+
+Every rule either succeeds as a whole or changes nothing. The views show the reason in words. They never decide anything.
+
+- **Inventory** is a list of 30 pockets, each `{ item, count }`. Items stack up to `maxStack`. Unknown items, and amounts that are not positive whole numbers, are refused.
+- **Gathering** adds an entry `{ objectId, gatheredAt, readyAt }`. Growing back is a comparison with the clock, so it costs nothing and works while the player is away. Entries that are ready are dropped the next time something is gathered.
+- **Living plants** give seeds or dew at certain stages. Gathering never changes the plant.
+- **Unlocks** are not stored. A recipe names the discoveries it needs, and those are saved already.
+- **Crafting** removes the ingredients first, then adds the result. A result may therefore use the pocket that its ingredients leave behind.
+
+### Where something may stand
+
+`checkPlacement` runs for the preview and again when the player confirms. It refuses the coast, water, buildings, the footpath, trees and rocks, growing plants, other decorations and steep ground. The last check fills the creatures' walking map from their home: if more than a small corner would be cut off, the answer is "blocks-way". Pebble paths are flat, so they may lie on the footpath and creatures walk over them.
+
+Placed things are obstacles in the walking map. Creatures whose route or resting place is affected stop and decide again (`makeRoom`). There can be at most 40 decorations.
+
+### How it is drawn
+
+- Decorations are one instanced mesh per kind, all with the `crafted` material. Its `shine` attribute lights parts of a model at night.
+- `trims` in the scene kit make single model copies smaller. Picked flowers shrink and grow back with it, and grass gives way to decorations. Nothing renders again in React.
+- The preview marches along the line of sight to the ground at most once per frame. While something is being placed, the picker is silent.
+- The satchel is a native `<dialog>`. Its contents exist only while it is open.
+
+### Adding items and recipes
+
+**An item:** an entry in `ITEMS` and a picture in `components/ui/item-art.tsx`. TypeScript asks for the picture.
+
+**A resource:** an entry in `RESOURCES` under an existing kind, and `collect` or `gather` in the `actions` of that kind in `interaction/kinds.ts`. To make flowers look picked, add the model to `PICKED` in `scene/upkeep.tsx`.
+
+**A recipe:** an entry in `RECIPES`. Tests check that its ingredients can be gathered.
+
+**A decoration:** an item in the category `crafted`, its shape in `DECORATIONS`, its id in `assets/manifest.ts`, and a builder in `models/decorations.ts`. A test checks that the model stays inside its footprint.
+
+Never rename or remove an item id that players may already have. Add a migration instead.
+
 ## Session
 
 `createGameSession` runs on timers, not animation frames: it updates four times a second and saves every 15 seconds, when the tab is hidden and when the screen closes. Its storage, clock and seed source are passed in, so it is tested without a browser.
@@ -149,6 +206,10 @@ Version 2 added `weather`, `plants` and `discoveries`. Opening a version 1 islan
 ### Version 3
 
 Version 3 added `creatures`. Older islands receive the first population at their current time, and keep everything else. Each creature is checked on load: known species and behavior, a position on the island, a plan of at most 400 ticks, a unique id.
+
+### Version 4
+
+Version 4 added `inventory`, `gathered` and `decorations`. Older islands start with an empty satchel and keep everything else. Checked on load: known items, whole amounts within the stack size, at most 30 pockets and 40 decorations, positions on the island, unique ids, and a regrowth time no longer than the slowest resource.
 
 To change `WorldState`: raise `SAVE_VERSION`, add a migration in `migrations.ts`, update `worldSchema`, and add a test.
 
@@ -181,7 +242,7 @@ pointer → Picker → interaction system → interaction store → panel, highl
 | --- | --- | --- |
 | Kinds | `src/game/interaction/kinds.ts` | Name, category, texts and allowed actions of each sort of object |
 | Objects | `objects.ts` | Builds the objects of an island from its layout: stable id, model copies, pick shapes, outline |
-| Actions | `actions.ts` | The action registry, with Inspect and Discover |
+| Actions | `actions.ts` | The action registry: Inspect, Discover, Collect, Gather and Put in satchel |
 | System | `system.ts` | The only place that changes what is hovered or selected, and that runs actions |
 | Taps | `tap.ts` | Tells a click from a drag, a pinch and a long press |
 | Views | `src/components/game/interaction` | Raycasting, glow and selection light |
@@ -197,7 +258,7 @@ pointer → Picker → interaction system → interaction store → panel, highl
 2. Register it in `src/store/interaction-store.ts`.
 3. Add its id to the `actions` of each kind that offers it. The panel shows the button by itself.
 
-`perform` changes nothing. It returns an outcome, and the system carries it out after checking that the action exists, is offered by that object and is available. An action that changes the world adds a kind of outcome that is handed to the game session. Discover is the example: `discovers` → `onDiscover` → `session.discover`, which stores and saves it.
+`perform` changes nothing. It returns an outcome, and the system carries it out after checking that the action exists, is offered by that object and is available. An action that changes the world adds a kind of outcome that is handed to the game session. Discover is one example: `discovers` → `onDiscover` → `session.discover`, which stores and saves it. Collect is another: it `requests: "gather"`, the session answers with a result, and the store puts that into words.
 
 ### Add an object
 
@@ -211,7 +272,7 @@ To replace one with a GLB:
 
 1. Export it in the units of the built-in model, with its origin on the ground and its front facing +Z.
 2. Put it in `public/models` and set its `url` in the manifest.
-3. Name a material `solid`, `canopy`, `grass`, `window` or `spirit` to use the shared version, with its wind or night glow. Shared materials take their colours from vertex colours. Any other name keeps the file's own material.
+3. Name a material `solid`, `canopy`, `grass`, `window`, `spirit` or `crafted` to use the shared version, with its wind or night glow. Shared materials take their colours from vertex colours. Any other name keeps the file's own material.
 
 Files are cached and shared between copies. The built-in model shows while a file loads, and stays if the file is missing or broken. Meshopt compression works. Draco is off, because its decoder would be fetched from another server.
 

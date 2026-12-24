@@ -1,6 +1,9 @@
 import { createWeather, type WeatherState } from "@/game/environment/weather";
 import type { Creature } from "@/game/creatures/creature";
 import { createFirstCreatures } from "@/game/creatures/population";
+import type { Gathered } from "@/game/gathering/gathering";
+import { EMPTY_INVENTORY, type Inventory } from "@/game/items/inventory";
+import type { Decoration } from "@/game/placement/decorations";
 import { createFirstPlants } from "@/game/plants/first-plants";
 import type { Plant } from "@/game/plants/plants";
 import { createRng } from "@/lib/random";
@@ -21,7 +24,16 @@ export interface WorldState {
   creatures: readonly Creature[];
   /** What the player has found, oldest first. */
   discoveries: readonly Discovery[];
+  /** What the player carries. */
+  inventory: Inventory;
+  /** What the player has taken from, until it is ready again. */
+  gathered: readonly Gathered[];
+  /** What the player has placed, oldest first. */
+  decorations: readonly Decoration[];
 }
+
+/** What an island has before the player gathers, makes or places anything. */
+export const UNTOUCHED = { inventory: EMPTY_INVENTORY, gathered: [], decorations: [] } as const satisfies Pick<WorldState, "inventory" | "gathered" | "decorations">;
 
 const NAME_STARTS = ["Fern", "Moss", "Willow", "Clover", "Hazel", "Thistle", "Briar", "Dew", "Lark", "Bramble"] as const;
 const NAME_ENDS = ["hollow", "rest", "mere", "nook", "drift", "wick", "haven", "dell"] as const;
@@ -43,5 +55,6 @@ export function createWorld(seed: number, now: number): WorldState {
     plants,
     creatures: createFirstCreatures(seed, 0, plants),
     discoveries: [],
+    ...UNTOUCHED,
   };
 }

@@ -35,12 +35,93 @@ const VERSION_2 = {
   },
 };
 
+/** A save as version 3 wrote it. Never update it either. */
+const VERSION_3 = {
+  ...VERSION_2,
+  version: 3,
+  world: {
+    ...VERSION_2.world,
+    creatures: [
+      {
+        id: "mossling-1",
+        species: "mossling",
+        name: "Bracken",
+        personality: { curiosity: 0.6, playfulness: 0.4, shyness: 0.3, sociability: 0.7, liveliness: 0.5 },
+        favorite: "flower",
+        behavior: "idle",
+        activity: "looking-around",
+        purpose: "visit",
+        spot: null,
+        focus: null,
+        x: -1.5,
+        z: 2.25,
+        heading: 0.5,
+        path: [],
+        speed: 0,
+        energy: 0.8,
+        turn: 12,
+        busyUntil: 0,
+        spawnedAt: 100,
+        updatedAt: 30_400,
+        until: 30_420,
+      },
+    ],
+  },
+};
+const NOTHING_CARRIED = { inventory: [], gathered: [], decorations: [] };
+
+describe("version 3 saves", () => {
+  it("keep everything they had and gain an empty satchel", () => {
+    expect(decodeSave(structuredClone(VERSION_3))).toEqual({ ok: true, world: { ...VERSION_3.world, ...NOTHING_CARRIED } });
+  });
+
+  it("are set aside when they are damaged", () => {
+    expect(decodeSave({ ...VERSION_3, world: null })).toMatchObject({ ok: false, reason: "invalid" });
+    expect(decodeSave({ ...VERSION_3, world: { ...VERSION_3.world, plants: "none" } })).toMatchObject({ ok: false, reason: "invalid" });
+  });
+});
+
+describe("what the player carries and placed, in a save", () => {
+  const full = {
+    ...world,
+    tick: 900,
+    inventory: [{ item: "daisy", count: 20 }, { item: "daisy", count: 3 }, { item: "garden-bench", count: 1 }],
+    gathered: [{ objectId: "daisy-1", gatheredAt: 800, readyAt: 1160 }],
+    decorations: [{ id: "placed-1", item: "moon-orb", x: 1.5, z: 2.25, turn: 0.3927 }, { id: "placed-4", item: "pebble-path", x: 0, z: 1, turn: 0 }],
+  } as const satisfies Partial<typeof world>;
+
+  it("comes back exactly as it was", () => {
+    expect(decodeSave(JSON.parse(JSON.stringify(encodeSave(full, 1))))).toEqual({ ok: true, world: full });
+  });
+
+  it.each([
+    ["an unknown item", { inventory: [{ item: "sword", count: 1 }] }],
+    ["a negative amount", { inventory: [{ item: "daisy", count: -2 }] }],
+    ["nothing in a pocket", { inventory: [{ item: "daisy", count: 0 }] }],
+    ["part of an item", { inventory: [{ item: "daisy", count: 1.5 }] }],
+    ["an overfull pocket", { inventory: [{ item: "daisy", count: 21 }] }],
+    ["too many pockets", { inventory: Array.from({ length: 31 }, () => ({ item: "daisy", count: 1 })) }],
+    ["a missing satchel", { inventory: undefined }],
+    ["something gathered twice at once", { gathered: [full.gathered[0], full.gathered[0]] }],
+    ["something that never grows back", { gathered: [{ objectId: "daisy-1", gatheredAt: 0, readyAt: 1e9 }] }],
+    ["growth that runs backwards", { gathered: [{ objectId: "daisy-1", gatheredAt: 50, readyAt: 40 }] }],
+    ["a decoration that cannot be placed", { decorations: [{ ...full.decorations[0], item: "daisy" }] }],
+    ["a decoration in the sky", { decorations: [{ ...full.decorations[0], x: 400 }] }],
+    ["a decoration without a direction", { decorations: [{ ...full.decorations[0], turn: null }] }],
+    ["two decorations with one id", { decorations: [full.decorations[0], full.decorations[0]] }],
+    ["a crowd of decorations", { decorations: Array.from({ length: 41 }, (_, i) => ({ ...full.decorations[0], id: `placed-${i}` })) }],
+  ])("is rejected with %s", (_, change) => {
+    const raw = JSON.parse(JSON.stringify({ ...encodeSave(full, 1), world: { ...full, ...change } }));
+    expect(decodeSave(raw)).toMatchObject({ ok: false, reason: "invalid" });
+  });
+});
+
 describe("version 2 saves", () => {
   it("keep everything they had and are joined by creatures", () => {
     const result = decodeSave(structuredClone(VERSION_2));
     if (!result.ok) throw new Error(result.detail);
     const { creatures, ...rest } = result.world;
-    expect(rest).toEqual(VERSION_2.world);
+    expect(rest).toEqual({ ...VERSION_2.world, ...NOTHING_CARRIED });
     expect(creatures.length).toBeGreaterThan(8);
     expect(creatures.every(({ spawnedAt, updatedAt }) => spawnedAt === 30_410 && updatedAt === 30_410)).toBe(true);
     // Opening the same save again must not bring somebody else.
@@ -113,7 +194,7 @@ describe("version 1 saves", () => {
     const result = decodeSave(structuredClone(VERSION_1));
     if (!result.ok) throw new Error(result.detail);
     expect(result.world).toMatchObject(VERSION_1.world);
-    expect(result.world.discoveries).toEqual([]);
+    expect(result.world).toMatchObject({ discoveries: [], ...NOTHING_CARRIED });
     expect(result.world.plants.map(({ id }) => id)).toContain("sprout");
     expect(result.world.plants.every(({ plantedAt, updatedAt }) => plantedAt === 30_410 && updatedAt === 30_410)).toBe(true);
     expect(result.world.weather).toMatchObject({ kind: "sunny", startedAt: 30_410 });
@@ -188,15 +269,15 @@ describe("save repository", () => {
     expect(await quarantined()).toHaveLength(2);
   });
 
-  it("opens a version 1 save, and keeps the original as the previous one", async () => {
-    await overwrite("current", VERSION_1);
+  it.each([VERSION_1, VERSION_2, VERSION_3])("opens a version $version save, and keeps the original as the previous one", async (original) => {
+    await overwrite("current", original);
     const loaded = await repository.load(0);
     if (loaded.status !== "loaded") throw new Error(loaded.status);
     expect(loaded.world.islandName).toBe("Bramblewick");
     await repository.save(loaded.world, 5);
     const db = await openDB(name);
-    expect(await db.get("saves", "previous")).toEqual(VERSION_1);
-    expect(await db.get("saves", "current")).toMatchObject({ version: 3 });
+    expect(await db.get("saves", "previous")).toEqual(original);
+    expect(await db.get("saves", "current")).toMatchObject({ version: 4 });
     db.close();
   });
 

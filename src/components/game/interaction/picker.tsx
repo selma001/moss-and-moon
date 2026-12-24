@@ -2,32 +2,22 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import { Vector2, Vector3 } from "three";
 import { pickSizeOf, type WorldObject } from "@/game/interaction/objects";
-import { createTapTracker, type PointerSample } from "@/game/interaction/tap";
+import { createTapTracker } from "@/game/interaction/tap";
 import type { Island } from "@/game/terrain/island";
 import { interaction, useInteractionStore } from "@/store/interaction-store";
+import { usePlacementStore } from "@/store/placement-store";
 import { selectWorld, useWorldStore } from "@/store/world-store";
 import { useSceneKit } from "../assets/scene-kit";
 import { createPickScene } from "./pick-scene";
-
-const sample = (event: PointerEvent): PointerSample => ({
-  pointerId: event.pointerId,
-  pointerType: event.pointerType,
-  button: event.button,
-  x: event.clientX,
-  y: event.clientY,
-  time: event.timeStamp,
-});
+import { sample, toView } from "./pointer";
 
 function showCursor(canvas: HTMLCanvasElement, isOverObject: boolean) {
   const cursor = isOverObject ? "pointer" : "";
   if (canvas.style.cursor !== cursor) canvas.style.cursor = cursor;
 }
 
-/** Position in the canvas, from -1 to 1 on both axes. */
-function toView(canvas: HTMLCanvasElement, x: number, y: number, into: Vector2) {
-  const { left, top, width, height } = canvas.getBoundingClientRect();
-  return into.set(((x - left) / width) * 2 - 1, 1 - ((y - top) / height) * 2);
-}
+/** While something is being placed, clicks belong to the preview. */
+const isPlacing = () => usePlacementStore.getState().plan !== null;
 
 /** Seconds between checks for creatures that wander under the pointer. */
 const LOOK_AGAIN = 0.1;
@@ -68,7 +58,7 @@ export function Picker({ island, objects, calm }: { island: Island; objects: rea
     const onPress = (event: PointerEvent) => tracker.press(sample(event));
     const onRelease = (event: PointerEvent) => {
       moved.current = true;
-      if (tracker.release(sample(event))) interaction.select(pickAt(event.clientX, event.clientY));
+      if (tracker.release(sample(event)) && !isPlacing()) interaction.select(pickAt(event.clientX, event.clientY));
     };
     const onLeave = () => {
       resting.current = null;
@@ -116,7 +106,7 @@ export function Picker({ island, objects, calm }: { island: Island; objects: rea
     if (moved.current || lastEye.current.distanceToSquared(camera.position) > 1e-6) {
       moved.current = false;
       lastEye.current.copy(camera.position);
-      const at = taps.current.isPressed() ? null : resting.current;
+      const at = taps.current.isPressed() || isPlacing() ? null : resting.current;
       if (at) raycaster.setFromCamera(toView(canvas, at.x, at.y, spot.current), camera);
       const id = at && scene.pick(raycaster);
       interaction.hover(id);

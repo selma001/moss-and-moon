@@ -46,6 +46,19 @@ Eleven creatures live on an island. Each has a name, a character of its own and 
 - The panel says what a creature is doing, and follows along. **Inspect** describes it. **Discover** reveals its favourite place.
 - Small marks above their heads make a mood readable from afar. Calm motion leaves them out, along with the bouncing.
 
+### Gathering, making and placing
+
+- **Collect** and **Gather** appear on things that have something to give: flowers, mushrooms, rocks, reeds, trees, open seed heads, the blossom tree and the moonbell.
+- Nothing is ever used up. A few flowers are picked and the rest stay. What was taken grows back in 4 to 12 in-game hours, also while the player is away.
+- The satchel has 30 pockets. If something does not fit, it stays where it is and the panel says so.
+- There are 15 things to find and 12 to make, in five groups: garden decorations, planters, small furniture, magical decorations and the surroundings.
+- Making something is instant. There are no timers, tools, energy or levels.
+- Two recipes are known only after a discovery. Until then they show as a shadow with a hint.
+- Placing shows a preview that follows the pointer. Click to set it down, turn it in steps, then place it. If it cannot stand there, the bar says why.
+- Placed things can be selected and put back into the satchel at any time, without loss.
+- Creatures walk around what is placed. The way through the island always stays open.
+- Creatures never take anything from the player, and the player never takes anything from them.
+
 ### Looking closer
 
 - Things on the island glow softly under the pointer. Clicking one circles it with light and opens a small panel.
@@ -70,5 +83,4 @@ Panels use parchment `#F8ECDD`, a lighter tint of cream that keeps text readable
 ## Planned
 
 - **World (M1):** meadow, cottage, pond, stream, trees, flowers, glowing mushrooms, one magical tree, hidden discoveries.
-- **Items (M5):** seeds, flowers, wood, stones, mushrooms, special resources, crafting and placement.
 - **AI (M6):** dialogue, optional quests and descriptions, always with a built-in fallback.

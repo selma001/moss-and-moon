@@ -1,11 +1,40 @@
-import { useRef } from "react";
-import { HomeIcon, LeafIcon, PhaseIcon } from "@/components/ui/icons";
+import { useEffect, useRef } from "react";
+import { HomeIcon, LeafIcon, PhaseIcon, SatchelIcon } from "@/components/ui/icons";
 import { seasonAt } from "@/game/environment/seasons";
 import { formatTime, readClock } from "@/game/time/clock";
 import { selectWorld, useWorldStore } from "@/store/world-store";
+import { usePlacementStore } from "@/store/placement-store";
+import { satchel } from "@/store/satchel-store";
 import { ArrivalNote } from "./arrival-note";
 import { InspectionPanel } from "./inspection-panel";
+import { NoticeCard } from "./notice-card";
+import { PlacementBar } from "./placement-bar";
+import { Satchel } from "./satchel/satchel";
 import { SettingsPanel } from "./settings-panel";
+
+/** Opens the satchel. It gives a little hop whenever something is put in. */
+function SatchelButton() {
+  const carried = useWorldStore((state) => selectWorld(state)?.inventory.reduce((sum, { count }) => sum + count, 0) ?? 0);
+  const icon = useRef<HTMLSpanElement>(null);
+  const before = useRef(carried);
+  useEffect(() => {
+    if (carried > before.current) icon.current?.animate([{ transform: "none" }, { transform: "translateY(-5px) rotate(-8deg) scale(1.12)" }, { transform: "none" }], { duration: 420, easing: "ease-out" });
+    before.current = carried;
+  }, [carried]);
+  return (
+    <button
+      type="button"
+      onClick={() => satchel.open()}
+      className="grid size-12 place-items-center rounded-full bg-parchment shadow-soft transition-transform duration-200 hover:-translate-y-0.5"
+      aria-label="Satchel"
+      title="Satchel"
+    >
+      <span ref={icon}>
+        <SatchelIcon />
+      </span>
+    </button>
+  );
+}
 
 export function Hud({ onStartOver, onResetView }: { onStartOver: () => Promise<void>; onResetView: () => void }) {
   const settings = useRef<HTMLDialogElement>(null);
@@ -13,6 +42,7 @@ export function Hud({ onStartOver, onResetView }: { onStartOver: () => Promise<v
   const clock = readClock(useWorldStore((state) => selectWorld(state)?.tick ?? 0));
   const weather = useWorldStore((state) => selectWorld(state)?.weather.kind);
   const season = useWorldStore((state) => seasonAt(selectWorld(state)?.tick ?? 0));
+  const isPlacing = usePlacementStore(({ plan }) => plan !== null);
   const unsaved = useWorldStore((state) => state.persistence.kind === "failed" || state.persistence.kind === "unavailable");
 
   return (
@@ -33,6 +63,7 @@ export function Hud({ onStartOver, onResetView }: { onStartOver: () => Promise<v
           </div>
         </div>
         <div className="flex gap-2">
+          <SatchelButton />
           <button
             type="button"
             onClick={onResetView}
@@ -61,11 +92,14 @@ export function Hud({ onStartOver, onResetView }: { onStartOver: () => Promise<v
               Your island isn’t being saved. Check that this browser allows site storage.
             </p>
           )}
-          <ArrivalNote />
+          <NoticeCard />
+          <PlacementBar />
+          {!isPlacing && <ArrivalNote />}
         </div>
         <InspectionPanel />
       </div>
 
+      <Satchel />
       <SettingsPanel dialogRef={settings} onStartOver={onStartOver} />
     </div>
   );

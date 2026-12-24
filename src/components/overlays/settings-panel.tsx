@@ -103,7 +103,7 @@ export function SettingsPanel({ dialogRef, onStartOver }: SettingsPanelProps) {
         <div>
           <h3 className="font-bold">Looking around</h3>
           <p className="mt-1 text-sm leading-relaxed text-forest-soft">
-            Drag to turn, scroll or pinch to zoom, and drag with the right button or two fingers to move. On a keyboard, use the arrow keys, + and −. Click or tap something to learn about it, and press Escape to let go.
+            Drag to turn, scroll or pinch to zoom, and drag with the right button or two fingers to move. On a keyboard, use the arrow keys, + and −. Click or tap something to learn about it, and press Escape to let go. While you place something, Q and E turn it.
           </p>
         </div>
         <div className="flex flex-col items-start gap-4 border-t border-parchment-deep pt-5">

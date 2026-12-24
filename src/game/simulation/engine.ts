@@ -46,8 +46,8 @@ function stepWorld(world: WorldState, habitat: Habitat): WorldState {
 }
 
 /** What creatures can perceive at this moment, for things that happen between steps. */
-export function surroundingsOf({ seed, tick, weather, plants }: WorldState): Surroundings {
-  return { seed, tick, habitat: habitatOf(seed, plants), environment: () => sampleEnvironment(weather, tick), plants };
+export function surroundingsOf({ seed, tick, weather, plants, decorations }: WorldState): Surroundings {
+  return { seed, tick, habitat: habitatOf(seed, plants, decorations), environment: () => sampleEnvironment(weather, tick), plants };
 }
 
 /**
@@ -70,8 +70,8 @@ export function advanceWorld(
   if (ticks === 0 && skippedMs === 0) return { world, ticks: 0, skippedMs: 0 };
 
   let next = world;
-  // Plants neither move nor appear while stepping, so one habitat serves every step.
-  const habitat = ticks > 0 ? habitatOf(world.seed, world.plants) : undefined;
+  // Plants and decorations neither move nor appear while stepping, so one habitat serves every step.
+  const habitat = ticks > 0 ? habitatOf(world.seed, world.plants, world.decorations) : undefined;
   for (let i = 0; habitat && i < ticks; i++) next = stepWorld(next, habitat);
 
   // Keep the partial tick for next time, unless time was skipped.

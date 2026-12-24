@@ -12,6 +12,7 @@ export const CATEGORIES = {
   greenery: "Greenery",
   curiosity: "Curiosity",
   creature: "Creature",
+  decoration: "Made by you",
 } as const;
 export type Category = keyof typeof CATEGORIES;
 
@@ -35,6 +36,10 @@ export interface ObjectKind {
 
 const LOOK = ["inspect"] as const;
 const LOOK_AND_DISCOVER = ["inspect", "discover"] as const;
+/** For things that can be gathered from. What they give is in gathering/resources.ts. */
+const COLLECT = ["collect", "inspect"] as const;
+const GATHER = ["gather", "inspect"] as const;
+const COLLECT_AND_DISCOVER = ["collect", "inspect", "discover"] as const;
 
 const MOONBELL = {
   seed: "A pale seed that glints in the soil.",
@@ -84,7 +89,7 @@ export const KINDS = {
     name: "Old blossom tree",
     category: "tree",
     description: "The oldest thing on the island. It never seems to run out of petals.",
-    actions: LOOK_AND_DISCOVER,
+    actions: COLLECT_AND_DISCOVER,
     closer: {
       day: "Small seed-lights hang on threads below the crown.",
       night: "The seed-lights are awake, and the underside of the crown glows violet.",
@@ -95,21 +100,21 @@ export const KINDS = {
     name: "Broadleaf",
     category: "tree",
     description: "A sturdy tree with a deep, rounded crown.",
-    actions: LOOK,
+    actions: GATHER,
     closer: { day: "The leaves shift in clumps whenever a gust crosses the island." },
   },
   conifer: {
     name: "Fir",
     category: "tree",
     description: "A tall evergreen, layered like a skirt.",
-    actions: LOOK,
+    actions: GATHER,
     closer: { day: "Its lowest branches almost touch the ground, and it is dark and dry underneath." },
   },
   birch: {
     name: "Golden birch",
     category: "tree",
     description: "A slender tree with pale bark and yellow leaves.",
-    actions: LOOK,
+    actions: GATHER,
     closer: { day: "Dark marks ring the pale trunk." },
   },
   bush: {
@@ -130,7 +135,7 @@ export const KINDS = {
     name: "Reeds",
     category: "greenery",
     description: "Bulrushes standing at the edge of the pond.",
-    actions: LOOK,
+    actions: GATHER,
     closer: { day: "Brown velvet heads nod on long stems." },
   },
   "lily-pads": {
@@ -144,49 +149,49 @@ export const KINDS = {
     name: "Daisies",
     category: "flower",
     description: "A drift of white daisies in the grass.",
-    actions: LOOK,
+    actions: COLLECT,
     closer: { day: "White petals around a yellow button, all leaning a little with the wind." },
   },
   tulip: {
     name: "Rose tulips",
     category: "flower",
     description: "Pink cups on straight green stems.",
-    actions: LOOK,
+    actions: COLLECT,
     closer: { day: "The petals are still folded into neat cups." },
   },
   lavender: {
     name: "Lavender",
     category: "flower",
     description: "Slim purple spikes growing close together.",
-    actions: LOOK,
+    actions: COLLECT,
     closer: { day: "Each spike is a stack of tiny flowers." },
   },
   bluebell: {
     name: "Bluebells",
     category: "flower",
     description: "Nodding blue bells on curved stems.",
-    actions: LOOK,
+    actions: COLLECT,
     closer: { day: "The stems bow under the weight of their bells." },
   },
   toadstool: {
     name: "Red toadstools",
     category: "mushroom",
     description: "Spotted caps that like the shade.",
-    actions: LOOK,
+    actions: COLLECT,
     closer: { day: "Pale spots on a red cap. Best admired from here." },
   },
   glowcap: {
     name: "Glowcaps",
     category: "mushroom",
     description: "Pale lilac mushrooms with a faint shine.",
-    actions: LOOK,
+    actions: COLLECT,
     closer: { day: "You can only just see the glow in daylight.", night: "They light up the grass around their stems." },
   },
   "glowcap-ring": {
     name: "Glowcap ring",
     category: "mushroom",
     description: "Glowcaps, growing in what looks like a pattern.",
-    actions: LOOK_AND_DISCOVER,
+    actions: COLLECT_AND_DISCOVER,
     closer: { day: "They are the same kind that grows near the blossom tree.", night: "Their light meets in the middle." },
     secret: "Nine glowcaps in an almost perfect circle, hidden behind the hill. This is no accident.",
   },
@@ -194,7 +199,7 @@ export const KINDS = {
     name: "Mossy rock",
     category: "stone",
     description: "A weathered stone with a cap of moss.",
-    actions: LOOK,
+    actions: GATHER,
     closer: { day: "The moss only grows on the top, where the light falls." },
   },
   pond: {
@@ -223,7 +228,7 @@ export const KINDS = {
     name: "Moonbell",
     category: "curiosity",
     description: "It does most of its growing after dark.",
-    actions: LOOK_AND_DISCOVER,
+    actions: COLLECT_AND_DISCOVER,
     closer: { day: "Its leaves are cool to the touch." },
     stages: MOONBELL,
     secret: "It gives off a faint light of its own. Nothing else on the island grows quite like it.",
@@ -232,7 +237,7 @@ export const KINDS = {
     name: "Moonbell",
     category: "curiosity",
     description: "It does most of its growing after dark.",
-    actions: LOOK,
+    actions: COLLECT,
     closer: { day: "Its leaves are cool to the touch." },
     stages: MOONBELL,
   },
@@ -240,7 +245,7 @@ export const KINDS = {
     name: "Sunflower",
     category: "flower",
     description: "Fond of warm days and open sky. Drinks a lot.",
-    actions: LOOK,
+    actions: COLLECT,
     closer: { day: "The stem is thick and a little bristly." },
     stages: {
       seed: "A striped seed, pressed into a small mound of soil.",
@@ -254,7 +259,7 @@ export const KINDS = {
     name: "Foxglove",
     category: "flower",
     description: "Happiest under clouds or in half shade.",
-    actions: LOOK,
+    actions: COLLECT,
     closer: { day: "The leaves are soft and slightly furry." },
     stages: {
       seed: "A few seeds as fine as dust, on a small mound of soil.",
@@ -268,7 +273,7 @@ export const KINDS = {
     name: "Poppy",
     category: "flower",
     description: "Grows fast, flowers briefly, and hardly minds dry soil.",
-    actions: LOOK,
+    actions: COLLECT,
     closer: { day: "The stems are thin and covered in fine hairs." },
     stages: {
       seed: "A tiny dark seed on a small mound of soil.",

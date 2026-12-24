@@ -148,3 +148,52 @@ it("lets the player meet a creature, and nobody else reacts", async () => {
   expect(views.length - count).toBeLessThan(2);
   session.dispose();
 });
+
+const loadedWith = (change: Partial<WorldState>) => setup(async () => ({ status: "loaded", world: { ...createWorld(7, T0), ...change }, from: "current" }));
+
+it("gathers, crafts, places and puts away, and saves every step", async () => {
+  const { session, saved, views } = loadedWith({ inventory: [{ item: "stone", count: 1 }] });
+  await session.start();
+  expect(session.gather("rock-1")).toMatchObject({ ok: true });
+  expect(session.gather("rock-1")).toEqual({ ok: false, reason: "not-ready" });
+  await vi.advanceTimersByTimeAsync(0);
+  expect(saved.at(-1)?.gathered).toHaveLength(1);
+
+  expect(session.craft("pebble-path")).toMatchObject({ ok: true });
+  expect(session.craft("pebble-path")).toEqual({ ok: false, reason: "missing-ingredients" });
+
+  const result = session.place("pebble-path", { x: -0.2, z: 0.95, turn: 0 });
+  if (!result.ok) throw new Error(result.reason);
+  await vi.advanceTimersByTimeAsync(0);
+  expect(saved.at(-1)).toMatchObject({ inventory: [{ item: "moss", count: 1 }, { item: "pebble-path", count: 1 }], decorations: [{ id: result.placed.id }] });
+
+  expect(session.putAway(result.placed.id)).toMatchObject({ ok: true });
+  expect(session.putAway(result.placed.id)).toEqual({ ok: false, reason: "not-there" });
+  expect(readyWorld(views).world).toMatchObject({ decorations: [], inventory: [{ item: "moss", count: 1 }, { item: "pebble-path", count: 2 }] });
+});
+
+it("changes and saves nothing when something is refused", async () => {
+  const { session, saved, views } = loadedWith({});
+  await session.start();
+  const [before, saves] = [readyWorld(views).world, saved.length];
+  expect(session.craft("garden-bench").ok).toBe(false);
+  expect(session.gather("cottage-1").ok).toBe(false);
+  expect(session.place("moon-orb", { x: 0, z: 4, turn: 0 })).toEqual({ ok: false, reason: "not-owned" });
+  await vi.advanceTimersByTimeAsync(0);
+  expect(readyWorld(views).world).toBe(before);
+  expect(saved).toHaveLength(saves);
+});
+
+it("lets things grow back while the player is away", async () => {
+  const { session } = setup(async () => ({ status: "loaded", world: { ...createWorld(7, T0 - 3 * 3_600_000), gathered: [{ objectId: "rock-1", gatheredAt: 0, readyAt: 300 }] }, from: "current" }));
+  await session.start();
+  expect(session.gather("rock-1")).toMatchObject({ ok: true });
+});
+
+it("refuses changes before there is an island, and after it is closed", async () => {
+  const { session } = loadedWith({});
+  expect(session.gather("rock-1")).toEqual({ ok: false, reason: "closed" });
+  await session.start();
+  await session.dispose();
+  expect(session.gather("rock-1")).toEqual({ ok: false, reason: "closed" });
+});

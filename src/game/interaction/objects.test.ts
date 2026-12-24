@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createIsland, PLACES } from "../terrain/island";
 import { createLayout } from "../terrain/layout";
-import { discover, inspect } from "./actions";
+import { collect, discover, gather, inspect } from "./actions";
 import { KINDS } from "./kinds";
 import { createFirstPlants } from "../plants/first-plants";
 import { createPlant } from "../plants/plants";
@@ -61,7 +61,7 @@ describe.each([1, 99, 123456, 4294967295])("island %i", (seed) => {
 
 it("only uses registered actions, and offers discovery exactly where there is a secret", () => {
   for (const kind of Object.values(KINDS)) {
-    for (const action of kind.actions) expect([inspect.id, discover.id]).toContain(action);
+    for (const action of kind.actions) expect([inspect.id, discover.id, collect.id, gather.id]).toContain(action);
     expect((kind.actions as readonly string[]).includes("discover"), kind.name).toBe("secret" in kind);
   }
 });

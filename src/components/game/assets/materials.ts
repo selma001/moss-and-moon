@@ -34,11 +34,13 @@ interface Traits {
   glow?: readonly [day: number, night: number];
   /** Scales each part of a plant by how far it has grown. */
   grows?: boolean;
+  /** Parts can shine after dark, each by its own amount. */
+  shines?: boolean;
   /** Moves each part of a creature as its pose says. */
   poses?: boolean;
 }
 
-function pastel(uniforms: SceneUniforms, { sway = 0, glow, grows = false, poses = false }: Traits, leafy: boolean) {
+function pastel(uniforms: SceneUniforms, { sway = 0, glow, grows = false, shines = false, poses = false }: Traits, leafy: boolean) {
   const material = new MeshLambertMaterial({ vertexColors: true, ...(leafy && { side: DoubleSide }) });
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uTime = uniforms.breeze;
@@ -97,6 +99,14 @@ function pastel(uniforms: SceneUniforms, { sway = 0, glow, grows = false, poses 
         .replace("#include <common>", "#include <common>\nuniform float uNight;\nvarying float vShine;")
         .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance += vColor.rgb * vShine * mix(0.08, 0.8, uNight);");
     }
+    if (shines) {
+      shader.vertexShader = shader.vertexShader
+        .replace("#include <common>", "#include <common>\nattribute float shine;\nvarying float vShine;")
+        .replace("#include <begin_vertex>", "#include <begin_vertex>\nvShine = shine;");
+      shader.fragmentShader = shader.fragmentShader
+        .replace("#include <common>", "#include <common>\nuniform float uNight;\nvarying float vShine;")
+        .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance += vColor.rgb * vShine * mix(0.08, 0.85, uNight);");
+    }
     if (poses) {
       shader.vertexShader = shader.vertexShader
         .replace("#include <common>", `#include <common>
@@ -146,7 +156,7 @@ function pastel(uniforms: SceneUniforms, { sway = 0, glow, grows = false, poses 
     }
   };
   // Without this, Three.js would share one shader between materials with different traits.
-  material.customProgramCacheKey = () => `pastel-${sway}-${glow?.join("-") ?? "none"}-${leafy}-${grows}-${poses}`;
+  material.customProgramCacheKey = () => `pastel-${sway}-${glow?.join("-") ?? "none"}-${leafy}-${grows}-${shines}-${poses}`;
   return material;
 }
 
@@ -169,6 +179,9 @@ export function createMaterialKit(): MaterialKit {
     grass: pastel(uniforms, { sway: 0.11 }, true),
     window: pastel(uniforms, { glow: [0.05, 0.95] }, false),
     spirit: pastel(uniforms, { glow: [0.08, 0.9] }, false),
+    crafted: pastel(uniforms, { shines: true }, false),
   };
+  // Decorations hold flowers, whose petals are seen from both sides.
+  materials.crafted.side = DoubleSide;
   return { uniforms, materials, growing, moving, dispose: () => [...Object.values(materials), growing, moving].forEach((material) => material.dispose()) };
 }

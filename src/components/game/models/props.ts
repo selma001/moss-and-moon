@@ -4,7 +4,7 @@ import { createRng } from "@/lib/random";
 import type { ModelPart } from "./model";
 import { blade, blob, limb, merge, paint, place, type Vec3 } from "./shapes";
 
-const beam = (size: Vec3) => new RoundedBoxGeometry(size[0], size[1], size[2], 1, Math.min(...size) * 0.25);
+export const beam = (size: Vec3) => new RoundedBoxGeometry(size[0], size[1], size[2], 1, Math.min(...size) * 0.25);
 
 /** Faceted stone with moss settled on its upward faces. */
 export function mossyStone(rng: ReturnType<typeof createRng>, radius: number, squash: number, moss = 0.62): BufferGeometry {

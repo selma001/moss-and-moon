@@ -25,4 +25,6 @@ export const MIGRATIONS: Migrations = {
     const old = world as { seed: number; tick: number; plants: Plant[] };
     return { ...old, creatures: createFirstCreatures(old.seed, old.tick, old.plants) };
   },
+  /** Version 4 brought the satchel, gathering and decorations. Everything starts out empty and untouched. */
+  3: (world) => ({ ...(world as object), inventory: [], gathered: [], decorations: [] }),
 };

@@ -2,6 +2,7 @@ import { PerformanceMonitor } from "@react-three/drei";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { type RefObject, useMemo, useRef } from "react";
 import { CAMERA } from "@/game/camera/limits";
+import type { Decoration } from "@/game/placement/decorations";
 import { lowerTier, QUALITY_PROFILES } from "@/game/quality/quality";
 import { selectTier, useSettingsStore } from "@/store/settings-store";
 import { selectWorld, useWorldStore } from "@/store/world-store";
@@ -42,11 +43,14 @@ function useResidents() {
   return useMemo(() => selectWorld(useWorldStore.getState())?.creatures ?? [], [names]);
 }
 
+const NOTHING_PLACED: readonly Decoration[] = [];
+
 export function WorldCanvas({ rigRef, onDrawn }: { rigRef: RefObject<CameraRig | null>; onDrawn: () => void }) {
   const profile = QUALITY_PROFILES[useSettingsStore(selectTier)];
   const seed = useWorldStore((state) => selectWorld(state)?.seed ?? 0);
   const plants = useStandingPlants();
   const creatures = useResidents();
+  const decorations = useWorldStore((state) => selectWorld(state)?.decorations ?? NOTHING_PLACED);
   const calm = useCalmMotion();
 
   return (
@@ -65,7 +69,7 @@ export function WorldCanvas({ rigRef, onDrawn }: { rigRef: RefObject<CameraRig |
       <CameraRigControls rigRef={rigRef} calm={calm} />
       <Atmosphere shadowMapSize={profile.shadowMapSize} />
       <SceneKitProvider>
-        <IslandScene seed={seed} plants={plants} creatures={creatures} profile={profile} calm={calm} />
+        <IslandScene seed={seed} plants={plants} creatures={creatures} decorations={decorations} profile={profile} calm={calm} />
       </SceneKitProvider>
       <FirstFrame onDrawn={onDrawn} />
     </Canvas>

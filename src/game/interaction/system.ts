@@ -1,11 +1,15 @@
 import type { Creature } from "@/game/creatures/creature";
+import type { Harvest } from "@/game/gathering/gathering";
+import type { ItemCount } from "@/game/items/items";
 import type { Plant } from "@/game/plants/plants";
-import type { ActionContext, ActionId, ActionRegistry } from "./actions";
+import type { ActionContext, ActionId, ActionOutcome, ActionRegistry } from "./actions";
 import type { WorldObject } from "./objects";
 
 export interface Note {
   text: string;
-  tone: "plain" | "discovery";
+  tone: "plain" | "discovery" | "gathered";
+  /** What went into the satchel. */
+  items?: readonly ItemCount[];
 }
 
 /** What the views show. Replaced as a whole on every change, never edited. */
@@ -30,6 +34,8 @@ export interface InteractionSystem {
   select(id: string | null): void;
   /** Runs an action on the selected object, after checking that it is allowed. */
   perform(action: ActionId): ActionResult;
+  /** Checks again what can be done with the selected object. Call it when the world has changed. */
+  refresh(): void;
 }
 
 export interface InteractionOptions {
@@ -38,16 +44,20 @@ export interface InteractionOptions {
   /** Discoveries belong to the world, which keeps and saves them. */
   isDiscovered: (objectId: string) => boolean;
   onDiscover: (objectId: string) => void;
+  /** Hands a request to the world and returns what to tell the player. */
+  onRequest?: ((request: NonNullable<ActionOutcome["requests"]>, objectId: string, note: string) => Note) | undefined;
   /** The living plant behind an object, if it is one. */
   plantOf?: ((objectId: string) => Plant | undefined) | undefined;
   /** The creature behind an object, if it is one. */
   creatureOf?: ((objectId: string) => Creature | undefined) | undefined;
+  /** What an object has to give, if anything. */
+  harvestOf?: ((objectId: string) => Harvest | undefined) | undefined;
   /** Receives every new state. */
   output: (state: InteractionState) => void;
 }
 
 /** Owns what is hovered and selected. Everything that happens to an object goes through here. */
-export function createInteractionSystem({ actions, isNight, isDiscovered, onDiscover, plantOf, creatureOf, output }: InteractionOptions): InteractionSystem {
+export function createInteractionSystem({ actions, isNight, isDiscovered, onDiscover, onRequest, plantOf, creatureOf, harvestOf, output }: InteractionOptions): InteractionSystem {
   const objects = new Map<string, WorldObject>();
   let state = NO_INTERACTION;
 
@@ -55,7 +65,7 @@ export function createInteractionSystem({ actions, isNight, isDiscovered, onDisc
     state = { ...state, ...change };
     output(state);
   };
-  const contextOf = (object: WorldObject): ActionContext => ({ object, isNight: isNight(), isDiscovered: isDiscovered(object.id), plant: plantOf?.(object.id), creature: creatureOf?.(object.id) });
+  const contextOf = (object: WorldObject): ActionContext => ({ object, isNight: isNight(), isDiscovered: isDiscovered(object.id), plant: plantOf?.(object.id), creature: creatureOf?.(object.id), harvest: harvestOf?.(object.id) });
   const offeredFor = (object: WorldObject) =>
     object.kind.actions.flatMap((id) => {
       const action = actions.get(id);
@@ -101,10 +111,18 @@ export function createInteractionSystem({ actions, isNight, isDiscovered, onDisc
       const context = contextOf(object);
       if (!action.isAvailable(context)) return { ok: false, reason: "unavailable" };
 
-      const { note, discovers } = action.perform(context);
+      const { note, discovers, requests } = action.perform(context);
       if (discovers) onDiscover(object.id);
-      publish({ actions: offeredFor(object), note: { text: note, tone: discovers ? "discovery" : "plain" } });
+      const answer: Note = (requests && onRequest?.(requests, object.id, note)) ?? { text: note, tone: discovers ? "discovery" : "plain" };
+      // Something that was put away is no longer there to be described.
+      if (state.selected === object) publish({ actions: offeredFor(object), note: answer });
       return { ok: true };
+    },
+
+    refresh() {
+      if (!state.selected) return;
+      const offered = offeredFor(state.selected);
+      if (offered.map(({ id }) => id).join() !== state.actions.map(({ id }) => id).join()) publish({ actions: offered });
     },
   };
 }

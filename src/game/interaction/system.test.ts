@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { createActionRegistry, discover, inspect, type ObjectAction } from "./actions";
+import type { Harvest } from "@/game/gathering/gathering";
+import { RESOURCES } from "@/game/gathering/resources";
+import { collect, createActionRegistry, discover, inspect, type ObjectAction, putAway } from "./actions";
 import { createPlant } from "@/game/plants/plants";
 import type { ObjectKind } from "./kinds";
 import type { WorldObject } from "./objects";
@@ -159,5 +161,62 @@ describe("actions", () => {
     const registry = createActionRegistry([inspect]);
     expect(() => registry.register(inspect)).toThrow(/already registered/);
     expect(() => registry.register({ ...inspect, id: "Look Closer" })).toThrow(/not a valid action id/);
+  });
+});
+
+describe("asking the world", () => {
+  const resource = RESOURCES.daisy!;
+  const daisy: ObjectKind = { ...plain, name: "Daisies", actions: ["collect", "inspect"] };
+  const placed: ObjectKind = { ...plain, name: "Bench", actions: ["inspect", "put-away"] };
+  let harvest: Harvest | undefined;
+  const onRequest = vi.fn((_: string, id: string, note: string) => {
+    harvest = { status: "regrowing", resource, ticksLeft: 90 };
+    return { text: note, tone: "gathered" as const, items: [{ item: "daisy" as const, count: id === "daisy-1" ? 2 : 0 }] };
+  });
+  const build = () => {
+    const system = createInteractionSystem({ actions: createActionRegistry([inspect, discover, collect, putAway]), isNight: () => false, isDiscovered: () => false, onDiscover: () => {}, onRequest, harvestOf: () => harvest, output });
+    system.register([thing("daisy-1", daisy), thing("placed-1", placed)]);
+    return system;
+  };
+  beforeEach(() => {
+    harvest = { status: "ready", resource };
+    onRequest.mockClear();
+  });
+
+  it("offers to collect only what is ready, and shows what was collected", () => {
+    const system = build();
+    system.select("daisy-1");
+    expect(state.actions).toEqual([{ id: "collect", label: "Collect" }, { id: "inspect", label: "Inspect" }]);
+    expect(system.perform("collect")).toEqual({ ok: true });
+    expect(state.note).toEqual({ text: resource.note, tone: "gathered", items: [{ item: "daisy", count: 2 }] });
+    expect(state.actions.map(({ id }) => id)).toEqual(["inspect"]);
+    expect(system.perform("collect")).toEqual({ ok: false, reason: "unavailable" });
+    expect(onRequest).toHaveBeenCalledTimes(1);
+  });
+
+  it("offers it again once it has grown back, and says nothing if nothing changed", () => {
+    const system = build();
+    system.select("daisy-1");
+    system.perform("collect");
+    output.mockClear();
+    system.refresh();
+    expect(output).not.toHaveBeenCalled();
+    harvest = { status: "ready", resource };
+    system.refresh();
+    expect(state.actions.map(({ id }) => id)).toEqual(["collect", "inspect"]);
+  });
+
+  it("lets go of something that was put away", () => {
+    const system = build();
+    let remove = () => {};
+    onRequest.mockImplementationOnce((_, __, note) => {
+      remove();
+      return { text: note, tone: "gathered", items: [] };
+    });
+    remove = system.register([thing("placed-2", placed)]);
+    system.select("placed-2");
+    expect(system.perform("put-away")).toEqual({ ok: true });
+    expect(onRequest).toHaveBeenCalledWith("put-away", "placed-2", "");
+    expect(state).toEqual(NO_INTERACTION);
   });
 });

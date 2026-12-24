@@ -99,7 +99,7 @@ test("opens an island saved before plants and weather existed", async ({ page })
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(name);
   await expect(page.getByText(/couldn’t be read|damaged/)).toHaveCount(0);
   const save = await editSave(page);
-  expect(save.version).toBe(3);
+  expect(save.version).toBe(4);
   expect(save.world.plants.length).toBeGreaterThan(10);
 });
 

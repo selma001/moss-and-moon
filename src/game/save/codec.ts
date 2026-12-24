@@ -2,13 +2,17 @@ import { z } from "zod";
 import { MAX_CREATURES } from "@/game/creatures/population";
 import { ACTIVITIES, BEHAVIORS, CREATURE_SPECIES_IDS, SPOT_KINDS } from "@/game/creatures/species";
 import { WEATHER_KINDS } from "@/game/environment/weather";
+import { LONGEST_REGROWTH } from "@/game/gathering/resources";
+import { POCKETS } from "@/game/items/inventory";
+import { ITEM_IDS, itemOf } from "@/game/items/items";
+import { DECORATION_IDS, MAX_DECORATIONS } from "@/game/placement/decorations";
 import { MIN_HEALTH } from "@/game/plants/plants";
 import { GROWTH_STAGES, SPECIES_IDS } from "@/game/plants/species";
 import type { WorldState } from "@/game/world/world";
 import { MIGRATIONS, type Migrations } from "./migrations";
 
 export const SAVE_FORMAT = "moss-and-moon";
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 
 const envelopeSchema = z.object({
   format: z.literal(SAVE_FORMAT),
@@ -75,6 +79,16 @@ const plantSchema = z.object({
   updatedAt: tick,
 });
 
+const stackSchema = z
+  .object({ item: z.enum(ITEM_IDS), count: z.int().positive() })
+  .refine(({ item, count }) => count <= itemOf(item).maxStack, "A pocket holds more than fits");
+
+const gatheredSchema = z
+  .object({ objectId: id, gatheredAt: tick, readyAt: tick })
+  .refine(({ gatheredAt, readyAt }) => readyAt >= gatheredAt && readyAt - gatheredAt <= LONGEST_REGROWTH, "Something takes impossibly long to grow back");
+
+const decorationSchema = z.object({ id, item: z.enum(DECORATION_IDS), x: coordinate, z: coordinate, turn: z.number().min(-10).max(10) });
+
 const worldSchema: z.ZodType<WorldState> = z.object({
   seed: z.int().nonnegative(),
   islandName: z.string().min(1).max(40),
@@ -85,6 +99,9 @@ const worldSchema: z.ZodType<WorldState> = z.object({
   plants: z.array(plantSchema).refine((plants) => isUnique(plants.map((plant) => plant.id)), "Two plants share an id"),
   creatures: z.array(creatureSchema).max(MAX_CREATURES).refine((creatures) => isUnique(creatures.map((creature) => creature.id)), "Two creatures share an id"),
   discoveries: z.array(z.object({ objectId: id, tick })).refine((found) => isUnique(found.map(({ objectId }) => objectId)), "A discovery is listed twice"),
+  inventory: z.array(stackSchema).max(POCKETS),
+  gathered: z.array(gatheredSchema).refine((entries) => isUnique(entries.map(({ objectId }) => objectId)), "Something was gathered twice at once"),
+  decorations: z.array(decorationSchema).max(MAX_DECORATIONS).refine((placed) => isUnique(placed.map((decoration) => decoration.id)), "Two decorations share an id"),
 });
 
 export interface SaveEnvelope {
