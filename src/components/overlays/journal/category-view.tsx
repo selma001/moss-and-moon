@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Hearts } from "@/components/ui/hearts";
 import { ItemArt } from "@/components/ui/item-art";
 import { DISCOVERY_CATEGORIES, type DiscoveryCategory } from "@/game/discovery/definitions";
 import { detailsOf, type Page, pagesOf, type PageDetails, type Subject } from "@/game/discovery/pages";
@@ -17,7 +18,7 @@ const INTRODUCTIONS: Record<DiscoveryCategory, { text: string; empty: string }> 
 const SHOWN = { all: "All", found: "Found", hidden: "Still to find" } as const;
 type Shown = keyof typeof SHOWN;
 
-function Card({ page: { id, picture, title, hint, isNew, rarity }, isChosen }: { page: Page; isChosen: boolean }) {
+function Card({ page: { id, picture, title, hint, isNew, rarity, hearts }, isChosen }: { page: Page; isChosen: boolean }) {
   const isFound = title !== null;
   return (
     <button
@@ -30,6 +31,7 @@ function Card({ page: { id, picture, title, hint, isNew, rarity }, isChosen }: {
     >
       <EntryArt picture={picture} isHidden={!isFound} className="size-14 transition-transform duration-300 group-hover:-translate-y-0.5" />
       <span className={`line-clamp-2 grid min-h-[2.1em] place-items-center text-[0.82rem] leading-[1.05] font-bold ${isFound ? "" : "text-[#8a7461]"}`}>{title ?? "?"}</span>
+      {hearts !== undefined && <Hearts count={hearts} className="size-3" />}
       {isNew && <span className="absolute -top-1 -right-1 rounded-full bg-[#d98a88] px-1.5 py-px text-[0.65rem] font-bold text-white">new</span>}
       {isFound && rarity && rarity !== "common" && <span aria-hidden="true" className={`absolute top-1.5 left-2 text-xs ${rarity === "rare" ? "text-[#a58fd0]" : "text-[#d3a552]"}`}>✦</span>}
     </button>
@@ -60,7 +62,7 @@ function Unknown({ page }: { page: Page }) {
   );
 }
 
-function Details({ details: { title, label, picture, description, rarity, found, facts, notes, collects } }: { details: PageDetails }) {
+function Details({ details: { title, label, picture, description, rarity, found, facts, notes, collects, bond } }: { details: PageDetails }) {
   return (
     <>
       <Frame tint="bg-[radial-gradient(ellipse,#e3edd3_0%,#eef0dc_60%,#f6ecd9_100%)]">
@@ -85,6 +87,44 @@ function Details({ details: { title, label, picture, description, rarity, found,
             </div>
           ))}
         </dl>
+      )}
+      {bond && (
+        <section aria-label="Friendship" className="mt-4 rounded-2xl bg-petal/25 px-4 py-3 leading-snug">
+          <h4 className="flex flex-wrap items-center justify-between gap-x-3 font-display text-lg font-bold">
+            {bond.label}
+            <Hearts count={bond.hearts} className="size-5" />
+          </h4>
+          {bond.remembers.length > 0 && (
+            <ul aria-label={`What ${title} remembers`} className="mt-1.5 grid gap-1">
+              {bond.remembers.map((text) => (
+                <li key={text} className="flex gap-2">
+                  <span aria-hidden="true" className="text-[#b9605f]">♥</span>
+                  {text}
+                </li>
+              ))}
+            </ul>
+          )}
+          <dl className="mt-3 grid gap-2">
+            <div>
+              <dt className="text-sm font-bold text-[#8a4d4c]">Loves most</dt>
+              <dd className="flex items-center gap-1.5">
+                {bond.favouriteGift ? (
+                  <>
+                    <ItemArt item={bond.favouriteGift} className="size-7" /> {itemOf(bond.favouriteGift).name}
+                  </>
+                ) : "You have not found out yet. A gift might tell."}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-sm font-bold text-[#8a4d4c]">Friends</dt>
+              <dd>
+                {bond.friends.length + bond.strangers === 0
+                  ? "Nobody in particular yet."
+                  : [...bond.friends.map(({ name, isInseparable }) => (isInseparable ? `${name}, always` : name)), ...(bond.strangers > 0 ? ["somebody you have not met yet"] : [])].join(" · ")}
+              </dd>
+            </div>
+          </dl>
+        </section>
       )}
       {collects && (
         <section aria-label="What it gives" className="mt-4">
@@ -125,8 +165,8 @@ export function CategoryView({ subject, category }: { subject: Subject; category
   const entry = useJournalStore((state) => state.entry);
   const [search, setSearch] = useState("");
   const [shown, setShown] = useState<Shown>("all");
-  const { discoveries, creatures, journal: kept } = subject;
-  const pages = useMemo(() => pagesOf({ discoveries, creatures, journal: kept }, category), [discoveries, creatures, kept, category]);
+  const { discoveries, creatures, journal: kept, bonds, friendships } = subject;
+  const pages = useMemo(() => pagesOf({ discoveries, creatures, journal: kept, bonds, friendships }, category), [discoveries, creatures, kept, bonds, friendships, category]);
   const found = pages.filter(({ title }) => title !== null);
 
   const wanted = search.trim().toLowerCase();

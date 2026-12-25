@@ -251,3 +251,21 @@ it("keeps what was read, and only allows a title and a cover that were earned", 
   await vi.advanceTimersByTimeAsync(0);
   expect(saved.at(-1)?.journal).toMatchObject({ read: 1, title: "little-botanist", cover: "meadow" });
 });
+
+it("remembers a visit, hands over a gift, and writes both down", async () => {
+  const fresh = createWorld(2728666226, T0);
+  const world: WorldState = { ...fresh, inventory: [{ item: "daisy", count: 1 }], creatures: fresh.creatures.map((creature) => ({ ...creature, behavior: "idle", until: 900 })) };
+  const { session, views, saved } = setup(async () => ({ status: "loaded", world, from: "current" }));
+  await session.start();
+  session.meet("puffkin-1", { x: 0, z: 9 });
+  expect(readyWorld(views).world.bonds).toMatchObject([{ creature: "puffkin-1", visits: 1 }]);
+  expect(session.give("puffkin-1", "daisy")).toMatchObject({ ok: true });
+  expect(session.give("puffkin-1", "daisy")).toEqual({ ok: false, reason: "not-now" });
+  await vi.advanceTimersByTimeAsync(0);
+  const now = readyWorld(views).world;
+  expect(now.inventory).toEqual([]);
+  expect(now.discoveries.map(({ id }) => id)).toContain("memory:first-gift");
+  expect(saved.at(-1)!.bonds[0]!.gifts).toHaveLength(1);
+  await session.dispose();
+  expect(session.give("puffkin-1", "daisy")).toEqual({ ok: false, reason: "closed" });
+});

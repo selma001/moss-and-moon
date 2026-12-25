@@ -1,5 +1,6 @@
 import type { Creature } from "@/game/creatures/creature";
 import type { Harvest } from "@/game/gathering/gathering";
+import type { ItemId } from "@/game/items/items";
 import type { Plant } from "@/game/plants/plants";
 import type { WorldObject } from "./objects";
 
@@ -17,6 +18,8 @@ export interface ActionContext {
   creature?: Creature | undefined;
   /** Set when the object can be gathered from. */
   harvest?: Harvest | undefined;
+  /** What a creature would take from the satchel right now. */
+  gifts?: readonly ItemId[] | undefined;
 }
 
 /**
@@ -28,7 +31,7 @@ export interface ActionOutcome {
   discovers?: boolean;
   /** The player had a closer look. */
   observes?: boolean;
-  requests?: "gather" | "put-away";
+  requests?: "gather" | "put-away" | "give";
 }
 
 export interface ObjectAction {
@@ -36,6 +39,8 @@ export interface ObjectAction {
   label: string;
   /** Whether it makes sense right now. An action that is not available is neither shown nor run. */
   isAvailable(context: ActionContext): boolean;
+  /** Items the player picks from first. The one they pick goes along with the request. */
+  choices?(context: ActionContext): readonly ItemId[];
   perform(context: ActionContext): ActionOutcome;
 }
 
@@ -86,4 +91,12 @@ export const putAway: ObjectAction = {
   label: "Put in satchel",
   isAvailable: () => true,
   perform: () => ({ note: "", requests: "put-away" }),
+};
+
+export const give: ObjectAction = {
+  id: "give",
+  label: "Give a gift",
+  isAvailable: ({ gifts = [] }) => gifts.length > 0,
+  choices: ({ gifts = [] }) => gifts,
+  perform: () => ({ note: "", requests: "give" }),
 };

@@ -69,6 +69,7 @@ const VERSION_3 = {
   },
 };
 const NOTHING_CARRIED = { inventory: [], gathered: [], decorations: [] };
+const NOBODY_KNOWN = { bonds: [], friendships: [] };
 const NEW_JOURNAL = { milestones: [], read: 0, title: null, cover: "moss" };
 
 /** A save as version 4 wrote it. Never update it either. */
@@ -81,6 +82,21 @@ const VERSION_4 = {
     inventory: [{ item: "daisy", count: 4 }, { item: "stone", count: 2 }, { item: "garden-bench", count: 1 }],
     gathered: [{ objectId: "daisy-1", gatheredAt: 30_200, readyAt: 30_560 }],
     decorations: [{ id: "placed-1", item: "mushroom-lantern", x: 1.5, z: 2.25, turn: 0.3927 }],
+  },
+};
+/** A save as version 5 wrote it. Never update it either. */
+const VERSION_5 = {
+  ...VERSION_4,
+  version: 5,
+  world: {
+    ...VERSION_4.world,
+    discoveries: [
+      { id: "species:mossling", about: "mossling-1", tick: 25_000 },
+      { id: "creature:mossling-1", about: "mossling-1", tick: 25_000 },
+      { id: "memory:first-creature", about: "mossling-1", tick: 25_000 },
+      { id: "creature:lumi-9", about: "lumi-9", tick: 26_000 },
+    ],
+    journal: { milestones: [], read: 2, title: null, cover: "moss" },
   },
 };
 /** What the one secret in the older saves becomes. */
@@ -98,10 +114,11 @@ describe("version 4 saves", () => {
   };
 
   it("keep everything they had and gain a journal", () => {
-    const { discoveries, journal, ...kept } = open(VERSION_4);
+    const { discoveries, journal, bonds, friendships, ...kept } = open(VERSION_4);
     const { discoveries: secrets, ...before } = VERSION_4.world;
     expect(kept).toEqual(before);
     expect(journal).toEqual(NEW_JOURNAL);
+    expect([bonds.length, friendships]).toEqual([1, []]);
     expect(secrets.every(({ objectId, tick }) => discoveries.some(({ id, tick: at }) => id.endsWith(`:${objectId}`) && at === tick))).toBe(true);
   });
 
@@ -132,6 +149,35 @@ describe("version 4 saves", () => {
   });
 });
 
+describe("version 5 saves", () => {
+  it("keep everything, and whoever was met remembers it", () => {
+    expect(decodeSave(structuredClone(VERSION_5))).toEqual({
+      ok: true,
+      world: { ...VERSION_5.world, bonds: [{ creature: "mossling-1", warmth: 5.6, metAt: 25_000, visits: 1, lastVisitAt: 25_000, gifts: [] }], friendships: [] },
+    });
+  });
+
+  it("are set aside when they are damaged", () => expect(decodeSave({ ...VERSION_5, world: { ...VERSION_5.world, creatures: null } })).toMatchObject({ ok: false, reason: "invalid" }));
+});
+
+describe("friendship in a save", () => {
+  const bond = { creature: "lumi-1", warmth: 31.5, metAt: 4, visits: 3, lastVisitAt: 400, gifts: [{ item: "glowcap", count: 2, firstAt: 9, lastAt: 400 }] } as const;
+  const friendship = { between: ["lumi-1", "puffkin-2"], warmth: 12.4, since: 3, lastAt: 90 } as const;
+  const kept = { ...world, tick: 900, bonds: [bond], friendships: [friendship] };
+
+  it("comes back exactly as it was", () => expect(decodeSave(JSON.parse(JSON.stringify(encodeSave(kept, 1))))).toEqual({ ok: true, world: kept }));
+
+  it.each([
+    ["no bonds", { bonds: undefined }],
+    ["endless warmth", { bonds: [{ ...bond, warmth: 101 }] }],
+    ["a creature that remembers twice", { bonds: [bond, bond] }],
+    ["an unknown gift", { bonds: [{ ...bond, gifts: [{ ...bond.gifts[0], item: "sword" }] }] }],
+    ["a gift listed twice", { bonds: [{ ...bond, gifts: [bond.gifts[0], bond.gifts[0]] }] }],
+    ["somebody who is their own friend", { friendships: [{ ...friendship, between: ["lumi-1", "lumi-1"] }] }],
+    ["the same friendship twice", { friendships: [friendship, friendship] }],
+  ])("is rejected with %s", (_, change) => expect(decodeSave(JSON.parse(JSON.stringify({ ...encodeSave(kept, 1), world: { ...kept, ...change } })))).toMatchObject({ ok: false, reason: "invalid" }));
+});
+
 describe("the journal in a save", () => {
   const kept = { ...world, tick: 500, discoveries: [{ id: "plant:poppy", about: "poppy-1", tick: 4 }, { id: "memory:first-rain", tick: 90 }], journal: { milestones: [{ id: "little-botanist", tick: 200 }], read: 1, title: "little-botanist", cover: "meadow" } } as const satisfies Partial<typeof world>;
 
@@ -150,7 +196,7 @@ describe("the journal in a save", () => {
 
 describe("version 3 saves", () => {
   it("keep everything they had and gain an empty satchel", () => {
-    expect(decodeSave(structuredClone(VERSION_3))).toEqual({ ok: true, world: { ...VERSION_3.world, ...NOTHING_CARRIED, discoveries: REMEMBERED, journal: NEW_JOURNAL } });
+    expect(decodeSave(structuredClone(VERSION_3))).toEqual({ ok: true, world: { ...VERSION_3.world, ...NOTHING_CARRIED, ...NOBODY_KNOWN, discoveries: REMEMBERED, journal: NEW_JOURNAL } });
   });
 
   it("are set aside when they are damaged", () => {
@@ -199,7 +245,7 @@ describe("version 2 saves", () => {
     const result = decodeSave(structuredClone(VERSION_2));
     if (!result.ok) throw new Error(result.detail);
     const { creatures, ...rest } = result.world;
-    expect(rest).toEqual({ ...VERSION_2.world, ...NOTHING_CARRIED, discoveries: REMEMBERED, journal: NEW_JOURNAL });
+    expect(rest).toEqual({ ...VERSION_2.world, ...NOTHING_CARRIED, ...NOBODY_KNOWN, discoveries: REMEMBERED, journal: NEW_JOURNAL });
     expect(creatures.length).toBeGreaterThan(8);
     expect(creatures.every(({ spawnedAt, updatedAt }) => spawnedAt === 30_410 && updatedAt === 30_410)).toBe(true);
     // Opening the same save again must not bring somebody else.
@@ -347,7 +393,7 @@ describe("save repository", () => {
     expect(await quarantined()).toHaveLength(2);
   });
 
-  it.each([VERSION_1, VERSION_2, VERSION_3, VERSION_4])("opens a version $version save, and keeps the original as the previous one", async (original) => {
+  it.each([VERSION_1, VERSION_2, VERSION_3, VERSION_4, VERSION_5])("opens a version $version save, and keeps the original as the previous one", async (original) => {
     await overwrite("current", original);
     const loaded = await repository.load(0);
     if (loaded.status !== "loaded") throw new Error(loaded.status);
@@ -355,7 +401,7 @@ describe("save repository", () => {
     await repository.save(loaded.world, 5);
     const db = await openDB(name);
     expect(await db.get("saves", "previous")).toEqual(original);
-    expect(await db.get("saves", "current")).toMatchObject({ version: 5 });
+    expect(await db.get("saves", "current")).toMatchObject({ version: 6 });
     db.close();
   });
 

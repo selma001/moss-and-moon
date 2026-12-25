@@ -22,6 +22,8 @@ export interface StoredWorld {
   weather: { kind: string; previous: string; startedAt: number; endsAt: number };
   plants: StoredPlant[];
   creatures: StoredCreature[];
+  bonds: { creature: string; warmth: number; metAt: number; visits: number; lastVisitAt: number; gifts: { item: string; count: number; firstAt: number; lastAt: number }[] }[];
+  friendships: { between: [string, string]; warmth: number; since: number; lastAt: number }[];
   discoveries: { id: string; tick: number; about?: string; isEarlier?: boolean }[];
   journal: { milestones: { id: string; tick: number }[]; read: number; title: string | null; cover: string };
   inventory: { item: string; count: number }[];
@@ -40,6 +42,8 @@ export interface Change {
   decorations?: StoredWorld["decorations"];
   discoveries?: StoredWorld["discoveries"];
   journal?: StoredWorld["journal"];
+  bonds?: StoredWorld["bonds"];
+  friendships?: StoredWorld["friendships"];
   /**
    * Keeps only this creature, busy with this for the next few minutes. Creatures wander where they
    * like, so tests that look at something else leave them out: that is what happens by default.
@@ -76,7 +80,7 @@ export async function editSave(page: Page, change: Change = {}): Promise<{ versi
         if (change.hoursAgo) world.lastSimulatedAt -= change.hoursAgo * 3_600_000;
         if (change.tick !== undefined) world.tick = change.tick;
         if (change.weather) world.weather = { kind: change.weather, previous: change.weather, startedAt: 0, endsAt: world.tick + 400, spell: 0 };
-        for (const kept of ["inventory", "gathered", "decorations", "discoveries", "journal"] as const) if (change[kept]) Object.assign(world, { [kept]: change[kept] });
+        for (const kept of ["inventory", "gathered", "decorations", "discoveries", "journal", "bonds", "friendships"] as const) if (change[kept]) Object.assign(world, { [kept]: change[kept] });
         for (const plant of world.plants) {
           plant.updatedAt = Math.min(plant.updatedAt, world.tick);
           if (change.stage) Object.assign(plant, { stage: change.stage, progress: 0.5 });
@@ -90,10 +94,10 @@ export async function editSave(page: Page, change: Change = {}): Promise<{ versi
           world.lastSimulatedAt = Date.now();
           world.creatures = [Object.assign(chosen, { path: [], heading: 0.3, focus: null, purpose: "visit" }, plan, { updatedAt: world.tick, until: world.tick + seconds, busyUntil: world.tick + (only.path ? seconds : 0) })];
         } else if (isEdited) world.creatures = [];
-        if (change.version !== undefined && change.version < 5) {
-          const added: Record<number, string[]> = { 2: ["weather", "plants", "discoveries"], 3: ["creatures"], 4: ["inventory", "gathered", "decorations"], 5: ["journal"] };
+        if (change.version !== undefined && change.version < 6) {
+          const added: Record<number, string[]> = { 2: ["weather", "plants", "discoveries"], 3: ["creatures"], 4: ["inventory", "gathered", "decorations"], 5: ["journal"], 6: ["bonds", "friendships"] };
           // Until version 5 only secrets were remembered, by the object they belong to.
-          Object.assign(world, { discoveries: world.discoveries.filter(({ id }: { id: string }) => id.startsWith("secret:")).map(({ id, tick }: { id: string; tick: number }) => ({ objectId: id.slice("secret:".length), tick })) });
+          if (change.version < 5) Object.assign(world, { discoveries: world.discoveries.filter(({ id }: { id: string }) => id.startsWith("secret:")).map(({ id, tick }: { id: string; tick: number }) => ({ objectId: id.slice("secret:".length), tick })) });
           for (const [since, fields] of Object.entries(added)) if (Number(since) > change.version) for (const field of fields) delete world[field];
           save.version = change.version;
         }

@@ -23,14 +23,16 @@ export default function Book() {
   // Only what the journal tells about, so that a creature taking a step does not redraw every page.
   const discoveries = useWorldStore((state) => selectWorld(state)?.discoveries);
   const kept = useWorldStore((state) => selectWorld(state)?.journal);
+  const bonds = useWorldStore((state) => selectWorld(state)?.bonds);
+  const friendships = useWorldStore((state) => selectWorld(state)?.friendships);
   const decorations = useWorldStore((state) => selectWorld(state)?.decorations);
   const islandName = useWorldStore((state) => selectWorld(state)?.islandName);
   const residents = useWorldStore((state) => selectWorld(state)?.creatures.map(({ id }) => id).join());
   // eslint-disable-next-line react-hooks/exhaustive-deps -- who lives here only changes with this text; what they are doing is not in the journal
   const creatures = useMemo(() => selectWorld(useWorldStore.getState())?.creatures ?? [], [residents, islandName]);
-  if (!discoveries || !kept || !decorations || !islandName) return null;
+  if (!discoveries || !kept || !bonds || !friendships || !decorations || !islandName) return null;
 
-  const subject = { discoveries, journal: kept, creatures };
+  const subject = { discoveries, journal: kept, creatures, bonds, friendships };
   const fresh = new Set(countNew(subject) > 0 ? discoveries.slice(kept.read).flatMap(({ id }) => definitionOf(id)?.category ?? []) : []);
 
   return (

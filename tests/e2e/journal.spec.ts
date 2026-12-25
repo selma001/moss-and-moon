@@ -23,7 +23,7 @@ test("the journal opens from the island, starts out empty but inviting, and clos
   await openJournal(page);
   await expect(book(page).getByText("The field journal of")).toBeVisible();
   await expect(book(page).getByText("There is room for a drawing here")).toBeVisible();
-  await expect(book(page).locator("[data-milestone]")).toHaveCount(6);
+  await expect(book(page).locator("[data-milestone]")).toHaveCount(7);
   await expect(book(page).locator("[data-reached=true]")).toHaveCount(0);
   await page.keyboard.press("Escape");
   await expect(book(page)).toBeHidden();
@@ -169,9 +169,9 @@ test("an island from version 4 keeps everything, and its history becomes the fir
   expect(before.world.journal).toBeUndefined();
   await openGame(page);
   await openJournal(page, "Secrets");
-  await expect(book(page).getByText("1 of 13 found")).toBeVisible();
+  await expect(book(page).getByText("1 of 14 found")).toBeVisible();
   const { version, world } = await editSave(page);
-  expect(version).toBe(5);
+  expect(version).toBe(6);
   expect(world.inventory).toEqual(before.world.inventory);
   expect(world.decorations).toEqual([bench]);
   expect(world.plants.map(({ id }) => id)).toEqual(before.world.plants.map(({ id }) => id));

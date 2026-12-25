@@ -49,6 +49,8 @@ export interface CreatureSpecies {
   /** What it does when it reaches something. A kind of place may have its own. */
   interacts: Partial<Record<SpotKind, Activity>> & { otherwise: Activity };
   playing: Activity;
+  /** How it greets a good friend. */
+  welcome: Activity;
   /** How long it looks at something, plays and rests. */
   lasts: { interact: Seconds; play: Seconds; rest: Seconds };
   /** How far it cares to go for something nice. */
@@ -83,6 +85,7 @@ export const CREATURE_SPECIES: Record<CreatureSpeciesId, CreatureSpecies> = {
     sleeps: { tree: 3, stone: 1 },
     interacts: { otherwise: "studying" },
     playing: "tumbling",
+    welcome: "tumbling",
     lasts: { interact: [6, 11], play: [5, 8], rest: [10, 18] },
     range: 5,
   },
@@ -106,6 +109,7 @@ export const CREATURE_SPECIES: Record<CreatureSpeciesId, CreatureSpecies> = {
     sleeps: { glow: 3, tree: 2 },
     interacts: { otherwise: "glowing" },
     playing: "dancing",
+    welcome: "dancing",
     lasts: { interact: [9, 16], play: [8, 13], rest: [9, 16] },
     range: 3.5,
   },
@@ -129,6 +133,7 @@ export const CREATURE_SPECIES: Record<CreatureSpeciesId, CreatureSpecies> = {
     sleeps: { flower: 2, tree: 2 },
     interacts: { otherwise: "sniffing" },
     playing: "bouncing",
+    welcome: "bouncing",
     lasts: { interact: [4, 7], play: [7, 12], rest: [6, 11] },
     range: 3.5,
   },
@@ -153,6 +158,7 @@ export const CREATURE_SPECIES: Record<CreatureSpeciesId, CreatureSpecies> = {
     sleeps: { water: 1 },
     interacts: { water: "splashing", otherwise: "studying" },
     playing: "splashing",
+    welcome: "greeting",
     lasts: { interact: [7, 12], play: [6, 10], rest: [14, 26] },
     range: 3,
     enjoysRain: true,

@@ -2,7 +2,7 @@ import type { Decoration } from "@/game/placement/decorations";
 import { definitionOf, type DiscoveryCategory } from "./definitions";
 import type { Discovery } from "./discoveries";
 
-export const COVERS = { moss: "Moss green", meadow: "Pressed meadow", moonlit: "Moonlit lavender" } as const;
+export const COVERS = { moss: "Moss green", meadow: "Pressed meadow", moonlit: "Moonlit lavender", rosy: "Rose garden" } as const;
 export type CoverId = keyof typeof COVERS;
 export const COVER_IDS = Object.keys(COVERS) as [CoverId, ...CoverId[]];
 
@@ -62,6 +62,10 @@ export const MILESTONES = {
   "little-artisan": {
     title: "Little Artisan", description: "Make a few different things with your own hands.", reached: "Your hands know what they are doing.",
     goal: 4, count: family("made"), rewards: [{ type: "recipe", id: "reading-stand", label: "The recipe for a reading stand" }],
+  },
+  "good-neighbour": {
+    title: "Good Neighbour", description: "Come by now and then, and bring a little something.", reached: "You are part of the neighbourhood now.",
+    goal: 5, count: family("befriended"), rewards: [{ type: "cover", id: "rosy", label: "The rose garden cover" }],
   },
   "garden-keeper": {
     title: "Garden Keeper", description: "Find places on the island for the things you make.", reached: "It is starting to look like somebody lives here.",

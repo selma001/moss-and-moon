@@ -8,8 +8,8 @@ import { worldActions } from "@/store/world-actions";
 import { EntryArt, ILLUSTRATIONS } from "./art";
 import { Flourish } from "./ornaments";
 
-const EMBLEMS = { "first-steps": "path-lantern", "little-botanist": "sunflower", "creature-friend": "mossling", "curious-explorer": "glowcap", "little-artisan": "wooden-planter", "garden-keeper": "flower-pot" } as const satisfies Record<MilestoneId, string>;
-const COVER_COLORS: Record<CoverId, string> = { moss: "#6f9377", meadow: "#c08f86", moonlit: "#8f80b8" };
+const EMBLEMS = { "first-steps": "path-lantern", "little-botanist": "sunflower", "creature-friend": "mossling", "curious-explorer": "glowcap", "little-artisan": "wooden-planter", "good-neighbour": "friendship", "garden-keeper": "flower-pot" } as const satisfies Record<MilestoneId, string>;
+const COVER_COLORS: Record<CoverId, string> = { moss: "#6f9377", meadow: "#c08f86", moonlit: "#8f80b8", rosy: "#c97f8a" };
 
 function Milestone({ id, subject, decorations }: { id: MilestoneId; subject: Subject; decorations: readonly Decoration[] }) {
   const { title, description, reached, rewards } = milestoneOf(id);

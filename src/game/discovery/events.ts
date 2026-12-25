@@ -1,6 +1,7 @@
 import type { Creature } from "@/game/creatures/creature";
 import { type Season, seasonAt } from "@/game/environment/seasons";
 import type { WeatherState } from "@/game/environment/weather";
+import { DEAR_FRIEND, FRIEND } from "@/game/friendship/bonds";
 import type { ItemCount, ItemId } from "@/game/items/items";
 import { standingOn } from "@/game/interaction/standing";
 import type { Plant } from "@/game/plants/plants";
@@ -19,6 +20,9 @@ export type GameEvent =
   | { type: "gathered"; objectId: string; items: readonly ItemCount[] }
   | { type: "crafted"; item: ItemId }
   | { type: "placed"; item: ItemId }
+  | { type: "gave"; objectId: string; item: ItemId; isFavourite: boolean }
+  /** A creature has grown fonder of the player, and now shows this many hearts. */
+  | { type: "grew-closer"; objectId: string; hearts: number }
   /** Time passed while the player was there. `since` is the season they last saw. */
   | { type: "time-passed"; since: Season };
 
@@ -48,6 +52,7 @@ function noticedAt(scene: Scene, objectId: string): Found[] {
   if (creature) {
     const { species, activity } = creature;
     const found: Found[] = [{ id: `sighting:${species}.${activity}`, about: objectId }];
+    if (activity !== "sleeping" && scene.creatures.some((other) => other.id === creature.focus && other.focus === objectId)) found.push({ id: "moment:good-company", about: objectId });
     if (species === "dewdrop" && activity === "splashing" && scene.weather.kind === "rainy") found.push({ id: "moment:rain-dance", about: objectId });
     if (species === "lumi" && activity === "dancing" && isNight) found.push({ id: "moment:light-dance", about: objectId });
     return found;
@@ -78,6 +83,13 @@ export function discoveriesIn(scene: Scene, event: GameEvent): Found[] {
       return [{ id: `made:${event.item}`, about: event.item }, { id: "memory:first-crafted", about: event.item }, ...(event.item === "mushroom-lantern" ? [{ id: "memory:first-lantern", about: event.item }] : [])];
     case "placed":
       return [{ id: "memory:first-decoration", about: event.item }];
+    case "gave":
+      return [...seenAt(scene, event.objectId), { id: "memory:first-gift", about: event.item }, ...(event.isFavourite ? [{ id: "memory:first-favourite", about: event.objectId }] : [])];
+    case "grew-closer":
+      return [
+        ...(event.hearts >= FRIEND ? [{ id: `befriended:${event.objectId}`, about: event.objectId }, { id: "memory:first-friend", about: event.objectId }] : []),
+        ...(event.hearts >= DEAR_FRIEND ? [{ id: "memory:dear-friend", about: event.objectId }] : []),
+      ];
     case "time-passed": {
       const season = seasonAt(scene.tick);
       return [...(scene.weather.kind === "rainy" ? [{ id: "memory:first-rain" }] : []), ...(season !== event.since ? [{ id: "memory:first-season", about: season }] : [])];

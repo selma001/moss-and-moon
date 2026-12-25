@@ -1,14 +1,17 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import { Hearts } from "@/components/ui/hearts";
 import { CategoryIcon, CloseIcon } from "@/components/ui/icons";
 import { ItemArt } from "@/components/ui/item-art";
 import { harvestOf } from "@/game/gathering/gathering";
-import { itemOf } from "@/game/items/items";
+import { bondWith, CLOSENESS, heartsOf } from "@/game/friendship/bonds";
+import { type ItemId, itemOf } from "@/game/items/items";
 import { formatDuration } from "@/game/time/clock";
 import { energyAt } from "@/game/creatures/creature";
 import { describeActivity } from "@/game/interaction/creatures";
 import { CATEGORIES } from "@/game/interaction/kinds";
 import { moistureOf } from "@/game/plants/plants";
 import { selectWorld, useWorldStore } from "@/store/world-store";
+import type { OfferedAction } from "@/game/interaction/system";
 import { interaction, useInteractionStore } from "@/store/interaction-store";
 
 const STAGE_LABELS = { seed: "Seed", sprout: "Sprout", young: "Young plant", mature: "Fully grown", flowering: "In flower" } as const;
@@ -45,12 +48,24 @@ function CreatureStatus({ id }: { id: string }) {
     const level = energyAt(creature, world.tick);
     return level > 0.65 ? "Full of energy" : level > 0.3 ? "Content" : "Getting tired";
   });
+  const hearts = useWorldStore((state) => {
+    const bond = bondWith(selectWorld(state)?.bonds ?? [], id);
+    return bond && heartsOf(bond);
+  });
   if (!activity) return null;
   return (
-    <ul aria-label="Right now" className="mt-3 flex flex-wrap gap-1.5 text-sm font-bold short:mt-2">
-      <li className="rounded-full bg-sage/45 px-3 py-0.5">{activity}</li>
-      <li className="rounded-full bg-cream/70 px-3 py-0.5">{energy}</li>
-    </ul>
+    <>
+      {hearts !== undefined && (
+        <p className="mt-2 flex items-center gap-2 text-sm text-forest-soft">
+          <Hearts count={hearts} />
+          {CLOSENESS[hearts]!.label}
+        </p>
+      )}
+      <ul aria-label="Right now" className="mt-3 flex flex-wrap gap-1.5 text-sm font-bold short:mt-2">
+        <li className="rounded-full bg-sage/45 px-3 py-0.5">{activity}</li>
+        <li className="rounded-full bg-cream/70 px-3 py-0.5">{energy}</li>
+      </ul>
+    </>
   );
 }
 
@@ -64,12 +79,41 @@ function RegrowthStatus({ id }: { id: string }) {
   return text && <p className="mt-3 text-sm leading-snug text-forest-soft short:mt-2">{text}</p>;
 }
 
+/** The satchel, as far as this action is concerned: the player picks one thing from it. */
+function Choices({ action, onDone }: { action: OfferedAction; onDone: () => void }) {
+  return (
+    <div role="group" aria-label={action.label} className="mt-3 animate-settle rounded-2xl bg-parchment-deep/60 p-3 short:mt-2 short:p-2">
+      <p className="text-sm font-bold">What would you like to give?</p>
+      <ul className="mt-1.5 grid max-h-36 grid-cols-4 gap-1.5 overflow-y-auto">
+        {action.choices!.map((item: ItemId) => (
+          <li key={item}>
+            <button
+              type="button"
+              aria-label={itemOf(item).name}
+              title={itemOf(item).name}
+              onClick={() => {
+                interaction.perform(action.id, item);
+                onDone();
+              }}
+              className="grid aspect-square w-full place-items-center rounded-xl bg-parchment transition-transform duration-200 hover:-translate-y-0.5"
+            >
+              <ItemArt item={item} className="size-11 short:size-9" />
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 const close = () => interaction.select(null);
 
 /** What the player has selected: what it is, and what can be done with it. */
 export function InspectionPanel() {
   const { selected, actions, note } = useInteractionStore();
   const isOpen = selected !== null;
+  /** The action whose choices are laid out, and on whom. */
+  const [choosing, setChoosing] = useState<{ object: string; action: string } | null>(null);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -83,6 +127,7 @@ export function InspectionPanel() {
 
   if (!selected) return null;
   const { name, category, label, description } = selected.kind;
+  const choice = choosing?.object === selected.id ? actions.find(({ id, choices }) => id === choosing.action && choices) : undefined;
 
   return (
     <section
@@ -110,7 +155,7 @@ export function InspectionPanel() {
 
       <div role="status">
         {note && (
-          <p key={note.text} className={`mt-3 animate-settle rounded-2xl px-4 py-3 text-[0.95rem] leading-snug short:mt-2 short:py-2 short:text-sm ${note.tone === "discovery" ? "bg-dream" : note.tone === "gathered" ? "bg-sage/40" : "bg-parchment-deep/60"}`}>
+          <p key={note.text} className={`mt-3 animate-settle rounded-2xl px-4 py-3 text-[0.95rem] leading-snug short:mt-2 short:py-2 short:text-sm ${note.tone === "discovery" ? "bg-dream" : note.tone === "gift" ? "bg-petal/35" : note.tone === "gathered" ? "bg-sage/40" : "bg-parchment-deep/60"}`}>
             {note.tone === "discovery" && <strong className="mb-0.5 block font-display">You discovered something</strong>}
             {note.text}
             {note.items && (
@@ -126,13 +171,16 @@ export function InspectionPanel() {
         )}
       </div>
 
+      {choice && <Choices action={choice} onDone={() => setChoosing(null)} />}
+
       {actions.length > 0 && (
         <div className="mt-4 flex flex-wrap gap-2 short:mt-3">
-          {actions.map(({ id, label }, i) => (
+          {actions.map(({ id, label, choices }, i) => (
             <button
               key={id}
               type="button"
-              onClick={() => interaction.perform(id)}
+              aria-expanded={choices ? choice?.id === id : undefined}
+              onClick={() => (choices ? setChoosing(choice?.id === id ? null : { object: selected.id, action: id }) : interaction.perform(id))}
               className={`rounded-full px-5 py-2 text-sm short:py-1.5 font-bold transition-transform duration-200 hover:-translate-y-0.5 ${i === 0 ? "bg-forest text-parchment" : "bg-lavender"}`}
             >
               {label}

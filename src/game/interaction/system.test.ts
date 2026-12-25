@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Harvest } from "@/game/gathering/gathering";
 import { RESOURCES } from "@/game/gathering/resources";
-import { collect, createActionRegistry, discover, inspect, type ObjectAction, putAway } from "./actions";
+import { collect, createActionRegistry, discover, give, inspect, type ObjectAction, putAway } from "./actions";
 import { createPlant } from "@/game/plants/plants";
 import type { ObjectKind } from "./kinds";
 import type { WorldObject } from "./objects";
@@ -206,6 +206,26 @@ describe("asking the world", () => {
     expect(state.actions.map(({ id }) => id)).toEqual(["collect", "inspect"]);
   });
 
+  it("asks for a choice first where one is needed, and accepts only what it offered", () => {
+    let gifts: ("daisy" | "stone")[] = ["daisy", "stone"];
+    const system = createInteractionSystem({ actions: createActionRegistry([inspect, give]), isNight: () => false, isDiscovered: () => false, onDiscover: () => {}, onRequest, giftsOf: () => gifts, output });
+    system.register([thing("puffkin-1", { ...plain, name: "Biscuit", actions: ["inspect", "give"] })]);
+    system.select("puffkin-1");
+    expect(state.actions).toEqual([{ id: "inspect", label: "Inspect" }, { id: "give", label: "Give a gift", choices: ["daisy", "stone"] }]);
+    onRequest.mockClear();
+    expect(system.perform("give")).toEqual({ ok: false, reason: "needs-choice" });
+    expect(system.perform("give", "glowcap")).toEqual({ ok: false, reason: "needs-choice" });
+    expect(onRequest).not.toHaveBeenCalled();
+    expect(system.perform("give", "stone")).toEqual({ ok: true });
+    expect(onRequest).toHaveBeenCalledWith("give", "puffkin-1", "", "stone");
+    gifts = ["daisy"];
+    system.refresh();
+    expect(state.actions[1]!.choices).toEqual(["daisy"]);
+    gifts = [];
+    system.refresh();
+    expect(state.actions.map(({ id }) => id)).toEqual(["inspect"]);
+  });
+
   it("lets go of something that was put away", () => {
     const system = build();
     let remove = () => {};
@@ -216,7 +236,7 @@ describe("asking the world", () => {
     remove = system.register([thing("placed-2", placed)]);
     system.select("placed-2");
     expect(system.perform("put-away")).toEqual({ ok: true });
-    expect(onRequest).toHaveBeenCalledWith("put-away", "placed-2", "");
+    expect(onRequest).toHaveBeenCalledWith("put-away", "placed-2", "", undefined);
     expect(state).toEqual(NO_INTERACTION);
   });
 });

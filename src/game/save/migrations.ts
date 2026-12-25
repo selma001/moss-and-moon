@@ -1,6 +1,8 @@
+import type { Creature } from "@/game/creatures/creature";
 import { createFirstCreatures } from "@/game/creatures/population";
 import { rememberVersion4, type Version4 } from "@/game/discovery/history";
 import { createWeather } from "@/game/environment/weather";
+import { visit } from "@/game/friendship/bonds";
 import { createFirstPlants } from "@/game/plants/first-plants";
 import type { Plant } from "@/game/plants/plants";
 
@@ -33,4 +35,16 @@ export const MIGRATIONS: Migrations = {
    * their old dates, and whatever the island itself proves about the past is written down too.
    */
   4: (world) => ({ ...(world as object), discoveries: rememberVersion4(world as Version4), journal: { milestones: [], read: 0, title: null, cover: "moss" } }),
+  /**
+   * Version 6 brought friendship. Whoever the player had met remembers that one meeting: nothing is
+   * known about later visits, so none are invented. The creatures start getting to know each other now.
+   */
+  5: (world) => {
+    const old = world as { discoveries: { id: string; tick: number }[]; creatures: Creature[] };
+    const bonds = old.discoveries.flatMap(({ id, tick }) => {
+      const creature = old.creatures.find((other) => id === `creature:${other.id}`);
+      return creature ? visit([], { ...creature, behavior: "idle" }, tick) : [];
+    });
+    return { ...old, bonds, friendships: [] };
+  },
 };

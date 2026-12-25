@@ -11,6 +11,7 @@ export const prepareJournal = () => void openBook();
 const COVER_STYLES: Record<CoverId, string> = {
   moss: "bg-[#6f9377] [--spine:#587a61]",
   meadow: "bg-[#c08f86] [--spine:#a5746c]",
+  rosy: "bg-[#c97f8a] [--spine:#a9616d]",
   moonlit: "bg-[#8f80b8] [--spine:#74669c]",
 };
 

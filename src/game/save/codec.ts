@@ -3,6 +3,7 @@ import { MAX_CREATURES } from "@/game/creatures/population";
 import { ACTIVITIES, BEHAVIORS, CREATURE_SPECIES_IDS, SPOT_KINDS } from "@/game/creatures/species";
 import { isDiscoveryId } from "@/game/discovery/definitions";
 import { COVER_IDS, isCoverUnlocked, isReached, MILESTONE_IDS } from "@/game/discovery/milestones";
+import { MAX_WARMTH } from "@/game/friendship/bonds";
 import { WEATHER_KINDS } from "@/game/environment/weather";
 import { LONGEST_REGROWTH } from "@/game/gathering/resources";
 import { POCKETS } from "@/game/items/inventory";
@@ -14,7 +15,7 @@ import type { WorldState } from "@/game/world/world";
 import { MIGRATIONS, type Migrations } from "./migrations";
 
 export const SAVE_FORMAT = "moss-and-moon";
-export const SAVE_VERSION = 5;
+export const SAVE_VERSION = 6;
 
 const envelopeSchema = z.object({
   format: z.literal(SAVE_FORMAT),
@@ -107,6 +108,21 @@ const journalSchema = z
   })
   .refine((journal) => (journal.title === null || isReached(journal, journal.title)) && isCoverUnlocked(journal, journal.cover), "The journal shows a reward that was never unlocked");
 
+const warmth = z.number().min(0).max(MAX_WARMTH);
+
+const bondSchema = z.object({
+  creature: id,
+  warmth,
+  metAt: tick,
+  visits: z.int().positive(),
+  lastVisitAt: tick,
+  gifts: z.array(z.object({ item: z.enum(ITEM_IDS), count: z.int().positive(), firstAt: tick, lastAt: tick })).refine((gifts) => isUnique(gifts.map(({ item }) => item)), "A gift is listed twice"),
+});
+
+const friendshipSchema = z
+  .object({ between: z.tuple([id, id]), warmth, since: tick, lastAt: tick })
+  .refine(({ between: [first, second] }) => first < second, "A friendship needs two creatures, in order");
+
 const worldSchema: z.ZodType<WorldState> = z.object({
   seed: z.int().nonnegative(),
   islandName: z.string().min(1).max(40),
@@ -116,6 +132,8 @@ const worldSchema: z.ZodType<WorldState> = z.object({
   weather: weatherSchema,
   plants: z.array(plantSchema).refine((plants) => isUnique(plants.map((plant) => plant.id)), "Two plants share an id"),
   creatures: z.array(creatureSchema).max(MAX_CREATURES).refine((creatures) => isUnique(creatures.map((creature) => creature.id)), "Two creatures share an id"),
+  bonds: z.array(bondSchema).max(MAX_CREATURES).refine((bonds) => isUnique(bonds.map(({ creature }) => creature)), "A creature remembers the player twice"),
+  friendships: z.array(friendshipSchema).max((MAX_CREATURES * (MAX_CREATURES - 1)) / 2).refine((friendships) => isUnique(friendships.map(({ between }) => between.join())), "Two creatures are friends twice"),
   discoveries: z.array(discoverySchema).refine((found) => isUnique(found.map((discovery) => discovery.id)), "A discovery is listed twice"),
   journal: journalSchema,
   inventory: z.array(stackSchema).max(POCKETS),

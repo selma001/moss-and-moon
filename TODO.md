@@ -9,7 +9,9 @@
 - [x] M4: Creatures
 - [x] M5: Inventory, gathering, crafting and placement
 - [x] M6.1: Discovery journal and milestones
-- [ ] M6.2 and later: AI and world expansion
+- [x] M6.2: Memory and friendship
+- [ ] M6.3: Conversations
+- [ ] M6.4: A second island
 - [ ] M7: Optimization and release
 
 ## Known issues
@@ -25,6 +27,8 @@
 - Seasons change leaf colour, light and growth, but not the models. There is no snow, and the blossom tree keeps its blossom.
 - Players cannot water plants yet, only watch the rain do it.
 - With calm motion, falling raindrops are not drawn. The light and the wet ground still show the rain.
+- Visits made before M6.2 are not remembered, except the first meeting if the journal has it.
+- What a creature was given does not appear on the island. It is kept in memory only.
 - Creatures, plants and places that were looked at before M6.1 are not in the journal, because nobody wrote that down. Looking again adds them.
 - The journal cannot be exported or printed, and pages take no notes from the player.
 - All creatures of a family share one drawing. Their colours differ only on the island.

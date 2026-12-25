@@ -1,4 +1,5 @@
 import type { Environment } from "@/game/environment/environment";
+import { type Friendship, fondnessBetween } from "@/game/friendship/friendships";
 import type { Plant } from "@/game/plants/plants";
 import type { Patch } from "@/game/placement/decorations";
 import type { Point } from "@/game/terrain/island";
@@ -16,6 +17,8 @@ export interface Surroundings {
   /** Worked out only when a creature has something to decide. */
   environment: () => Environment;
   plants: readonly Plant[];
+  /** Who knows whom. Left out, everyone is a stranger. */
+  friendships?: readonly Friendship[] | undefined;
 }
 
 /** Room kept between two creatures that stand still. */
@@ -72,16 +75,17 @@ const facing = (creature: Creature, [x, z]: Point) => ({ heading: round(headingT
 interface Neighbor {
   x: number;
   z: number;
-  isKin: boolean;
+  /** How welcome its company is, from 0 up: family counts, and so does friendship. */
+  company: number;
 }
 
 /** How much a creature would like to be at a spot right now. */
 function appealOf(creature: Creature, spot: Spot, taste: number, { habitat, environment, plants }: Surroundings, neighbors: readonly Neighbor[]): number {
-  let friends = 0;
-  for (const { x, z, isKin } of neighbors) {
+  let company = 0;
+  for (const { x, z, company: welcome } of neighbors) {
     const distance = Math.hypot(x - spot.x, z - spot.z);
     if (distance < ELBOW_ROOM) return 0;
-    if (isKin && distance < 1.4) friends++;
+    if (distance < 1.4) company += welcome;
   }
   const { wind, rain, warmth, season } = environment();
   let appeal = taste;
@@ -99,7 +103,7 @@ function appealOf(creature: Creature, spot: Spot, taste: number, { habitat, envi
   const last = creature.spot === null ? undefined : habitat.spotById(creature.spot);
   if (last && last.objectId !== null && last.objectId === spot.objectId) appeal *= 0.3;
   // Company is pleasant, for those who like it.
-  return appeal * (1 + friends * creature.personality.sociability);
+  return appeal * (1 + company * creature.personality.sociability);
 }
 
 type Tastes = Partial<Record<SpotKind, number>>;
@@ -108,7 +112,7 @@ function chooseSpot(creature: Creature, tastes: Tastes, around: Surroundings, ot
   const neighbors = others.flatMap((other) => {
     if (other.id === creature.id) return [];
     const [x, z] = destinationOf(other);
-    return [{ x, z, isKin: other.species === creature.species }];
+    return [{ x, z, company: (other.species === creature.species ? 1 : 0) + 1.5 * fondnessBetween(around.friendships ?? [], creature.id, other.id) }];
   });
   const options: [Spot, number][] = [];
   for (const spot of around.habitat.spots) {
@@ -274,9 +278,10 @@ const isOpenToCompany = (creature: Creature, tick: number) =>
   tick >= creature.busyUntil && CAN_BE_GREETED.has(creature.behavior) && (creature.purpose === "visit" || creature.purpose === "play" || creature.purpose === "rest");
 
 /** Two creatures cross paths: they stop for a greeting or a game, or pass each other by. */
-function meetEachOther(a: Creature, b: Creature, { seed, tick }: Surroundings): [Creature, Creature] {
+function meetEachOther(a: Creature, b: Creature, { seed, tick, friendships = [] }: Surroundings): [Creature, Creature] {
   const rng = createRng(seed, `${a.id}-${b.id}-${tick}`);
-  if (rng.next() > (a.personality.sociability + b.personality.sociability) / 2) return [{ ...a, busyUntil: tick + 12 }, { ...b, busyUntil: tick + 12 }];
+  // Friends hardly ever pass each other by.
+  if (rng.next() > (a.personality.sociability + b.personality.sociability) / 2 + 0.4 * fondnessBetween(friendships, a.id, b.id)) return [{ ...a, busyUntil: tick + 12 }, { ...b, busyUntil: tick + 12 }];
   const seconds = rng.range(4, 7);
   const isGame = a.personality.playfulness + b.personality.playfulness > 1.25 && rng.next() < 0.7;
   const [first, second] = [settle(a, tick), settle(b, tick)];
@@ -339,19 +344,36 @@ export function stepCreatures(creatures: readonly Creature[], around: Surroundin
   return now;
 }
 
-/** The player turns to a creature. Friendly ones look back, shy ones slip away, sleeping ones sleep on. */
-export function meetPlayer(creature: Creature, viewer: { x: number; z: number }, around: Surroundings, others: readonly Creature[]): Creature {
+/** Shyness above which a creature slips away from the player, and how much of it full trust takes away. */
+const TIMID = 0.6;
+const TRUST = 0.5;
+
+/**
+ * The player turns to a creature. Friendly ones look back, shy ones slip away until they trust the
+ * player, good friends make a little celebration of it, and sleeping ones sleep on. `warmth` is how
+ * fond this one is of the player, from 0 to 1.
+ */
+export function meetPlayer(creature: Creature, viewer: { x: number; z: number }, around: Surroundings, others: readonly Creature[], { warmth = 0, isGoodFriend = false } = {}): Creature {
   const { tick } = around;
   if (creature.behavior === "sleep" || creature.behavior === "flee" || tick < creature.busyUntil || creature.purpose === "sleep") return creature;
   const here = settle(creature, tick);
   const rng = createRng(around.seed, `${creature.id}-${here.turn}`);
-  if (creature.personality.shyness > 0.6) {
+  if (creature.personality.shyness - TRUST * warmth > TIMID) {
     const tastes = CREATURE_SPECIES[creature.species].sleeps;
     const refuge = chooseSpot(here, tastes, around, others, rng, (distance) => (distance < 1.5 ? 0 : Math.exp(-(distance - 1.5) / 1.5)));
     const escape = refuge && travel(here, "flee", refuge, around, { purpose: "hide", focus: null, busyUntil: tick + 45 });
     if (escape) return escape;
   }
   const { behavior } = creature;
+  const { welcome } = CREATURE_SPECIES[creature.species];
+  if (isGoodFriend && behavior !== "rest" && welcome !== "greeting") return stay(here, "play", welcome, 6, { purpose: "visit", focus: "player", busyUntil: tick + 12, ...facing(here, [viewer.x, viewer.z]) });
   // Someone at rest only lifts its head.
   return stay(here, behavior === "rest" ? "rest" : "interact", "greeting", 5, { purpose: "visit", focus: "player", busyUntil: tick + 12, ...facing(here, [viewer.x, viewer.z]) });
+}
+
+/** The player gave it something. It stops where it is and shows what it thinks of it. */
+export function receiveGift(creature: Creature, isDelighted: boolean, tick: number): Creature {
+  const { welcome } = CREATURE_SPECIES[creature.species];
+  const isPlayful = isDelighted && welcome !== "greeting";
+  return stay(settle(creature, tick), isPlayful ? "play" : "interact", isPlayful ? welcome : "greeting", isDelighted ? 8 : 5, { purpose: "visit", focus: "player", busyUntil: tick + 12 });
 }

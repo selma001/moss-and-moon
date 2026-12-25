@@ -1,6 +1,7 @@
 import { stepCreatures, type Surroundings } from "@/game/creatures/behavior";
 import { type Habitat, habitatOf } from "@/game/creatures/habitat";
 import { type Environment, sampleEnvironment } from "@/game/environment/environment";
+import { stepFriendships } from "@/game/friendship/friendships";
 import { stepWeather } from "@/game/environment/weather";
 import { stepPlants } from "@/game/plants/plants";
 import type { WorldState } from "@/game/world/world";
@@ -33,7 +34,7 @@ export const PLANT_INTERVAL = 10;
 
 /**
  * One fixed step. Every simulation system is called from here, in a fixed order:
- * clock, weather, environment, plants, creatures. Each reads only what earlier ones produced.
+ * clock, weather, environment, plants, creatures, friendships. Each reads only what earlier ones produced.
  */
 function stepWorld(world: WorldState, habitat: Habitat): WorldState {
   const tick = world.tick + 1;
@@ -41,13 +42,14 @@ function stepWorld(world: WorldState, habitat: Habitat): WorldState {
   let sampled: Environment | undefined;
   const environment = () => (sampled ??= sampleEnvironment(weather, tick));
   const plants = tick % PLANT_INTERVAL === 0 ? stepPlants(world.plants, environment(), tick) : world.plants;
-  const creatures = stepCreatures(world.creatures, { seed: world.seed, tick, habitat, environment, plants });
-  return { ...world, tick, weather, plants, creatures };
+  const creatures = stepCreatures(world.creatures, { seed: world.seed, tick, habitat, environment, plants, friendships: world.friendships });
+  const friendships = creatures === world.creatures ? world.friendships : stepFriendships(world.friendships, creatures, tick);
+  return { ...world, tick, weather, plants, creatures, friendships };
 }
 
 /** What creatures can perceive at this moment, for things that happen between steps. */
-export function surroundingsOf({ seed, tick, weather, plants, decorations }: WorldState): Surroundings {
-  return { seed, tick, habitat: habitatOf(seed, plants, decorations), environment: () => sampleEnvironment(weather, tick), plants };
+export function surroundingsOf({ seed, tick, weather, plants, decorations, friendships }: WorldState): Surroundings {
+  return { seed, tick, habitat: habitatOf(seed, plants, decorations), environment: () => sampleEnvironment(weather, tick), plants, friendships };
 }
 
 /**

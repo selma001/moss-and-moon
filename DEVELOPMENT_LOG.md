@@ -1,5 +1,32 @@
 # Development log
 
+## 2026-12-25: M6.2, memory and friendship
+
+**Built**
+
+- Creatures remember visits and gifts, and warm to the player at their own pace. Nothing is ever lost by staying away
+- **Give a gift**, with the satchel laid out in the panel. Actions can now ask for a choice first
+- A favourite gift for every creature, and thanks in the manner of each family
+- Friendships among the creatures, which form by themselves and change who they seek out
+- Shy creatures that stay once they trust the player, and good friends that celebrate
+- Hearts in the panel, a friendship section on every creature's page, four memories, a rare moment, a milestone and a cover
+- Save version 6 with a migration
+
+**Tuned by measuring**
+
+- With equal chances everyone ended up friends with everyone after about 20 days. Pairs now differ in how well they suit each other: after 8 days there are 4 to 6 friendships, after 24 days 10 to 15, and 4 or 5 of them are inseparable
+- A simulated day still takes about 15 ms, so 8 hours away still open without a noticeable wait
+
+**Checked**
+
+- Type check, lint and production build pass
+- 498 unit tests and 62 browser tests pass. One browser test still expected 13 secrets instead of 14, and was corrected and run again
+- Islands from versions 1 to 5 open and keep everything
+
+**Measured** (production build, 1920 × 1080, Edge, Intel UHD Graphics, two runs, eleven creatures, 15 decorations, clear night, frame limit off)
+
+Another program was using the graphics chip, so the two runs differ widely: 32 to 130 FPS on Low and 62 to 116 FPS on High. They are too uneven to compare with M6.1. This part changed no drawing code, and a simulated day costs about 15 ms.
+
 ## 2026-12-24: M6.1, the discovery journal
 
 **Built**

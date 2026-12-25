@@ -46,6 +46,17 @@ Eleven creatures live on an island. Each has a name, a character of its own and 
 - The panel says what a creature is doing, and follows along. **Inspect** describes it. **Discover** reveals its favourite place.
 - Small marks above their heads make a mood readable from afar. Calm motion leaves them out, along with the bouncing.
 
+### Friendship
+
+- Creatures remember when they met the player, on how many days the player came by, and what they were given.
+- **Friendship only grows.** Staying away for a day or a year costs nothing, and nobody reproaches the player for it.
+- Coming by counts once an island day. So does a gift: one is plenty to be happy with.
+- Everyone warms up at their own pace. Puffkins make friends in a couple of days, Lumis take a week or more.
+- Every family has things it likes, and each creature has one thing it loves most. Finding out is part of the fun. No gift is wrong.
+- It shows. A Lumi that trusts the player no longer slips away. Good friends dance or bounce when the player turns to them.
+- Creatures make friends with each other too, whether or not anybody watches. Some pairs click, and some never get beyond a greeting.
+- Closeness has five steps: just met, familiar face, friend, good friend, dear friend. It opens nothing that others would miss.
+
 ### Gathering, making and placing
 
 - **Collect** and **Gather** appear on things that have something to give: flowers, mushrooms, rocks, reeds, trees, open seed heads, the blossom tree and the moonbell.
@@ -73,10 +84,10 @@ Eleven creatures live on an island. Each has a name, a character of its own and 
 A field journal that belongs to the island. It is a keepsake, not a checklist: there are no points, levels or deadlines, and nothing in the game waits for it.
 
 - **It writes itself.** Looking at something is enough for a page. A small note says so and leaves by itself.
-- **Five sections:** Creatures (4 families and everyone who lives here), Plants (5), Nature & Resources (23), Island Secrets (13) and Memories (8).
-- **Creatures** are met one by one. What they are seen doing is noted on the page of their family, and a favourite place on their own.
+- **Five sections:** Creatures (4 families and everyone who lives here), Plants (5), Nature & Resources (23), Island Secrets (14) and Memories (12).
+- **Creatures** are met one by one. What they are seen doing is noted on the page of their family, and a favourite place on their own. Their own page also tells what they remember of the player, what they love most and who their friends are.
 - **Seeing is not collecting.** A page says what a thing gives, but names it only once it has been gathered.
-- **Secrets** are the hidden things, what changes after dark, and three rare moments.
+- **Secrets** are the hidden things, what changes after dark, and four rare moments.
 - **Memories** are firsts, such as the first neighbour, the first lantern and the first rain. Only what matters gets one.
 - **What has not been found** is a shadow and a hint. Its name and text stay hidden. Secrets do not even show their shape.
 
@@ -87,6 +98,7 @@ A field journal that belongs to the island. It is a keepsake, not a checklist: t
 | Creature Friend | All 4 families | A portrait of the neighbours |
 | Curious Explorer | 3 secrets | The moonlit lavender cover |
 | Little Artisan | 4 different things made | The recipe for a reading stand |
+| Good Neighbour | 5 creatures who call the player a friend | The rose garden cover |
 | Garden Keeper | 5 decorations standing at once | Fireflies around decorations at night |
 
 Each one is also a title that can be written on the first page. Once reached, it stays reached.

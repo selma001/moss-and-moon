@@ -23,7 +23,7 @@ export type PictureId =
   | ItemId | CreatureSpeciesId | SpeciesId
   | "lily-pads" | "round-tree" | "conifer" | "birch" | "bush" | "fern" | "rock" | "blossom-tree"
   | "cottage" | "garden" | "bridge" | "path-lantern" | "pond" | "stream" | "waterfall"
-  | "door" | "ring" | "spring" | "rain" | "seasons" | "mystery";
+  | "friendship" | "door" | "ring" | "spring" | "rain" | "seasons" | "mystery";
 
 export interface DiscoveryDefinition {
   /** Permanent: saves refer to it. A family and a name, such as "plant:poppy". */
@@ -131,6 +131,7 @@ const AFTER_DARK: Partial<Record<KindId, readonly [title: string, hint: string]>
 const MOMENTS = {
   "rain-dance": { title: "Splashing in the rain", description: "Everyone else ran for shelter. A Dewdrop stayed out and played in the puddles.", hint: "Not everybody minds bad weather.", picture: { of: "dewdrop", scene: "rain" }, rarity: "rare" },
   "light-dance": { title: "A dance of lights", description: "In the dark, a Lumi turned in slow circles and left a trail of sparks behind it.", hint: "On some nights, somebody dances.", picture: { of: "lumi", scene: "night" }, rarity: "uncommon" },
+  "good-company": { title: "Good company", description: "Two of the neighbours stopped for each other. They had plenty to say, and none of it was about you.", hint: "They have lives of their own. Look closely when two of them meet.", picture: { of: "friendship" } },
   "late-flower": { title: "Open by moonlight", description: "Long after the other flowers had gone quiet, a moonbell stood open, with light gathered in its bells.", hint: "One flower keeps late hours.", picture: { of: "moonbell", scene: "night" }, rarity: "uncommon" },
 } as const satisfies Record<string, Entry>;
 export type MomentId = keyof typeof MOMENTS;
@@ -146,6 +147,10 @@ const MEMORIES = {
   "first-discovery": { title: "The first secret", description: "You found something that was hidden.", hint: "Not everything here can be seen at first glance.", picture: { of: "ring" }, rarity: "uncommon" },
   "first-rain": { title: "The first rain", description: "Clouds came in, and it rained on the island while you were there to see it.", hint: "The sky has not shown you everything.", picture: { of: "rain" } },
   "first-season": { title: "The seasons turn", description: "One season gave way to the next while you were looking after the island.", hint: "Nothing here stays the same for ever.", picture: { of: "seasons" }, rarity: "uncommon" },
+  "first-gift": { title: "The first present", description: "You gave something away, and it was kept.", hint: "Something in your satchel would make somebody happy.", picture: { of: "daisy" }, group: "Friendship" },
+  "first-favourite": { title: "Exactly the right thing", description: "You found out what somebody loves most.", hint: "Everyone loves one thing above all others.", picture: { of: "friendship" }, group: "Friendship", rarity: "uncommon" },
+  "first-friend": { title: "A friend on the island", description: "Somebody began to look forward to seeing you.", hint: "It takes a few visits to be more than a visitor.", picture: { of: "friendship" }, group: "Friendship" },
+  "dear-friend": { title: "A friend for good", description: "Somebody here would know you anywhere.", hint: "Some things only come with time.", picture: { of: "friendship" }, group: "Friendship", rarity: "rare" },
 } as const satisfies Record<string, Entry>;
 export type MemoryId = keyof typeof MEMORIES;
 
@@ -170,6 +175,7 @@ function* define(): Generator<DiscoveryDefinition> {
     for (let i = 1; i <= LARGEST_FAMILY; i++) {
       yield { id: `creature:${species}-${i}`, category: "creatures", form: "entry", title: label, description, hint: "Somebody you have not met yet.", picture, group: `${label}s` };
       yield note(`favourite:${species}-${i}`, "creatures", "A favourite place", "", species);
+      yield note(`befriended:${species}-${i}`, "creatures", "A friend", "", species);
     }
     for (const [activity, text] of Object.entries(activities)) yield note(`sighting:${species}.${activity}`, "creatures", activity, text, species);
   }

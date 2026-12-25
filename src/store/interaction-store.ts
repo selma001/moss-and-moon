@@ -1,8 +1,9 @@
 import { create } from "zustand";
 import { harvestOf } from "@/game/gathering/gathering";
-import { collect, createActionRegistry, discover, gather, inspect, putAway } from "@/game/interaction/actions";
+import { giftsFor, thanksFor } from "@/game/friendship/gifts";
+import { collect, createActionRegistry, discover, gather, give, inspect, putAway } from "@/game/interaction/actions";
 import { createInteractionSystem, type InteractionState, NO_INTERACTION, type Note } from "@/game/interaction/system";
-import { itemOf } from "@/game/items/items";
+import { type ItemId, itemOf } from "@/game/items/items";
 import { isDiscovered } from "@/game/discovery/discoveries";
 import { minuteOfDayAt, phaseAt } from "@/game/time/clock";
 import { satchel } from "./satchel-store";
@@ -13,7 +14,7 @@ import { selectWorld, useWorldStore } from "./world-store";
 export const useInteractionStore = create<InteractionState>(() => NO_INTERACTION);
 
 /** New actions are added here. See "Interaction" in ARCHITECTURE.md. */
-export const actions = createActionRegistry([inspect, discover, collect, gather, putAway]);
+export const actions = createActionRegistry([inspect, discover, collect, gather, putAway, give]);
 
 const currentWorld = () => selectWorld(useWorldStore.getState());
 
@@ -21,8 +22,13 @@ const currentWorld = () => selectWorld(useWorldStore.getState());
 export const meetCreature = (creatureId: string, viewer: { x: number; z: number }) => worldActions()?.meet(creatureId, viewer);
 
 /** Passes on what an action asks for, and puts the answer into words. */
-function carryOut(request: "gather" | "put-away", objectId: string, note: string): Note {
+function carryOut(request: "gather" | "put-away" | "give", objectId: string, note: string, choice?: ItemId): Note {
   const world = worldActions();
+  if (request === "give") {
+    const creature = currentWorld()?.creatures.find(({ id }) => id === objectId);
+    const result = choice && world?.give(objectId, choice);
+    return result && result.ok && creature ? { text: thanksFor(creature, result.reaction), tone: "gift" } : { text: "Not just now. Perhaps a little later.", tone: "plain" };
+  }
   if (request === "gather") {
     const result = world?.gather(objectId);
     if (result?.ok) return { text: note, tone: "gathered", items: result.items };
@@ -46,6 +52,11 @@ export const interaction = createInteractionSystem({
   harvestOf: (id) => {
     const world = currentWorld();
     return world && harvestOf(world, id);
+  },
+  giftsOf: (id) => {
+    const world = currentWorld();
+    const creature = world?.creatures.find((other) => other.id === id);
+    return world && creature ? giftsFor(creature, world.bonds, world.inventory, world.tick) : [];
   },
   output: (state) => useInteractionStore.setState(state),
 });

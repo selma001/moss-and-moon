@@ -104,7 +104,7 @@ export function createCreatureObjects(creatures: readonly Creature[]): WorldObje
       category: "creature",
       label: CREATURE_SPECIES[species].label,
       description: `${description} ${traitOf(creature)}`,
-      actions: ["inspect", "discover"],
+      actions: ["inspect", "give", "discover"],
       closer: { day: closer },
       activities,
       secret: `${name} has a favourite place: ${FAVORITES[favorite]}. Watch for a while, and it will go back there.`,
@@ -147,6 +147,6 @@ export function describeActivity({ activity, purpose, focus }: Creature, creatur
   if (activity === "heading-over" && purpose === "shelter") return "Hurrying out of the rain";
   const isGame = activity === "dancing" || activity === "bouncing" || activity === "tumbling";
   // Nobody plays with a flower, only near one.
-  const verb = focus !== null && (!isGame || creatures.some(({ id }) => id === focus)) ? WITH_FOCUS[activity] : undefined;
+  const verb = focus !== null && (!isGame || focus === "player" || creatures.some(({ id }) => id === focus)) ? WITH_FOCUS[activity] : undefined;
   return verb ? `${verb} ${nameOf(focus!, creatures)}` : ALONE[activity];
 }

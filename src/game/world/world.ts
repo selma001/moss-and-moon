@@ -3,6 +3,8 @@ import type { Creature } from "@/game/creatures/creature";
 import { createFirstCreatures } from "@/game/creatures/population";
 import type { Discovery } from "@/game/discovery/discoveries";
 import { type Journal, NEW_JOURNAL } from "@/game/discovery/milestones";
+import type { Bond } from "@/game/friendship/bonds";
+import type { Friendship } from "@/game/friendship/friendships";
 import type { Gathered } from "@/game/gathering/gathering";
 import { EMPTY_INVENTORY, type Inventory } from "@/game/items/inventory";
 import type { Decoration } from "@/game/placement/decorations";
@@ -23,6 +25,10 @@ export interface WorldState {
   weather: WeatherState;
   plants: readonly Plant[];
   creatures: readonly Creature[];
+  /** What each creature remembers of the player, once they have met. */
+  bonds: readonly Bond[];
+  /** Creatures who know each other. */
+  friendships: readonly Friendship[];
   /** What the player has found out, oldest first. */
   discoveries: readonly Discovery[];
   journal: Journal;
@@ -56,6 +62,8 @@ export function createWorld(seed: number, now: number): WorldState {
     weather: createWeather(seed, 0),
     plants,
     creatures: createFirstCreatures(seed, 0, plants),
+    bonds: [],
+    friendships: [],
     discoveries: [],
     journal: NEW_JOURNAL,
     ...UNTOUCHED,

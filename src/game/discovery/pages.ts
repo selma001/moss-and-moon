@@ -5,6 +5,10 @@ import { CHARACTERS, FAVORITES, traitOf } from "@/game/interaction/creatures";
 import { type KindId, KINDS, type ObjectKind } from "@/game/interaction/kinds";
 import { type ItemId, itemOf, type Rarity } from "@/game/items/items";
 import { GROWTH_STAGES, SPECIES, type Species, type SpeciesId } from "@/game/plants/species";
+import { type Bond, bondWith, CLOSENESS, heartsOf } from "@/game/friendship/bonds";
+import { companionsOf, type Friendship } from "@/game/friendship/friendships";
+import { favouriteGiftOf } from "@/game/friendship/gifts";
+import { memoriesOf, someOf } from "@/game/friendship/memories";
 import { formatTime, readClock } from "@/game/time/clock";
 import { seasonAt } from "@/game/environment/seasons";
 import { definitionOf, DISCOVERIES, type DiscoveryCategory, type DiscoveryDefinition, habitatNote, natureIdOf, type Picture, type PictureId } from "./definitions";
@@ -16,6 +20,8 @@ export interface Subject {
   discoveries: readonly Discovery[];
   journal: Journal;
   creatures: readonly Creature[];
+  bonds: readonly Bond[];
+  friendships: readonly Friendship[];
 }
 
 /** One card in the list of a category. A page that has not been found carries its hint and nothing else. */
@@ -29,6 +35,8 @@ export interface Page {
   rarity: Rarity | undefined;
   /** Found, but the player has not opened the journal since. */
   isNew: boolean;
+  /** How fond this creature is of the player. */
+  hearts?: number;
 }
 
 export interface PageDetails {
@@ -45,6 +53,8 @@ export interface PageDetails {
   notes?: { title: string; seen: readonly string[]; left: number; invitation: string };
   /** What can be taken home, and whether it has been. */
   collects?: readonly { item: ItemId; isCollected: boolean }[];
+  /** How a creature and the player get along. */
+  bond?: { label: string; hearts: number; remembers: readonly string[]; favouriteGift: ItemId | null; friends: readonly { name: string; isInseparable: boolean }[]; strangers: number };
 }
 
 /** Whether this island has such an entry at all. Creatures are listed only if they live here. */
@@ -57,7 +67,7 @@ const hiddenPicture = ({ category, picture }: DiscoveryDefinition): Picture => (
 
 const STRANGERS = "Not met yet";
 
-export function pagesOf({ discoveries, journal, creatures }: Subject, category: DiscoveryCategory): Page[] {
+export function pagesOf({ discoveries, journal, creatures, bonds }: Subject, category: DiscoveryCategory): Page[] {
   const places = new Map(discoveries.map(({ id }, i) => [id, i]));
   const residents = new Set(creatures.map(({ id }) => id));
   const pages = DISCOVERIES.filter((definition) => definition.category === category && belongs(definition, residents)).map((definition): Page => {
@@ -68,7 +78,8 @@ export function pagesOf({ discoveries, journal, creatures }: Subject, category: 
       return { id, group: isFamilyKnown ? group : STRANGERS, picture: hiddenPicture(definition), title: null, hint: isFamilyKnown ? hint : definitionOf(`species:${picture.of}`)!.hint, rarity: undefined, isNew: false };
     }
     const discovery = discoveries[place]!;
-    return { id, group, picture: pictureAbout(discovery, picture), title: id.startsWith("creature:") ? (nameOf(creatures, id.slice(9)) ?? title) : title, hint, rarity, isNew: place >= journal.read };
+    const bond = id.startsWith("creature:") && bondWith(bonds, id.slice(9));
+    return { id, group, picture: pictureAbout(discovery, picture), title: id.startsWith("creature:") ? (nameOf(creatures, id.slice(9)) ?? title) : title, hint, rarity, isNew: place >= journal.read, ...(bond && { hearts: heartsOf(bond) }) };
   });
   // Whoever has been met comes first.
   return [...pages.filter(({ group }) => group !== STRANGERS), ...pages.filter(({ group }) => group === STRANGERS)];
@@ -109,6 +120,16 @@ function recall({ id, about }: Discovery, fallback: string, creatures: readonly 
       const creature = creatures.find((other) => other.id === about);
       return creature ? `You met ${creature.name}, a ${CREATURE_SPECIES[creature.species].label}. That is how you began to know everyone.` : fallback;
     }
+    case "memory:first-gift":
+      return `You gave away ${someOf(about as ItemId)}. It has been looked after ever since.`;
+    case "memory:first-favourite":
+    case "memory:first-friend":
+    case "memory:dear-friend": {
+      const creature = creatures.find((other) => other.id === about);
+      if (!creature) return fallback;
+      if (id === "memory:first-favourite") return `You brought ${creature.name} ${someOf(favouriteGiftOf(creature))}. There is nothing ${creature.name} loves more.`;
+      return id === "memory:first-friend" ? `${creature.name} began to look forward to seeing you. You have a friend here now.` : `${creature.name} would know you anywhere, however long you stay away.`;
+    }
     case "memory:first-gathering":
       return `The first thing to go into your satchel: ${lowerFirst(itemOf(about as ItemId).name)}. ${itemOf(about as ItemId).description}`;
     case "memory:first-crafted":
@@ -139,7 +160,7 @@ function preferencesOf({ light, nightGrowth, warmth, thirst, days }: Species) {
 }
 
 /** Everything about one entry. Undefined until it is found, so nothing can be shown too early. */
-export function detailsOf({ discoveries, creatures }: Subject, id: string): PageDetails | undefined {
+export function detailsOf({ discoveries, creatures, bonds, friendships }: Subject, id: string): PageDetails | undefined {
   const discovery = discoveries.find((found) => found.id === id);
   const definition = definitionOf(id);
   if (!discovery || definition?.form !== "entry") return undefined;
@@ -167,9 +188,27 @@ export function detailsOf({ discoveries, creatures }: Subject, id: string): Page
   if (family === "creature") {
     const creature = creatures.find((other) => other.id === name);
     if (!creature) return undefined;
+    const bond = bondWith(bonds, name);
+    const favourite = favouriteGiftOf(creature);
+    // Friends the player has not met yet stay nameless.
+    const [friends, strangers] = companionsOf(friendships, name).reduce<[{ name: string; isInseparable: boolean }[], number]>(
+      ([met, unmet], { id: other, isInseparable }) => {
+        const friend = known.has(`creature:${other}`) ? nameOf(creatures, other) : undefined;
+        return friend ? [[...met, { name: friend, isInseparable }], unmet] : [met, unmet + 1];
+      },
+      [[], 0],
+    );
     return {
       ...page, label: CREATURE_SPECIES[creature.species].label, title: creature.name, description: traitOf(creature),
       facts: [{ label: "Favourite place", text: known.has(`favourite:${name}`) ? `${FAVORITES[creature.favorite].replace(/^./, (first) => first.toUpperCase())}.` : "You have not found out yet." }],
+      bond: {
+        label: bond ? CLOSENESS[heartsOf(bond)]!.label : "Has not noticed you yet",
+        hearts: bond ? heartsOf(bond) : 0,
+        remembers: bond ? memoriesOf(bond) : [],
+        favouriteGift: bond?.gifts.some(({ item }) => item === favourite) ? favourite : null,
+        friends,
+        strangers,
+      },
     };
   }
   if (category === "plants") {

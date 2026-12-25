@@ -4,7 +4,10 @@ import type { GameEvent } from "@/game/discovery/events";
 import { dress, markRead, record } from "@/game/discovery/journal";
 import type { Journal } from "@/game/discovery/milestones";
 import { type Season, seasonAt } from "@/game/environment/seasons";
+import { bondWith, GOOD_FRIEND, heartsOf, MAX_WARMTH, visit } from "@/game/friendship/bonds";
+import { giveGift, type GivingResult } from "@/game/friendship/gifts";
 import { gather, type GatherResult } from "@/game/gathering/gathering";
+import type { ItemId } from "@/game/items/items";
 import type { DecorationId, Pose } from "@/game/placement/decorations";
 import { placeItem, type PlacingResult, takeBack, type TakingResult } from "@/game/placement/placing";
 import type { SaveRepository } from "@/game/save/repository";
@@ -34,12 +37,12 @@ export interface GameSession {
   /** Writes the current state immediately, for example when the tab is hidden. */
   flush(): Promise<void>;
   /** Tells the journal what the player just did. Saves if there was anything new in it. */
-  report(event: Extract<GameEvent, { objectId: string }>): void;
+  report(event: Extract<GameEvent, { type: "looked" | "inspected" | "secret-found" }>): void;
   /** The player has looked through the journal. */
   readJournal(): void;
   /** Changes the title or the cover, if they have been unlocked. */
   dressJournal(wish: Parameters<typeof dress>[1]): void;
-  /** The player turns to a creature, looking from the given direction. It reacts in its own way. */
+  /** The player turns to a creature, looking from the given direction. It reacts in its own way, and remembers. */
   meet(creatureId: string, viewer: { x: number; z: number }): void;
   /** Takes what an object has to give. */
   gather(objectId: string): GatherResult | Closed;
@@ -47,6 +50,8 @@ export interface GameSession {
   place(item: DecorationId, pose: Pose): PlacingResult | Closed;
   /** Puts a placed decoration back into the satchel. */
   putAway(decorationId: string): TakingResult | Closed;
+  /** Hands one item from the satchel to a creature. */
+  give(creatureId: string, item: ItemId): GivingResult | Closed;
   startOver(): Promise<void>;
   dispose(): Promise<void>;
 }
@@ -57,6 +62,12 @@ export interface Closed {
   reason: "closed";
 }
 const CLOSED: Closed = { ok: false, reason: "closed" };
+
+/** What to tell the journal when a creature has warmed to the player. */
+function grewCloser(objectId: string, before: WorldState, after: WorldState): GameEvent[] {
+  const [then, now] = [before, after].map(({ bonds }) => heartsOf(bondWith(bonds, objectId) ?? { warmth: 0 })) as [number, number];
+  return now > then ? [{ type: "grew-closer", objectId, hearts: now }] : [];
+}
 
 const randomSeed = () => crypto.getRandomValues(new Uint32Array(1))[0] ?? 0;
 
@@ -116,14 +127,14 @@ export function createGameSession({
   };
 
   /** Brings the world up to date, applies one change by its own rules, and saves. A change that fails leaves everything as it was. */
-  const change = <R extends { ok: boolean }>(attempt: (world: WorldState) => R, apply: (world: WorldState, result: Extract<R, { ok: true }>) => WorldState, eventOf?: (result: Extract<R, { ok: true }>) => GameEvent): R | Closed => {
+  const change = <R extends { ok: boolean }>(attempt: (world: WorldState) => R, apply: (world: WorldState, result: Extract<R, { ok: true }>) => WorldState, eventsOf: (result: Extract<R, { ok: true }>, before: WorldState, after: WorldState) => GameEvent[] = () => []): R | Closed => {
     update();
     if (!world || disposed) return CLOSED;
     const result = attempt(world);
     if (!result.ok) return result;
     const done = result as Extract<R, { ok: true }>;
     const next = apply(world, done);
-    publish(eventOf ? record(next, eventOf(done)) : next);
+    publish(eventsOf(done, world, next).reduce(record, next));
     void flush();
     return result;
   };
@@ -187,14 +198,26 @@ export function createGameSession({
       update();
       const creature = world?.creatures.find(({ id }) => id === creatureId);
       if (!world || !creature || disposed) return;
-      const reaction = meetPlayer(creature, viewer, surroundingsOf(world), world.creatures);
-      if (reaction !== creature) publish({ ...world, creatures: world.creatures.map((other) => (other === creature ? reaction : other)) });
+      const bond = bondWith(world.bonds, creatureId);
+      const reaction = meetPlayer(creature, viewer, surroundingsOf(world), world.creatures, bond && { warmth: bond.warmth / MAX_WARMTH, isGoodFriend: heartsOf(bond) >= GOOD_FRIEND });
+      const bonds = visit(world.bonds, creature, world.tick);
+      if (reaction === creature && bonds === world.bonds) return;
+      const next = { ...world, bonds, creatures: world.creatures.map((other) => (other === creature ? reaction : other)) };
+      publish(grewCloser(creatureId, world, next).reduce(record, next));
+      if (bonds !== world.bonds) void flush();
     },
 
-    gather: (objectId) => change((now) => gather(now, objectId), (now, { inventory, gathered }) => ({ ...now, inventory, gathered }), ({ items }) => ({ type: "gathered", objectId, items })),
-    craft: (recipeId) => change((now) => craft(now, recipeId), (now, { inventory }) => ({ ...now, inventory }), ({ made }) => ({ type: "crafted", item: made.item })),
-    place: (item, pose) => change((now) => placeItem(now, item, pose), (now, { inventory, decorations, creatures }) => ({ ...now, inventory, decorations, creatures }), () => ({ type: "placed", item })),
+    gather: (objectId) => change((now) => gather(now, objectId), (now, { inventory, gathered }) => ({ ...now, inventory, gathered }), ({ items }) => [{ type: "gathered", objectId, items }]),
+    craft: (recipeId) => change((now) => craft(now, recipeId), (now, { inventory }) => ({ ...now, inventory }), ({ made }) => [{ type: "crafted", item: made.item }]),
+    place: (item, pose) => change((now) => placeItem(now, item, pose), (now, { inventory, decorations, creatures }) => ({ ...now, inventory, decorations, creatures }), () => [{ type: "placed", item }]),
     putAway: (id) => change((now) => takeBack(now, id), (now, { inventory, decorations }) => ({ ...now, inventory, decorations })),
+
+    give: (creatureId, item) =>
+      change(
+        (now) => giveGift(now, creatureId, item),
+        (now, { creatures, bonds, inventory }) => ({ ...now, creatures, bonds, inventory }),
+        ({ reaction }, before, after) => [{ type: "gave", objectId: creatureId, item, isFavourite: reaction === "favourite" }, ...grewCloser(creatureId, before, after)],
+      ),
 
     async startOver() {
       if (disposed || !world) return;

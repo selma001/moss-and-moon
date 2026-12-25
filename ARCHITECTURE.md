@@ -9,6 +9,7 @@ session      src/game/session            load, tick, autosave, flush
 persistence  src/game/save               IndexedDB, versions, recovery
 interaction  src/game/interaction        what can be selected, and what can be done with it
 rules        src/game/{items,gathering,crafting,placement}   what the player can take, make and place
+friendship   src/game/friendship         what creatures remember, and who is fond of whom
 journal      src/game/discovery          what has been found, and what that unlocks
 simulation   src/game/{simulation,time,world,environment,plants,creatures}   pure functions
 ```
@@ -38,6 +39,7 @@ Randomness comes from `createRng(seed, stream)`. Give each system its own stream
 | 3. Environment | `environment/environment.ts` | Combines hour, weather and season into sunlight, night, rain, wind and warmth |
 | 4. Plants | `plants/plants.ts` | Uses water, changes health, grows |
 | 5. Creatures | `creatures/behavior.ts` | Decides what to do next, for whoever has finished what they were doing |
+| 6. Friendships | `friendship/friendships.ts` | Notes which two creatures stopped for each other at this tick |
 
 - **One clock.** Seasons and sunlight are worked out from `tick`. Only the current weather spell is stored.
 - **Weather** is a spell with a kind, a start and an end. Spell number `n` uses its own random stream, so the same seed always gives the same weather. A table says what may follow what, and seasons change the odds. Changes blend over 45 ticks.
@@ -52,6 +54,7 @@ Randomness comes from `createRng(seed, stream)`. Give each system its own stream
 | `weather` | `kind`, `previous`, `startedAt`, `endsAt`, `spell` |
 | `plants[]` | `id`, `species`, `x`, `z`, `stage`, `progress`, `water`, `health`, `plantedAt`, `updatedAt` |
 | `creatures[]` | See "Creatures" |
+| `bonds[]`, `friendships[]` | See "Friendship" |
 | `discoveries[]`, `journal` | See "Discoveries and the journal" |
 | `inventory[]`, `gathered[]`, `decorations[]` | See "Items, crafting and placement" |
 
@@ -102,7 +105,7 @@ When a plan ends, `decide` asks in this order:
 
 A place is chosen by taste, distance, weather, season, the state of the plant there and who else is around. Nobody picks a place that another creature stands at or is heading for.
 
-Two awake creatures that come close may stop to greet or play. Selecting a creature calls `session.meet`: friendly ones turn to the player, shy ones flee and hide, sleepers sleep on.
+Two awake creatures that come close may stop to greet or play. Selecting a creature calls `session.meet`: friendly ones turn to the player, shy ones flee and hide until they trust the player, good friends celebrate, sleepers sleep on.
 
 Every decision has its own random stream, made of the seed, the id and a counter. The same island always lives the same life, whether watched or caught up. No AI service is involved.
 
@@ -124,10 +127,38 @@ The habitat is a grid of 0.2 units, worked out from the seed and the plants and 
 2. Add names and a number in `population.ts`.
 3. Add a model in `components/game/models/creatures.ts`, with coats.
 4. Add its texts in `interaction/creatures.ts`.
+5. Add what it likes and how it says thank you in `friendship/gifts.ts`.
 
 TypeScript names whatever is missing. Existing islands keep the creatures they have. To bring a new species to them, add a migration.
 
 A GLB can replace a model if it carries the same `part` and `shine` attributes.
+
+## Friendship
+
+`src/game/friendship` holds what creatures remember. Like the rest of the simulation it is pure, and free of React, Three.js and the store.
+
+| File | Job |
+| --- | --- |
+| `bonds.ts` | What one creature remembers of the player, how fond it is, and the five steps of closeness |
+| `gifts.ts` | Who likes what, what can be given right now, and handing something over |
+| `friendships.ts` | Which creatures know each other, and how well |
+| `memories.ts` | A bond in plain sentences. The journal uses them |
+
+**Stored:**
+
+- `bonds[]`: `{ creature, warmth, metAt, visits, lastVisitAt, gifts: [{ item, count, firstAt, lastAt }] }`, one per creature the player has met. Repeated visits and gifts are counted, not listed, so a bond stays small however long somebody plays.
+- `friendships[]`: `{ between: [id, id], warmth, since, lastAt }`, one per pair that has stopped for each other.
+
+**Rules:**
+
+- **Nothing here ever shrinks.** No code reads how long the player was away, and a test checks that days of absence change no bond.
+- A visit counts once an island day, and a creature takes one gift a day. Someone asleep notices neither.
+- Warmth is multiplied by `paceOf(personality)`: sociable creatures warm up fast, shy ones slowly.
+- Each creature has one favourite gift out of those its family likes. It follows from its id and name, so it is not stored.
+- Pairs of creatures differ in how well they suit each other. That follows from their ids and names too.
+- Fondness changes behavior: trust overcomes shyness, friends seldom pass each other by, and places near a friend are more attractive.
+
+`session.meet` counts the visit and `session.give` hands over a gift. When a creature reaches another step of closeness, the session reports `grew-closer` to the journal.
 
 ## Items, crafting and placement
 
@@ -211,7 +242,7 @@ Whoever reports an event does not know what the journal makes of it, and no syst
 - `discoveries[]`: `{ id, tick, about?, isEarlier? }`, oldest first. `about` is the object or item involved. `isEarlier` means it happened before the journal existed, at the latest at this `tick`.
 - `journal`: `{ milestones: [{ id, tick }], read, title, cover }`. `read` is how many discoveries the player has had a chance to read about. The rest are "new".
 
-**Ids** start with their family, such as `species:lumi`, `creature:lumi-1`, `plant:poppy`, `nature:pond`, `secret:stream`, `night:cottage`, `moment:rain-dance` and `memory:first-rain`. These are *entries* with a page of their own. `sighting:`, `favourite:`, `collected:` and `made:` are *notes*: they add a line to another page, or count towards a milestone.
+**Ids** start with their family, such as `species:lumi`, `creature:lumi-1`, `plant:poppy`, `nature:pond`, `secret:stream`, `night:cottage`, `moment:rain-dance` and `memory:first-rain`. These are *entries* with a page of their own. `sighting:`, `favourite:`, `collected:`, `made:` and `befriended:` are *notes*: they add a line to another page, or count towards a milestone.
 
 - **Seeing is not collecting.** Selecting something writes its page. Gathering adds `collected:` to it.
 - **Secrets stay secret.** `detailsOf` returns nothing for what has not been found, and `pagesOf` gives no title, only a hint. The text is never in the page's markup.
@@ -270,6 +301,10 @@ Version 4 added `inventory`, `gathered` and `decorations`. Older islands start w
 
 Version 5 added `journal`, and gave discoveries ids with a family. Nothing else in the island changes. Secrets keep the moment they were found. What the satchel, the gathered things and the decorations prove is written down too, marked `isEarlier`. Creatures, plants and places that were only looked at were never recorded, so they start as not found. Checked on load: known and unique discoveries and milestones, and a title and cover that have been unlocked.
 
+### Version 6
+
+Version 6 added `bonds` and `friendships`. Every creature that was met according to the journal remembers that one meeting. Nothing is known about later visits, so none are invented. Friendships among creatures start to form from then on. Checked on load: warmth between 0 and 100, known gifts, and no creature or pair listed twice.
+
 To change `WorldState`: raise `SAVE_VERSION`, add a migration in `migrations.ts`, update `worldSchema`, and add a test.
 
 Settings live in `localStorage`, separately from the island.
@@ -318,6 +353,8 @@ pointer → Picker → interaction system → interaction store → panel, highl
 3. Add its id to the `actions` of each kind that offers it. The panel shows the button by itself.
 
 `perform` changes nothing. It returns an outcome, and the system carries it out after checking that the action exists, is offered by that object and is available. An action that changes the world adds a kind of outcome that is handed to the game session. Discover is one example: it `discovers`, and the store reports `secret-found` to the session, which writes it into the journal and saves. Collect is another: it `requests: "gather"`, the session answers with a result, and the store puts that into words.
+
+An action that needs an item, such as **Give**, returns the possible ones from `choices(context)`. The panel lays them out, and `perform(id, choice)` refuses anything that was not offered.
 
 ### Add an object
 

@@ -199,7 +199,7 @@ test("an island from version 3 keeps everything and gains an empty satchel", asy
   expect(before.world.inventory).toBeUndefined();
   await openGame(page);
   const after = await editSave(page);
-  expect(after.version).toBe(5);
+  expect(after.version).toBe(6);
   expect(after.world).toMatchObject({ inventory: [], gathered: [], decorations: [] });
   expect(after.world.plants.map(({ id }) => id)).toEqual(before.world.plants.map(({ id }) => id));
   expect(after.world.creatures.map(({ id, name }) => ({ id, name }))).toEqual(before.world.creatures.map(({ id, name }) => ({ id, name })));

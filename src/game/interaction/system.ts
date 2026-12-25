@@ -1,15 +1,22 @@
 import type { Creature } from "@/game/creatures/creature";
 import type { Harvest } from "@/game/gathering/gathering";
-import type { ItemCount } from "@/game/items/items";
+import type { ItemCount, ItemId } from "@/game/items/items";
 import type { Plant } from "@/game/plants/plants";
 import type { ActionContext, ActionId, ActionOutcome, ActionRegistry } from "./actions";
 import type { WorldObject } from "./objects";
 
 export interface Note {
   text: string;
-  tone: "plain" | "discovery" | "gathered";
+  tone: "plain" | "discovery" | "gathered" | "gift";
   /** What went into the satchel. */
   items?: readonly ItemCount[];
+}
+
+export interface OfferedAction {
+  id: ActionId;
+  label: string;
+  /** Items to pick one from. Without this the action needs nothing else. */
+  choices?: readonly ItemId[];
 }
 
 /** What the views show. Replaced as a whole on every change, never edited. */
@@ -17,7 +24,7 @@ export interface InteractionState {
   hovered: WorldObject | null;
   selected: WorldObject | null;
   /** What can be done with the selected object right now. */
-  actions: readonly { id: ActionId; label: string }[];
+  actions: readonly OfferedAction[];
   note: Note | null;
 }
 
@@ -25,7 +32,7 @@ export const NO_INTERACTION: InteractionState = { hovered: null, selected: null,
 
 export type ActionResult =
   | { ok: true }
-  | { ok: false; reason: "nothing-selected" | "unknown-action" | "not-offered" | "unavailable" };
+  | { ok: false; reason: "nothing-selected" | "unknown-action" | "not-offered" | "unavailable" | "needs-choice" };
 
 export interface InteractionSystem {
   /** Adds objects to the world. Returns a function that takes them away again. */
@@ -33,7 +40,7 @@ export interface InteractionSystem {
   hover(id: string | null): void;
   select(id: string | null): void;
   /** Runs an action on the selected object, after checking that it is allowed. */
-  perform(action: ActionId): ActionResult;
+  perform(action: ActionId, choice?: ItemId): ActionResult;
   /** Checks again what can be done with the selected object. Call it when the world has changed. */
   refresh(): void;
 }
@@ -49,19 +56,21 @@ export interface InteractionOptions {
   /** The player had a closer look at an object. */
   onObserve?: ((objectId: string) => void) | undefined;
   /** Hands a request to the world and returns what to tell the player. */
-  onRequest?: ((request: NonNullable<ActionOutcome["requests"]>, objectId: string, note: string) => Note) | undefined;
+  onRequest?: ((request: NonNullable<ActionOutcome["requests"]>, objectId: string, note: string, choice?: ItemId) => Note) | undefined;
   /** The living plant behind an object, if it is one. */
   plantOf?: ((objectId: string) => Plant | undefined) | undefined;
   /** The creature behind an object, if it is one. */
   creatureOf?: ((objectId: string) => Creature | undefined) | undefined;
   /** What an object has to give, if anything. */
   harvestOf?: ((objectId: string) => Harvest | undefined) | undefined;
+  /** What a creature would take from the player, if anything. */
+  giftsOf?: ((objectId: string) => readonly ItemId[]) | undefined;
   /** Receives every new state. */
   output: (state: InteractionState) => void;
 }
 
 /** Owns what is hovered and selected. Everything that happens to an object goes through here. */
-export function createInteractionSystem({ actions, isNight, isDiscovered, onDiscover, onLook, onObserve, onRequest, plantOf, creatureOf, harvestOf, output }: InteractionOptions): InteractionSystem {
+export function createInteractionSystem({ actions, isNight, isDiscovered, onDiscover, onLook, onObserve, onRequest, plantOf, creatureOf, harvestOf, giftsOf, output }: InteractionOptions): InteractionSystem {
   const objects = new Map<string, WorldObject>();
   let state = NO_INTERACTION;
 
@@ -69,12 +78,15 @@ export function createInteractionSystem({ actions, isNight, isDiscovered, onDisc
     state = { ...state, ...change };
     output(state);
   };
-  const contextOf = (object: WorldObject): ActionContext => ({ object, isNight: isNight(), isDiscovered: isDiscovered(object.id), plant: plantOf?.(object.id), creature: creatureOf?.(object.id), harvest: harvestOf?.(object.id) });
-  const offeredFor = (object: WorldObject) =>
-    object.kind.actions.flatMap((id) => {
+  const contextOf = (object: WorldObject): ActionContext => ({ object, isNight: isNight(), isDiscovered: isDiscovered(object.id), plant: plantOf?.(object.id), creature: creatureOf?.(object.id), harvest: harvestOf?.(object.id), gifts: giftsOf?.(object.id) });
+  const offeredFor = (object: WorldObject): OfferedAction[] => {
+    const context = contextOf(object);
+    return object.kind.actions.flatMap((id) => {
       const action = actions.get(id);
-      return action?.isAvailable(contextOf(object)) ? [{ id, label: action.label }] : [];
+      return action?.isAvailable(context) ? [{ id, label: action.label, ...(action.choices && { choices: action.choices(context) }) }] : [];
     });
+  };
+  const summaryOf = (offered: readonly OfferedAction[]) => offered.map(({ id, choices = [] }) => [id, ...choices].join(" ")).join();
   const knownSecret = ({ id, kind }: WorldObject): Note | null =>
     isDiscovered(id) && kind.secret ? { text: kind.secret, tone: "discovery" } : null;
 
@@ -107,7 +119,7 @@ export function createInteractionSystem({ actions, isNight, isDiscovered, onDisc
       if (selected) onLook?.(selected.id);
     },
 
-    perform(id) {
+    perform(id, choice) {
       const object = state.selected;
       if (!object) return { ok: false, reason: "nothing-selected" };
       const action = actions.get(id);
@@ -115,11 +127,12 @@ export function createInteractionSystem({ actions, isNight, isDiscovered, onDisc
       if (!object.kind.actions.includes(id)) return { ok: false, reason: "not-offered" };
       const context = contextOf(object);
       if (!action.isAvailable(context)) return { ok: false, reason: "unavailable" };
+      if (action.choices && (choice === undefined || !action.choices(context).includes(choice))) return { ok: false, reason: "needs-choice" };
 
       const { note, discovers, observes, requests } = action.perform(context);
       if (discovers) onDiscover(object.id);
       if (observes) onObserve?.(object.id);
-      const answer: Note = (requests && onRequest?.(requests, object.id, note)) ?? { text: note, tone: discovers ? "discovery" : "plain" };
+      const answer: Note = (requests && onRequest?.(requests, object.id, note, choice)) ?? { text: note, tone: discovers ? "discovery" : "plain" };
       // Something that was put away is no longer there to be described.
       if (state.selected === object) publish({ actions: offeredFor(object), note: answer });
       return { ok: true };
@@ -128,7 +141,7 @@ export function createInteractionSystem({ actions, isNight, isDiscovered, onDisc
     refresh() {
       if (!state.selected) return;
       const offered = offeredFor(state.selected);
-      if (offered.map(({ id }) => id).join() !== state.actions.map(({ id }) => id).join()) publish({ actions: offered });
+      if (summaryOf(offered) !== summaryOf(state.actions)) publish({ actions: offered });
     },
   };
 }
