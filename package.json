@@ -18,6 +18,7 @@
     "models:build": "node scripts/build-lantern.mjs"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",
     "idb": "^8.0.4",

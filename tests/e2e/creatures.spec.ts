@@ -97,7 +97,9 @@ test("a Lumi would rather not be watched", async ({ page }) => {
   await comeCloser(page);
   await page.mouse.click(...ON_SCREEN);
   await expect(chips(page)).toContainText("Slipping away");
-  await expect(chips(page)).toContainText("Hiding", { timeout: 25_000 });
+  // On some islands the nearest hiding place is almost half a minute away.
+  test.slow();
+  await expect(chips(page)).toContainText("Hiding", { timeout: 45_000 });
 });
 
 test("an island saved before there were creatures gets them, and keeps everything else", async ({ page }) => {

@@ -371,6 +371,12 @@ export function meetPlayer(creature: Creature, viewer: { x: number; z: number },
   return stay(here, behavior === "rest" ? "rest" : "interact", "greeting", 5, { purpose: "visit", focus: "player", busyUntil: tick + 12, ...facing(here, [viewer.x, viewer.z]) });
 }
 
+/** Deep in conversation: it stays where it is, turned to the player, for as long as they keep talking. */
+export function listen(creature: Creature, viewer: { x: number; z: number }, tick: number): Creature {
+  const here = settle(creature, tick);
+  return stay(here, creature.behavior === "rest" ? "rest" : "interact", "greeting", 25, { purpose: "visit", focus: "player", busyUntil: tick + 12, ...facing(here, [viewer.x, viewer.z]) });
+}
+
 /** The player gave it something. It stops where it is and shows what it thinks of it. */
 export function receiveGift(creature: Creature, isDelighted: boolean, tick: number): Creature {
   const { welcome } = CREATURE_SPECIES[creature.species];

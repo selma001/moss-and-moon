@@ -57,6 +57,16 @@ Eleven creatures live on an island. Each has a name, a character of its own and 
 - Creatures make friends with each other too, whether or not anybody watches. Some pairs click, and some never get beyond a greeting.
 - Closeness has five steps: just met, familiar face, friend, good friend, dear friend. It opens nothing that others would miss.
 
+### Talking
+
+- **Talk** to any creature that is awake and not in a hurry. It stops and turns to you.
+- Six things to bring up: its day, the weather, how you met, its favourite things, its friends and its favourite place.
+- Each family has a voice. Mosslings ask, Lumis whisper, Puffkins cannot contain themselves, and Dewdrops take their time.
+- Everything a creature says about you, its friends and the island is true. It remembers the day you met and your last present.
+- It greets a stranger differently from a dear friend, and tells its favourite gift only once it trusts you.
+- Nothing said can go wrong. There are no right answers, and nothing you say changes how a creature feels.
+- With the server's help, which is switched off by default, you can also use your own words.
+
 ### Gathering, making and placing
 
 - **Collect** and **Gather** appear on things that have something to give: flowers, mushrooms, rocks, reeds, trees, open seed heads, the blossom tree and the moonbell.
@@ -118,4 +128,4 @@ Panels use parchment `#F8ECDD`, a lighter tint of cream that keeps text readable
 ## Planned
 
 - **World (M1):** meadow, cottage, pond, stream, trees, flowers, glowing mushrooms, one magical tree, hidden discoveries.
-- **AI (M6):** dialogue, optional quests and descriptions, always with a built-in fallback.
+- **AI:** optional quests and descriptions, always with a built-in fallback. Free conversation is built, and switched off until a key is added.

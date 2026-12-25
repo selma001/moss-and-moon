@@ -20,5 +20,7 @@ export default defineConfig({
     command: `npx next start -p ${port}`,
     url: `http://localhost:${port}`,
     reuseExistingServer: false,
+    // Tests never talk to an AI service, whatever is set up on this computer.
+    env: { CREATURE_TALK_AI: "off", ANTHROPIC_API_KEY: "" },
   },
 });

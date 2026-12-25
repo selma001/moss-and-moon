@@ -7,7 +7,8 @@ import { CREATURE_SPECIES_IDS } from "@/game/creatures/species";
 import { visualTick } from "@/game/simulation/engine";
 import type { Island } from "@/game/terrain/island";
 import type { Layout } from "@/game/terrain/layout";
-import { meetCreature, useInteractionStore } from "@/store/interaction-store";
+import { useConversationStore } from "@/store/conversation-store";
+import { meetCreature, talkToCreature, useInteractionStore } from "@/store/interaction-store";
 import { selectWorld, useWorldStore } from "@/store/world-store";
 import { useSceneKit } from "../assets/scene-kit";
 import { COATS, CREATURE_BUILDERS } from "../models/creatures";
@@ -109,6 +110,16 @@ export function Creatures({ residents, island, layout, castShadow, calm }: { res
         if (!selected?.moves || selected === before.selected) return;
         const { x, z } = get().camera.position;
         meetCreature(selected.id, { x, z });
+      }),
+    [get],
+  );
+  // It listens for as long as words go back and forth.
+  useEffect(
+    () =>
+      useConversationStore.subscribe(({ creature, lines, isOver }, before) => {
+        if (creature === null || isOver || lines === before.lines) return;
+        const { x, z } = get().camera.position;
+        talkToCreature(creature, { x, z });
       }),
     [get],
   );

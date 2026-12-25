@@ -3,7 +3,7 @@ import type { Creature } from "@/game/creatures/creature";
 import { createFirstCreatures } from "@/game/creatures/population";
 import { ACTIVITIES } from "@/game/creatures/species";
 import { createFirstPlants } from "@/game/plants/first-plants";
-import { createActionRegistry, discover, give, inspect } from "./actions";
+import { createActionRegistry, discover, give, inspect, talk } from "./actions";
 import { createCreatureObjects, describeActivity } from "./creatures";
 import { createInteractionSystem, type InteractionState, NO_INTERACTION } from "./system";
 
@@ -15,7 +15,7 @@ it("makes every creature an object with its own name, character and secret", () 
   expect(objects.map(({ id, kind }) => [id, kind.name])).toEqual(creatures.map(({ id, name }) => [id, name]));
   for (const { kind, moves } of objects) {
     expect(moves).toBe(true);
-    expect(kind).toMatchObject({ category: "creature", actions: ["inspect", "give", "discover"] });
+    expect(kind).toMatchObject({ category: "creature", actions: ["talk", "inspect", "give", "discover"] });
     expect(kind.secret).toContain(kind.name);
   }
   expect(new Set(objects.map(({ kind }) => kind.label))).toEqual(new Set(["Mossling", "Lumi", "Puffkin", "Dewdrop"]));
@@ -35,7 +35,7 @@ it("has words for everything a creature can do", () => {
 it("answers Inspect with what the creature is doing", () => {
   let state: InteractionState = NO_INTERACTION;
   let now: Creature = { ...mossling, activity: "sleeping" };
-  const system = createInteractionSystem({ actions: createActionRegistry([inspect, give, discover]), isNight: () => false, isDiscovered: () => false, onDiscover: () => {}, creatureOf: () => now, output: (next) => void (state = next) });
+  const system = createInteractionSystem({ actions: createActionRegistry([inspect, give, discover, talk]), isNight: () => false, isDiscovered: () => false, onDiscover: () => {}, creatureOf: () => now, output: (next) => void (state = next) });
   system.register(objects);
   system.select(mossling.id);
   system.perform("inspect");

@@ -10,7 +10,7 @@
 - [x] M5: Inventory, gathering, crafting and placement
 - [x] M6.1: Discovery journal and milestones
 - [x] M6.2: Memory and friendship
-- [ ] M6.3: Conversations
+- [x] M6.3: Conversations
 - [ ] M6.4: A second island
 - [ ] M7: Optimization and release
 
@@ -28,6 +28,8 @@
 - Players cannot water plants yet, only watch the rain do it.
 - With calm motion, falling raindrops are not drawn. The light and the wet ground still show the rain.
 - Visits made before M6.2 are not remembered, except the first meeting if the journal has it.
+- Creatures only talk about six things, unless the server helps. They do not start a conversation themselves.
+- Conversations are not kept. A creature remembers visits and gifts, not what was said.
 - What a creature was given does not appear on the island. It is kept in memory only.
 - Creatures, plants and places that were looked at before M6.1 are not in the journal, because nobody wrote that down. Looking again adds them.
 - The journal cannot be exported or printed, and pages take no notes from the player.
@@ -49,6 +51,7 @@
 
 ## Not yet verified
 
+- Free conversation with the real Claude API. It has only been tested with simulated answers, and the limits count per server process.
 - Firefox, Safari and real phones. Only Edge on Windows has been tested, plus a phone-sized window.
 - Touch on a real device. Tapping is tested with simulated touch. Camera gestures are configured but untested.
 - Automatic detail reduction on hardware that is actually slow. Only its stepping logic is unit tested.

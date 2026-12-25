@@ -55,8 +55,8 @@ export interface InteractionOptions {
   onLook?: ((objectId: string) => void) | undefined;
   /** The player had a closer look at an object. */
   onObserve?: ((objectId: string) => void) | undefined;
-  /** Hands a request to the world and returns what to tell the player. */
-  onRequest?: ((request: NonNullable<ActionOutcome["requests"]>, objectId: string, note: string, choice?: ItemId) => Note) | undefined;
+  /** Hands a request to the world and returns what to tell the player, or null when there is nothing to say. */
+  onRequest?: ((request: NonNullable<ActionOutcome["requests"]>, objectId: string, note: string, choice?: ItemId) => Note | null) | undefined;
   /** The living plant behind an object, if it is one. */
   plantOf?: ((objectId: string) => Plant | undefined) | undefined;
   /** The creature behind an object, if it is one. */
@@ -132,7 +132,7 @@ export function createInteractionSystem({ actions, isNight, isDiscovered, onDisc
       const { note, discovers, observes, requests } = action.perform(context);
       if (discovers) onDiscover(object.id);
       if (observes) onObserve?.(object.id);
-      const answer: Note = (requests && onRequest?.(requests, object.id, note, choice)) ?? { text: note, tone: discovers ? "discovery" : "plain" };
+      const answer: Note | null = requests && onRequest ? onRequest(requests, object.id, note, choice) : { text: note, tone: discovers ? "discovery" : "plain" };
       // Something that was put away is no longer there to be described.
       if (state.selected === object) publish({ actions: offeredFor(object), note: answer });
       return { ok: true };

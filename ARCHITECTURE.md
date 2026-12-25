@@ -160,6 +160,46 @@ A GLB can replace a model if it carries the same `part` and `shine` attributes.
 
 `session.meet` counts the visit and `session.give` hands over a gift. When a creature reaches another step of closeness, the session reports `grew-closer` to the journal.
 
+## Conversations
+
+`src/game/conversation` lets creatures speak. It is pure, and it only reads.
+
+| File | Job |
+| --- | --- |
+| `facts.ts` | `factsOf(world, id)` copies what is true right now: closeness, mood, weather, memories, friends. `canTalk` says who has time |
+| `replies.ts` | The topics and the written replies, one voice per family. `replyTo(topic, facts, asked)` picks a line that fits the facts |
+| `request.ts` | The schema of a question to the server, and `readReply`, the only door for words from outside |
+
+```
+topic  → factsOf → replyTo ─────────────────────────────┐
+                                                         ├→ a line in the panel, and nothing else
+own words → factsOf → POST /api/talk → readReply ───────┘
+                                  └ null → a written line
+```
+
+- The state of a conversation is in `store/conversation-store.ts`. It is not saved, and it cannot reach the session: the store imports no world actions.
+- The only effect on the island is that the creature stops and turns to the player (`session.talkTo`). It happens in the same way whatever is said.
+- The complete game works with written replies. The text field for the player's own words appears only when `GET /api/talk` says so.
+
+### The server's part
+
+Off by default. It runs only with `CREATURE_TALK_AI=on` **and** a key, so a key that is set for something else never costs anything here. See `.env.example`.
+
+| File | Job |
+| --- | --- |
+| `server/talk-endpoint.ts` | Checks origin, size and shape, counts the question, and answers with `{ reply }` |
+| `server/limits.ts` | 10 questions a minute per visitor, and a daily total for everyone |
+| `server/creature-talk.ts` | The prompt, one request to the Claude API without any tools, and what to do when it fails |
+
+- Facts are checked against the game's own lists, so they cannot carry instructions. The player's words are passed on as something that was said, never as a request.
+- An answer has to be one short line of plain text. Markup, links, long texts and refusals are dropped, and a written line takes their place.
+- Failures are logged by kind. What a player wrote is never logged.
+- Limits are counted in memory, so several server processes each keep their own count. A public release needs a shared one (M7).
+
+### Add a topic
+
+Add it to `TOPICS`, give every voice its lines, and return them from `linesAbout`. Use a word in braces for anything that differs, and only say what the facts support. The tests go through every situation.
+
 ## Items, crafting and placement
 
 ```
@@ -383,4 +423,4 @@ Files are cached and shared between copies. The built-in model shows while a fil
 
 ## Security
 
-There are no secrets and no API routes yet. When AI arrives in M6, keys stay in server-only environment variables, requests are rate limited, and responses are validated with Zod before use. `.env*` files are ignored by git.
+`/api/talk` is the only API route, and it is switched off by default (see Conversations). Its key is read from a server environment variable, lint rules keep `src/server` out of everything the browser loads, and `.env*` files are ignored by git, except for the empty `.env.example`.

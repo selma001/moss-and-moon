@@ -104,7 +104,7 @@ export function createCreatureObjects(creatures: readonly Creature[]): WorldObje
       category: "creature",
       label: CREATURE_SPECIES[species].label,
       description: `${description} ${traitOf(creature)}`,
-      actions: ["inspect", "give", "discover"],
+      actions: ["talk", "inspect", "give", "discover"],
       closer: { day: closer },
       activities,
       secret: `${name} has a favourite place: ${FAVORITES[favorite]}. Watch for a while, and it will go back there.`,

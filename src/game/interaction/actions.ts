@@ -1,3 +1,4 @@
+import { canTalk } from "@/game/conversation/facts";
 import type { Creature } from "@/game/creatures/creature";
 import type { Harvest } from "@/game/gathering/gathering";
 import type { ItemId } from "@/game/items/items";
@@ -31,7 +32,7 @@ export interface ActionOutcome {
   discovers?: boolean;
   /** The player had a closer look. */
   observes?: boolean;
-  requests?: "gather" | "put-away" | "give";
+  requests?: "gather" | "put-away" | "give" | "talk";
 }
 
 export interface ObjectAction {
@@ -99,4 +100,11 @@ export const give: ObjectAction = {
   isAvailable: ({ gifts = [] }) => gifts.length > 0,
   choices: ({ gifts = [] }) => gifts,
   perform: () => ({ note: "", requests: "give" }),
+};
+
+export const talk: ObjectAction = {
+  id: "talk",
+  label: "Talk",
+  isAvailable: ({ creature }) => creature !== undefined && canTalk(creature),
+  perform: () => ({ note: "", requests: "talk" }),
 };

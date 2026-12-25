@@ -1,5 +1,29 @@
 # Development log
 
+## 2026-12-26: M6.3, conversations
+
+**Built**
+
+- **Talk**, for every creature that is awake. It answers in the manner of its family, about things that really happened: visits, gifts, friends, its favourite place, the weather and the time of day
+- Written replies for everything, so conversations are complete without a connection or a key
+- An optional server route for free conversation with Claude, in the player's own words. It is off until someone sets both a switch and a key on the server
+- The route accepts only checked facts, returns only a short line of plain text, and has limits per visitor and per day. Nothing that is said can change the island
+- Conversations are not saved, so the save version stays at 6
+
+**Fixed along the way**
+
+- The second line of a conversation crashed in Edge, where `scrollTo` returns a promise that was mistaken for a cleanup function.
+- The questions were too long for small phones. They are short topics now.
+
+**Checked**
+
+- Type check, lint and production build pass, and the files sent to the browser contain no server code
+- 544 unit tests and 69 browser tests pass. One browser test gave a Lumi 25 seconds to reach its hiding place. It needs up to 29 on 3 of 100 measured islands, so the test now waits longer. It then passed 6 times out of 6 on its own. While the type check and unit tests ran beside it, 2 of 6 runs failed because the island was not drawn within 15 seconds, so browser tests should run alone
+
+**Not checked**
+
+- Free conversation was only tested with stand-ins for the model. No key was used, and no request has ever been sent to Claude
+
 ## 2026-12-25: M6.2, memory and friendship
 
 **Built**

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Conversation, Farewell } from "@/components/overlays/conversation";
 import { Hearts } from "@/components/ui/hearts";
 import { CategoryIcon, CloseIcon } from "@/components/ui/icons";
 import { ItemArt } from "@/components/ui/item-art";
@@ -12,6 +13,7 @@ import { CATEGORIES } from "@/game/interaction/kinds";
 import { moistureOf } from "@/game/plants/plants";
 import { selectWorld, useWorldStore } from "@/store/world-store";
 import type { OfferedAction } from "@/game/interaction/system";
+import { conversation, useConversationStore } from "@/store/conversation-store";
 import { interaction, useInteractionStore } from "@/store/interaction-store";
 
 const STAGE_LABELS = { seed: "Seed", sprout: "Sprout", young: "Young plant", mature: "Fully grown", flowering: "In flower" } as const;
@@ -111,6 +113,7 @@ const close = () => interaction.select(null);
 /** What the player has selected: what it is, and what can be done with it. */
 export function InspectionPanel() {
   const { selected, actions, note } = useInteractionStore();
+  const isTalking = useConversationStore(({ creature }) => creature !== null && creature === selected?.id);
   const isOpen = selected !== null;
   /** The action whose choices are laid out, and on whom. */
   const [choosing, setChoosing] = useState<{ object: string; action: string } | null>(null);
@@ -119,7 +122,10 @@ export function InspectionPanel() {
     if (!isOpen) return;
     const onKey = (event: KeyboardEvent) => {
       // Escape belongs to an open dialog first.
-      if (event.key === "Escape" && !document.querySelector("dialog[open]")) close();
+      if (event.key !== "Escape" || document.querySelector("dialog[open]")) return;
+      // The first Escape ends a conversation, the next one closes the card.
+      if (useConversationStore.getState().creature !== null) conversation.goodbye();
+      else close();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -148,10 +154,15 @@ export function InspectionPanel() {
         </button>
       </div>
 
+      {isTalking ? (
+        <Conversation name={name} />
+      ) : (
+        <>
       <p className="mt-3 leading-snug short:mt-2">{description}</p>
       <PlantStatus id={selected.id} />
       <CreatureStatus id={selected.id} />
       <RegrowthStatus id={selected.id} />
+      <Farewell />
 
       <div role="status">
         {note && (
@@ -187,6 +198,8 @@ export function InspectionPanel() {
             </button>
           ))}
         </div>
+      )}
+        </>
       )}
     </section>
   );

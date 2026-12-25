@@ -2,7 +2,7 @@
 
 A cozy magical ecosystem simulation in the browser. You tend a small floating island that keeps growing while you are away.
 
-**Status: M6.2 (memory and friendship) is complete.** The floating island has weather, seasons, growing plants and eleven small inhabitants with lives of their own, also while you are away. You can look around from dawn to night, find hidden things, gather flowers, wood and stones, make decorations from them and place them on the island. Whatever you find is written into an illustrated journal. The inhabitants remember your visits and gifts, and make friends with you and with each other.
+**Status: M6.3 (conversations) is complete.** The floating island has weather, seasons, growing plants and eleven small inhabitants with lives of their own, also while you are away. You can look around from dawn to night, find hidden things, gather flowers, wood and stones, make decorations from them and place them on the island. Whatever you find is written into an illustrated journal. The inhabitants remember your visits and gifts, make friends with you and with each other, and tell you about it when you talk to them.
 
 | To | Mouse | Keys | Touch |
 | --- | --- | --- | --- |
@@ -25,6 +25,10 @@ npm run dev
 ```
 
 Then open http://localhost:3000. No account, key or environment variable is needed.
+
+### Free conversation (optional)
+
+Creatures answer from written lines, so the game needs no key and no other service. If you want them to answer your own words too, copy `.env.example` to `.env.local`, set `CREATURE_TALK_AI=on` and add an Anthropic API key. The key stays on the server. What players write is then sent to Anthropic, costs money per question, and is kept there for up to 30 days. This connection has only been tested with simulated answers so far.
 
 ## Check it
 

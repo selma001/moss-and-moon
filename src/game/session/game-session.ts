@@ -1,4 +1,5 @@
-import { meetPlayer } from "@/game/creatures/behavior";
+import { canTalk } from "@/game/conversation/facts";
+import { listen, meetPlayer } from "@/game/creatures/behavior";
 import { type CraftResult, craft } from "@/game/crafting/crafting";
 import type { GameEvent } from "@/game/discovery/events";
 import { dress, markRead, record } from "@/game/discovery/journal";
@@ -44,6 +45,8 @@ export interface GameSession {
   dressJournal(wish: Parameters<typeof dress>[1]): void;
   /** The player turns to a creature, looking from the given direction. It reacts in its own way, and remembers. */
   meet(creatureId: string, viewer: { x: number; z: number }): void;
+  /** The player is talking to a creature. It stops to listen. Nothing that is said changes the island. */
+  talkTo(creatureId: string, viewer: { x: number; z: number }): void;
   /** Takes what an object has to give. */
   gather(objectId: string): GatherResult | Closed;
   craft(recipeId: string): CraftResult | Closed;
@@ -205,6 +208,14 @@ export function createGameSession({
       const next = { ...world, bonds, creatures: world.creatures.map((other) => (other === creature ? reaction : other)) };
       publish(grewCloser(creatureId, world, next).reduce(record, next));
       if (bonds !== world.bonds) void flush();
+    },
+
+    talkTo(creatureId, viewer) {
+      update();
+      const creature = world?.creatures.find(({ id }) => id === creatureId);
+      if (!world || !creature || disposed || !canTalk(creature)) return;
+      const listening = listen(creature, viewer, world.tick);
+      publish({ ...world, creatures: world.creatures.map((other) => (other === creature ? listening : other)) });
     },
 
     gather: (objectId) => change((now) => gather(now, objectId), (now, { inventory, gathered }) => ({ ...now, inventory, gathered }), ({ items }) => [{ type: "gathered", objectId, items }]),
