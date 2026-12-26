@@ -172,11 +172,41 @@ function buildDewdrop(): BufferGeometry {
   ]);
 }
 
+function buildNimbling(): BufferGeometry {
+  const rng = createRng(75, "model-nimbling");
+  const wool = { shadow: "#cfc9ea", light: "#ffffff", leafSize: 0.021, lumpiness: 0.05 };
+  const puffs: { at: Vec3; radius: number }[] = [
+    { at: [0, 0.2, -0.05], radius: 0.15 }, { at: [0.09, 0.22, 0.02], radius: 0.1 }, { at: [-0.09, 0.22, 0.02], radius: 0.1 },
+    { at: [0.07, 0.24, -0.12], radius: 0.095 }, { at: [-0.07, 0.24, -0.12], radius: 0.095 }, { at: [0, 0.29, -0.05], radius: 0.105 }, { at: [0, 0.17, -0.18], radius: 0.075 },
+  ];
+  const ear = (side: number) => [
+    oval([0.155 * side, 0.3, 0.075], [0.058, 0.021, 0.032], "#a99ccd", "#d3c8ea", [0.15, 0, -0.42 * side], 10),
+    oval([0.158 * side, 0.303, 0.086], [0.04, 0.012, 0.024], "#e7b9cb", "#f3d2da", [0.15, 0, -0.42 * side], 8),
+  ];
+  return merge([
+    part("body", [
+      foliage(puffs, rng, { ...wool, leaves: 520, bare: (x, y, z) => z > 0.07 && Math.abs(x) < 0.1 && y > 0.16 }),
+      // A smooth dusk-coloured face looks out of the wool.
+      oval([0, 0.275, 0.105], [0.094, 0.088, 0.085], "#b3a6d6", "#ddd2f0", ORIGIN, 16),
+      oval([0, 0.245, 0.165], [0.05, 0.037, 0.04], "#cbbfe6", "#efe7f8", ORIGIN, 12),
+      oval([0, 0.262, 0.202], [0.013, 0.009, 0.008], "#75668f", "#8d7ea8", ORIGIN, 8),
+    ], ORIGIN, 0.1),
+    ...face({ eyes: [0.05, 0.293, 0.174], size: 0.023, cheek: "#eda9c0", cheeks: [0.073, 0.253, 0.16] }),
+    ...feet(0.066, 0.055, [0.032, 0.042, 0.038], "#8f82b4", "#b3a6d6"),
+    ...feet(0.066, -0.12, [0.032, 0.042, 0.038], "#8f82b4", "#b3a6d6"),
+    part("leftArm", ear(-1), [-0.095, 0.32, 0.075]),
+    part("rightArm", ear(1), [0.095, 0.32, 0.075]),
+    // One curl that has nearly come loose, like the top of a cloud.
+    part("crest", [foliage([{ at: [0, 0.375, 0.05], radius: 0.066 }, { at: [0.03, 0.425, 0.045], radius: 0.043 }, { at: [0.012, 0.462, 0.05], radius: 0.025 }], rng, { ...wool, leaves: 80 })], [0, 0.35, 0.05], 0.18),
+  ]);
+}
+
 export const CREATURE_BUILDERS: Record<CreatureSpeciesId, () => BufferGeometry> = {
   mossling: buildMossling,
   lumi: buildLumi,
   puffkin: buildPuffkin,
   dewdrop: buildDewdrop,
+  nimbling: buildNimbling,
 };
 
 /** Colours multiplied over a model, so that no two creatures of a species look quite alike. */
@@ -185,4 +215,5 @@ export const COATS: Record<CreatureSpeciesId, readonly string[]> = {
   lumi: ["#ffffff", "#e6f1ff", "#ffeef6"],
   puffkin: ["#ffffff", "#ffe6ee", "#ebe4ff"],
   dewdrop: ["#ffffff", "#e2ecff"],
+  nimbling: ["#ffffff", "#ffeaf0", "#e6f0ff"],
 };

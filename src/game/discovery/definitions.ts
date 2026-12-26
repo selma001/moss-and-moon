@@ -23,7 +23,7 @@ export type PictureId =
   | ItemId | CreatureSpeciesId | SpeciesId
   | "lily-pads" | "round-tree" | "conifer" | "birch" | "bush" | "fern" | "rock" | "blossom-tree"
   | "cottage" | "garden" | "bridge" | "path-lantern" | "pond" | "stream" | "waterfall"
-  | "friendship" | "door" | "ring" | "spring" | "rain" | "seasons" | "mystery";
+  | "waystone" | "silver-willow" | "fleece" | "friendship" | "door" | "ring" | "spring" | "rain" | "seasons" | "mystery";
 
 export interface DiscoveryDefinition {
   /** Permanent: saves refer to it. A family and a name, such as "plant:poppy". */
@@ -50,6 +50,7 @@ const CREATURE_PAGES: Record<CreatureSpeciesId, { hint: string; habitat: string 
   lumi: { hint: "A warm light moves about after dusk. It keeps its distance.", habitat: "The glowcaps, once it is dark." },
   puffkin: { hint: "Now and then something round hops through the flowers.", habitat: "Flower drifts and open grass." },
   dewdrop: { hint: "Somebody sleepy lives beside the water.", habitat: "The banks of the pond and the stream." },
+  nimbling: { hint: "Out beyond the shore, something small and white is leaping.", habitat: "The grass of Moonrest, near the cloudberries." },
 };
 export const habitatNote = (species: CreatureSpeciesId) => CREATURE_PAGES[species].habitat;
 
@@ -61,6 +62,8 @@ const PLANT_HINTS: Record<SpeciesId, string> = {
   foxglove: "It would rather have clouds than full sun.",
   poppy: "It is quick to flower, and as quick to stop.",
   hydrangea: "A slow and leafy thing that is always thirsty.",
+  starflower: "It does not grow on this island.",
+  cloudberry: "Somebody light and white is very fond of it.",
 };
 
 /* Nature. The names and words are those of the objects themselves. */
@@ -85,9 +88,12 @@ const NATURE_GROUPS = {
     reeds: "They keep their feet wet.",
     bush: "Low and dense, with something pink in between.",
     fern: "Soft, and close to the ground.",
+    "silver-willow": "A curtain of leaves, somewhere else.",
   },
   "Magical things": {
     "blossom-tree": "It never seems to run out of petals.",
+    waystone: "It leans near the shore, and seems to point at something.",
+    moonstones: "They are cool even in the sun, wherever they are.",
   },
   "Places": {
     cottage: "Somebody lit the stove.",
@@ -100,7 +106,8 @@ const NATURE_GROUPS = {
   },
 } as const satisfies Record<string, Partial<Record<KindId, string>>>;
 
-const KIND_PICTURES: Partial<Record<KindId, PictureId>> = { reeds: "reed", lantern: "path-lantern", "glowcap-ring": "ring", sprout: "moonbell" };
+const KIND_PICTURES: Partial<Record<KindId, PictureId>> = { reeds: "reed", lantern: "path-lantern", "glowcap-ring": "ring", sprout: "moonbell", moonstones: "moonstone" };
+const RARE_KINDS: Partial<Record<KindId, Rarity>> = { "blossom-tree": "rare", moonstones: "rare", waystone: "uncommon", "silver-willow": "uncommon", glowcap: "uncommon" };
 const pictureOfKind = (kind: KindId) => KIND_PICTURES[kind] ?? (kind as PictureId);
 /** Kinds that share a page with another. */
 const SAME_PAGE: Partial<Record<KindId, KindId>> = { "glowcap-ring": "glowcap" };
@@ -115,6 +122,8 @@ const HIDDEN: Record<string, Omit<Entry, "description"> & { kind: KindId }> = {
   "glowcap-ring-1": { kind: "glowcap-ring", title: "The perfect circle", hint: "Out of sight of the cottage, something grows in an unusual way.", picture: { of: "ring" }, rarity: "rare" },
   stream: { kind: "stream", title: "Where the water begins", hint: "Everything that flows has to start somewhere.", picture: { of: "spring" }, rarity: "uncommon" },
   sprout: { kind: "sprout", title: "A light of its own", hint: "One small plant is not quite like the others.", picture: { of: "moonbell", scene: "night" }, rarity: "uncommon" },
+  "waystone-1": { kind: "waystone", title: "The way to Moonrest", hint: "An old stone near the shore makes sense only to someone who knows the island well.", picture: { of: "waystone" }, rarity: "rare" },
+  "silver-willow-1": { kind: "silver-willow", title: "Where the fleece comes from", hint: "Somebody has left something soft hanging in a tree.", picture: { of: "fleece" }, rarity: "uncommon" },
 };
 
 /** Things that look different after dark. The words are those of the object itself. */
@@ -125,6 +134,7 @@ const AFTER_DARK: Partial<Record<KindId, readonly [title: string, hint: string]>
   glowcap: ["Light in the grass", "Small things can be bright too."],
   "glowcap-ring": ["Where the light meets", "Go back to a hidden place when it is dark."],
   pond: ["The sky in the water", "Still water remembers what is above it."],
+  moonstones: ["Moonlight, kept", "Some stones do not go dark with everything else."],
 };
 
 /** Moments that need the right creature or plant, at the right time. See events.ts for when they count. */
@@ -133,6 +143,7 @@ const MOMENTS = {
   "light-dance": { title: "A dance of lights", description: "In the dark, a Lumi turned in slow circles and left a trail of sparks behind it.", hint: "On some nights, somebody dances.", picture: { of: "lumi", scene: "night" }, rarity: "uncommon" },
   "good-company": { title: "Good company", description: "Two of the neighbours stopped for each other. They had plenty to say, and none of it was about you.", hint: "They have lives of their own. Look closely when two of them meet.", picture: { of: "friendship" } },
   "late-flower": { title: "Open by moonlight", description: "Long after the other flowers had gone quiet, a moonbell stood open, with light gathered in its bells.", hint: "One flower keeps late hours.", picture: { of: "moonbell", scene: "night" }, rarity: "uncommon" },
+  "moon-leap": { title: "Leaping at the moon", description: "In the middle of the night a Nimbling jumped as high as it could, came down slowly, and tried again.", hint: "Somebody very light would like to be up there.", picture: { of: "nimbling", scene: "night" }, rarity: "rare" },
 } as const satisfies Record<string, Entry>;
 export type MomentId = keyof typeof MOMENTS;
 
@@ -182,14 +193,14 @@ function* define(): Generator<DiscoveryDefinition> {
 
   for (const species of SPECIES_IDS) {
     const { name, description, stages }: ObjectKind = KINDS[species];
-    yield { id: `plant:${species}`, category: "plants", form: "entry", title: name, description, hint: PLANT_HINTS[species], picture: { of: species }, group: "Growing here", rarity: species === "moonbell" ? "rare" : undefined };
+    yield { id: `plant:${species}`, category: "plants", form: "entry", title: name, description, hint: PLANT_HINTS[species], picture: { of: species }, group: "Growing here", rarity: species === "moonbell" || species === "starflower" ? "rare" : species === "cloudberry" ? "uncommon" : undefined };
     for (const stage of GROWTH_STAGES) yield note(`sighting:${species}.${stage}`, "plants", stage, stages![stage], species);
   }
 
   for (const [group, kinds] of Object.entries(NATURE_GROUPS)) {
     for (const [kind, hint] of Object.entries(kinds) as [KindId, string][]) {
       const { name, description } = KINDS[kind];
-      yield { id: `nature:${kind}`, category: "nature", form: "entry", title: name, description, hint, picture: { of: pictureOfKind(kind) }, group, rarity: kind === "blossom-tree" ? "rare" : kind === "glowcap" ? "uncommon" : undefined };
+      yield { id: `nature:${kind}`, category: "nature", form: "entry", title: name, description, hint, picture: { of: pictureOfKind(kind) }, group, rarity: RARE_KINDS[kind] };
     }
     if (group === "Magical things") {
       const { name, description, rarity } = itemOf("moonbell-dew");

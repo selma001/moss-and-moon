@@ -74,7 +74,8 @@ describe("what happens in the game", () => {
   it("all eleven inhabitants can be met", () => {
     const all = play(world, ...world.creatures.map(({ id }) => look(id)));
     expect(idsIn(all).filter((id) => id.startsWith("creature:"))).toHaveLength(11);
-    expect(tallyOf(all, "creatures")).toEqual({ found: 15, total: 15 });
+    // The fifth family lives where nobody has been yet.
+    expect(tallyOf(all, "creatures")).toEqual({ found: 15, total: 16 });
   });
 
   it("a glowcap is a mushroom, whether it stands alone or in the ring", () => {

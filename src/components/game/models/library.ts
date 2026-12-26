@@ -3,6 +3,7 @@ import { buildCottage } from "./cottage";
 import * as made from "./decorations";
 import * as flora from "./flora";
 import type { ModelPart } from "./model";
+import * as moonrest from "./moonrest";
 import * as props from "./props";
 import * as trees from "./trees";
 
@@ -45,6 +46,11 @@ const BUILDERS: Record<AssetId, () => ModelPart[]> = {
   "ring-stone": made.buildRingStone,
   "moon-orb": made.buildMoonOrb,
   "reading-stand": made.buildReadingStand,
+  "moonstone-lamp": moonrest.buildMoonstoneLamp,
+  waystone: moonrest.buildWaystone,
+  "float-stone": moonrest.buildFloatStone,
+  "silver-willow": moonrest.buildSilverWillow,
+  moonstones: moonrest.buildMoonstones,
 };
 
 export interface ModelLibrary {

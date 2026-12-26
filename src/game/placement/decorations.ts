@@ -32,6 +32,7 @@ export const DECORATIONS = {
   "ring-stone": { footprint: [[0, 0, 0.24]], height: 0.72, closer: { day: "A ring is carved into the front. It is only just visible by day.", night: "The ring is alight, in the same colour as the glowcaps." } },
   "moon-orb": { footprint: [[0, 0, 0.21]], height: 0.72, closer: { day: "Petals are folded around the globe, as if to keep it warm.", night: "It has filled up with light, like a small moon." } },
   "reading-stand": { footprint: [[0, 0, 0.23]], height: 0.62, closer: { day: "The book is open at a drawing of the island. A sprig of lavender keeps the page." } },
+  "moonstone-lamp": { footprint: [[0, 0, 0.21]], height: 0.62, closer: { day: "The crystals lean together, and the petals around them never wilt.", night: "Cool light fills the crystals and spills over the petals." } },
 } as const satisfies Partial<Record<ItemId, DecorationShape>>;
 
 export type DecorationId = keyof typeof DECORATIONS;

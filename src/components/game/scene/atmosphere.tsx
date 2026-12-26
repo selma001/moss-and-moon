@@ -46,6 +46,9 @@ const STAR_COUNT = 520;
 const WHITE = new Color("#ffffff");
 /** Shadows follow the slow sun four times a second. Redrawing them every frame would show no difference. */
 const SHADOW_INTERVAL = 0.25;
+/** The shadow map covers both islands: its middle lies between them. */
+const SHADOW_CENTER = [2.1, 0, -1.65] as const;
+const SHADOW_REACH = 9.8;
 
 /** Stars all around, thinning out towards the ground haze. */
 function placeStars(): Float32Array {
@@ -117,7 +120,11 @@ export function Atmosphere({ shadowMapSize }: { shadowMapSize: number | false })
     fog.current.far = distance + 48;
     setColor(keyLight.current.color, sky.light);
     keyLight.current.intensity = sky.lightIntensity;
-    keyLight.current.position.set(...lightDirection(sky));
+    const [x, y, z] = lightDirection(sky);
+    const [cx, cy, cz] = SHADOW_CENTER;
+    keyLight.current.position.set(x + cx, y + cy, z + cz);
+    keyLight.current.target.position.set(cx, cy, cz);
+    keyLight.current.target.updateMatrixWorld();
     // Mostly neutral, so night tints the pastels instead of blacking them out.
     // It also makes up for the light that fades while the sun and moon trade places.
     setColor(skyLight.current.color, sky.horizon).lerp(WHITE, 0.45);
@@ -172,7 +179,7 @@ export function Atmosphere({ shadowMapSize }: { shadowMapSize: number | false })
         shadow-normalBias={0.05}
         shadow-radius={4}
       >
-        <orthographicCamera attach="shadow-camera" args={[-8, 8, 8, -8, 1, 30]} />
+        <orthographicCamera attach="shadow-camera" args={[-SHADOW_REACH, SHADOW_REACH, SHADOW_REACH, -SHADOW_REACH, 1, 32]} />
       </directionalLight>
     </>
   );

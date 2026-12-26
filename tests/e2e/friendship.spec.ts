@@ -74,7 +74,7 @@ test("an island from before there was friendship keeps everything, and those who
   await editSave(page, { version: 5, tick: 4000, discoveries: [{ id: `creature:${id}`, tick: 700, about: id }], only: standing("mossling") });
   await openGame(page);
   const { version, world: after } = await editSave(page);
-  expect(version).toBe(6);
+  expect(version).toBe(7);
   expect(after.bonds).toMatchObject([{ creature: id, metAt: 700, visits: 1, gifts: [] }]);
   expect(after.discoveries).toHaveLength(1);
 });

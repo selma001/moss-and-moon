@@ -170,10 +170,62 @@ function buildHydrangea(): BufferGeometry {
   ]);
 }
 
+function buildStarflower(): BufferGeometry {
+  const [green, light] = ["#5f8d8b", "#c4dcd4"];
+  const stars = [[0.03, 0.47, 0.03, 1], [-0.12, 0.36, 0.07, 0.8], [0.13, 0.31, -0.03, 0.72]] as const;
+  return merge([
+    ...beginnings("#f3e6c0", green, light, 0.3),
+    part("foliage", [
+      ...stars.map(([x, y, z]) => paint(limb([[0, 0, 0], [x * 0.3, y * 0.5, z * 0.3], [x, y, z]], 0.012, 0.007, 6, 5), green, { to: light, soft: true })),
+      ...ring(9, (angle, i) => leaf([0, 0.03, 0], angle, 0.25 + (i % 3) * 0.04, 0.055, -0.55 - (i % 2) * 0.35, green, light)),
+    ], ORIGIN, 0.1),
+    ...stars.map(([x, y, z, size]) => part("bud", [place(paint(blob(0.036 * size, 1, createRng(64, "model-star-bud"), 0), "#b7b3e4", { to: "#efeafc", soft: true }), [x, y + 0.02, z], ORIGIN, [0.8, 1.5, 0.8])], [x, y, z], 0.5)),
+    ...stars.map(([x, y, z, size]) => {
+      const at: Vec3 = [x, y + 0.01, z];
+      return part("bloom", [
+        ...ring(5, (angle) => place(paint(blade(0.15 * size, 0.09 * size, 0.12), "#c6c3f2", { to: "#fbf8ff", soft: true }), at, [-0.28, angle, 0])),
+        ...ring(5, (angle) => place(paint(blade(0.08 * size, 0.045 * size, 0.3), "#fbe7ae", { to: "#fff9e2", soft: true }), at, [-0.55, angle + 0.63, 0])),
+        ball(0.026 * size, "#ffd98a", "#fff0c0", [x, y + 0.025, z]),
+      ], at, 1);
+    }),
+  ]);
+}
+
+function buildCloudberry(): BufferGeometry {
+  const rng = createRng(65, "model-cloudberry");
+  const [green, light] = ["#5d8a62", "#a9c98f"];
+  const berries = [[0.1, 0.225, 0.11, 1], [-0.13, 0.21, 0.08, 0.95], [0.02, 0.25, -0.1, 0.9], [0.2, 0.17, -0.05, 0.85]] as const;
+  const blossoms = [[-0.03, 0.25, 0.15, 1], [-0.19, 0.18, -0.09, 0.9], [0.17, 0.2, 0.19, 0.8]] as const;
+  const stalk = ([x, y, z]: readonly [number, number, number, number]) => paint(limb([[x * 0.5, 0.08, z * 0.5], [x * 0.9, y * 0.75, z * 0.9], [x, y, z]], 0.008, 0.006, 4, 4), green, { to: light, soft: true });
+  return merge([
+    ...beginnings("#e9b878", green, light),
+    part("foliage", [
+      foliage([{ at: [0, 0.07, 0], radius: 0.13, flat: 0.75 }, { at: [0.12, 0.06, 0.05], radius: 0.1, flat: 0.75 }, { at: [-0.12, 0.06, 0.03], radius: 0.1, flat: 0.75 }], rng, { shadow: green, light, leaves: 60, leafSize: 0.095 }),
+      ...[...berries, ...blossoms].map(stalk),
+    ]),
+    ...berries.map(([x, y, z, size]) => part("bud", [ball(0.026 * size, "#a5bf80", "#d9e2b0", [x, y, z])], [x, y, z])),
+    // Berries made of small round beads.
+    ...berries.map(([x, y, z, size]) => part("bloom", [
+      ball(0.034 * size, "#eba65c", "#f8cf8c", [x, y + 0.012, z]),
+      ...Array.from({ length: 13 }, (_, i) => {
+        const up = 1 - (i / 12) * 1.5;
+        const flat = Math.sqrt(Math.max(1 - up * up, 0));
+        return ball(0.0165 * size, "#efb067", "#ffe3ab", [x + Math.cos(i * 2.4) * flat * 0.031 * size, y + 0.012 + up * 0.031 * size, z + Math.sin(i * 2.4) * flat * 0.031 * size], 1, 5);
+      }),
+    ], [x, y, z], 0.06)),
+    ...blossoms.map(([x, y, z, size]) => part("bloom", [
+      ...ring(5, (angle) => place(paint(blade(0.07 * size, 0.068 * size, 0.25), "#f4efe2", { to: "#ffffff", soft: true }), [x, y, z], [-0.4, angle, 0])),
+      ball(0.015 * size, "#eec56c", "#fbe3a0", [x, y + 0.012, z]),
+    ], [x, y, z], 0.1)),
+  ]);
+}
+
 export const PLANT_BUILDERS: Record<SpeciesId, () => BufferGeometry> = {
   moonbell: buildMoonbell,
   sunflower: buildSunflower,
   foxglove: buildFoxglove,
   poppy: buildPoppy,
   hydrangea: buildHydrangea,
+  starflower: buildStarflower,
+  cloudberry: buildCloudberry,
 };

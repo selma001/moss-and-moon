@@ -25,6 +25,8 @@ Discovery, atmosphere and creative freedom come first. Nothing punishes the play
 | Foxglove | Clouds and half shade | Medium |
 | Poppy | Sun. Hardly minds dry soil | Fast |
 | Hydrangea | Mild light and the most water | Slow |
+| Starflower (Moonrest) | Nights, a little sun | Medium |
+| Cloudberry (Moonrest) | Cool air | Medium |
 
 - The first visible change comes within minutes. A poppy flowers within a day or three, a sunflower takes most of a season.
 - The clock card names the season and weather. A selected plant shows its stage and how damp its soil is, in words, not numbers.
@@ -39,12 +41,24 @@ Eleven creatures live on an island. Each has a name, a character of its own and 
 | Lumi | Shy, magical | Sleeps | Glows and dances near glowcaps | Shelters |
 | Puffkin | Playful, friendly | Hops, bounces, naps | Sleeps near flowers | Shelters, mostly |
 | Dewdrop | Sleepy, affectionate | Splashes and rests by the water | Sleeps by the water | Stays out |
+| Nimbling (Moonrest) | Dreamy, sociable | Dozes when the sun is high, grazes when it is not | Leaps at the moon | Shelters |
 
 - They need nothing from the player. They get tired and find a place to sleep by themselves.
 - They avoid windy edges in a storm, look for cover in winter and prefer flowers in spring.
 - Selecting one is a meeting. Mosslings and Puffkins say hello, Dewdrops blink slowly, Lumis slip away and hide.
 - The panel says what a creature is doing, and follows along. **Inspect** describes it. **Discover** reveals its favourite place.
 - Small marks above their heads make a mood readable from afar. Calm motion leaves them out, along with the bouncing.
+
+### Moonrest
+
+A second, much smaller island can be seen beyond the blossom tree from the first day on.
+
+- **The way there is found, not bought.** An old waystone near the shore shows four pictures: a door, a ring, a spring and a small light. They stand for the hidden things of the island. Whoever knows three of them can read the stone.
+- Then floating stones rise from the clouds, one after another, and stay for good. A button takes the view there and **Reset view** brings it back.
+- **It is quieter and cooler than home:** one silver willow, moonstones that keep the light, starflowers that open after dark, cloudberries, and three Nimblings, a family that lives nowhere else.
+- It has a secret, something to see after dark and a rare moment of its own, and brings four things for the satchel, one of them a lamp to make.
+- Before the way opens, the panel, the journal and the placement preview give hints but no names.
+- Both islands share everything. Creatures may cross over by themselves, and decorations may stand on either.
 
 ### Friendship
 
@@ -94,10 +108,10 @@ Eleven creatures live on an island. Each has a name, a character of its own and 
 A field journal that belongs to the island. It is a keepsake, not a checklist: there are no points, levels or deadlines, and nothing in the game waits for it.
 
 - **It writes itself.** Looking at something is enough for a page. A small note says so and leaves by itself.
-- **Five sections:** Creatures (4 families and everyone who lives here), Plants (5), Nature & Resources (23), Island Secrets (14) and Memories (12).
+- **Five sections:** Creatures (5 families and everyone who lives here), Plants (7), Nature & Resources (26), Island Secrets (18) and Memories (12).
 - **Creatures** are met one by one. What they are seen doing is noted on the page of their family, and a favourite place on their own. Their own page also tells what they remember of the player, what they love most and who their friends are.
 - **Seeing is not collecting.** A page says what a thing gives, but names it only once it has been gathered.
-- **Secrets** are the hidden things, what changes after dark, and four rare moments.
+- **Secrets** are the hidden things, what changes after dark, and five rare moments.
 - **Memories** are firsts, such as the first neighbour, the first lantern and the first rain. Only what matters gets one.
 - **What has not been found** is a shadow and a hint. Its name and text stay hidden. Secrets do not even show their shape.
 
@@ -105,11 +119,12 @@ A field journal that belongs to the island. It is a keepsake, not a checklist: t
 | --- | --- | --- |
 | First Steps | 10 pages of plants and nature | A map of the island |
 | Little Botanist | 4 kinds of plants | A page of pressed flowers, the pressed meadow cover |
-| Creature Friend | All 4 families | A portrait of the neighbours |
+| Creature Friend | 4 of the 5 families | A portrait of the neighbours |
 | Curious Explorer | 3 secrets | The moonlit lavender cover |
 | Little Artisan | 4 different things made | The recipe for a reading stand |
 | Good Neighbour | 5 creatures who call the player a friend | The rose garden cover |
 | Garden Keeper | 5 decorations standing at once | Fireflies around decorations at night |
+| Moon Wanderer | 4 things that exist only on Moonrest | The starlit blue cover |
 
 Each one is also a title that can be written on the first page. Once reached, it stays reached.
 

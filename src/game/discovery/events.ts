@@ -3,8 +3,9 @@ import { type Season, seasonAt } from "@/game/environment/seasons";
 import type { WeatherState } from "@/game/environment/weather";
 import { DEAR_FRIEND, FRIEND } from "@/game/friendship/bonds";
 import type { ItemCount, ItemId } from "@/game/items/items";
-import { standingOn } from "@/game/interaction/standing";
+import { kindWithinReach } from "@/game/interaction/standing";
 import type { Plant } from "@/game/plants/plants";
+import { countSecrets, SECRETS_TO_READ, WAYSTONE_ID } from "@/game/terrain/moonrest";
 import { minuteOfDayAt, phaseAt } from "@/game/time/clock";
 import { isDiscoveryId, natureIdOf } from "./definitions";
 import type { Found } from "./discoveries";
@@ -33,6 +34,8 @@ export interface Scene {
   weather: WeatherState;
   plants: readonly Plant[];
   creatures: readonly Creature[];
+  /** Left out, nothing has been found yet. */
+  discoveries?: readonly { id: string }[];
 }
 
 const isGrown = ({ stage }: Plant) => stage === "mature" || stage === "flowering";
@@ -42,7 +45,7 @@ function seenAt(scene: Scene, objectId: string): Found[] {
   if (creature) return [{ id: `species:${creature.species}`, about: objectId }, { id: `creature:${objectId}`, about: objectId }, { id: "memory:first-creature", about: objectId }];
   const plant = scene.plants.find(({ id }) => id === objectId);
   if (plant) return [{ id: `plant:${plant.species}`, about: objectId }, ...(plant.species === "moonbell" && isGrown(plant) ? [{ id: "nature:moonbell-dew", about: objectId }] : [])];
-  const kind = standingOn(scene.seed).get(objectId);
+  const kind = kindWithinReach(scene, objectId);
   return kind ? [{ id: natureIdOf(kind), about: objectId }] : [];
 }
 
@@ -55,11 +58,12 @@ function noticedAt(scene: Scene, objectId: string): Found[] {
     if (activity !== "sleeping" && scene.creatures.some((other) => other.id === creature.focus && other.focus === objectId)) found.push({ id: "moment:good-company", about: objectId });
     if (species === "dewdrop" && activity === "splashing" && scene.weather.kind === "rainy") found.push({ id: "moment:rain-dance", about: objectId });
     if (species === "lumi" && activity === "dancing" && isNight) found.push({ id: "moment:light-dance", about: objectId });
+    if (species === "nimbling" && activity === "bouncing" && isNight) found.push({ id: "moment:moon-leap", about: objectId });
     return found;
   }
   const plant = scene.plants.find(({ id }) => id === objectId);
   if (plant) return [{ id: `sighting:${plant.species}.${plant.stage}`, about: objectId }, ...(plant.species === "moonbell" && plant.stage === "flowering" && isNight ? [{ id: "moment:late-flower", about: objectId }] : [])];
-  const kind = standingOn(scene.seed).get(objectId);
+  const kind = kindWithinReach(scene, objectId);
   return kind && isNight ? [{ id: `night:${kind}`, about: objectId }] : [];
 }
 
@@ -74,6 +78,9 @@ export function discoveriesIn(scene: Scene, event: GameEvent): Found[] {
       const { objectId } = event;
       const isCreature = scene.creatures.some(({ id }) => id === objectId);
       if (isCreature) return [...seenAt(scene, objectId), { id: `favourite:${objectId}`, about: objectId }];
+      if (seenAt(scene, objectId).length === 0) return [];
+      // The pictures on the waystone only make sense to someone who knows the island.
+      if (objectId === WAYSTONE_ID && countSecrets(scene.discoveries ?? []) < SECRETS_TO_READ) return seenAt(scene, objectId);
       const secret = `secret:${objectId}`;
       return isDiscoveryId(secret) ? [...seenAt(scene, objectId), { id: secret, about: objectId }, { id: "memory:first-discovery", about: secret }] : [];
     }

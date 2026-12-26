@@ -26,6 +26,7 @@ const VOICE: Record<CreatureSpeciesId, string> = {
   lumi: "Speaks softly and seldom, sometimes starting with an ellipsis. A little afraid, and tender. Thinks in light and dark.",
   puffkin: "Bubbling over. Many exclamation marks, small boasts about bouncing, and everybody is a friend.",
   dewdrop: "Slow, drowsy and affectionate. Begins with \"Mm.\" now and then. Thinks in water.",
+  nimbling: "Dreamy and airy, a small lamb made of cloud. Mild surprise at everything that stays on the ground. Thinks in sky, wool and jumping.",
 };
 
 const SYSTEM = `You speak for a small creature in Moss & Moon, a gentle game about looking after a floating island. The player has walked up to the creature and says something to it. You write what the creature answers.

@@ -63,6 +63,20 @@ export const CHARACTERS: Record<CreatureSpeciesId, Character> = {
       studying: "It has wandered off to look at something, though it will not stay long.",
     },
   },
+  nimbling: {
+    description: "Dreamy and light. It grazes on Moonrest, and dozes off when the sun is high.",
+    closer: "It looks like a very small lamb made of cloud. When you breathe out, it wobbles.",
+    activities: {
+      sniffing: "It nibbles at the edge of a leaf, and looks as if it is thinking of something else.",
+      glowing: "It has settled in front of the light, and its fleece is shining back.",
+      bouncing: "It leaps, hangs in the air for a moment, and comes down without a sound.",
+      strolling: "Every step takes it a little too far off the ground.",
+      sleeping: "It has dozed off in the daylight, round as a cloud.",
+      resting: "It has sat down in the grass, and looks like a patch of mist.",
+      sheltering: "Rain makes it heavy, so it waits under the willow.",
+      greeting: "It hops closer, sideways, as if the wind had brought it.",
+    },
+  },
 };
 
 const TRAITS: Record<keyof Personality, readonly [more: string, less: string]> = {
@@ -86,7 +100,7 @@ export const FAVORITES: Record<SpotKind, string> = {
   flower: "the flower drifts",
   plant: "the plants that are still growing",
   mushroom: "the red toadstools",
-  glow: "the glowcaps",
+  glow: "the things that glow",
   water: "the water’s edge",
   tree: "the shade under the trees",
   stone: "the mossy rocks",

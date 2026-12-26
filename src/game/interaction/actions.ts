@@ -13,6 +13,8 @@ export interface ActionContext {
   isNight: boolean;
   /** Whether the secret of this object has been found. */
   isDiscovered: boolean;
+  /** How many secrets of the island have been found. */
+  secretsFound: number;
   /** Set when the object is a living plant. */
   plant?: Plant | undefined;
   /** Set when the object is a creature. */
@@ -74,7 +76,7 @@ export const inspect: ObjectAction = {
 export const discover: ObjectAction = {
   id: "discover",
   label: "Discover",
-  isAvailable: ({ object, isDiscovered }) => object.kind.secret !== undefined && !isDiscovered,
+  isAvailable: ({ object: { kind }, isDiscovered, secretsFound }) => kind.secret !== undefined && !isDiscovered && secretsFound >= (kind.secretAfter ?? 0),
   perform: ({ object }) => ({ note: object.kind.secret ?? "", discovers: true }),
 };
 

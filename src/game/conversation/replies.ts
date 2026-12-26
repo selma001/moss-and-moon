@@ -219,6 +219,50 @@ const VOICES: Record<CreatureSpeciesId, Voice> = {
     place: ["{Place}. You can hear everything from there, if you do nothing.", "Mm. {Place}. Bring nothing. Stay long."],
     puzzled: ["Mm. That went by too quickly for me.", "I let that one float past. Do you mind?"],
   },
+  nimbling: {
+    hello: [
+      ["Oh. You came over the stones. Did they wobble?", "Hello. You are very heavy. I mean that kindly."],
+      ["You again. Did the wind bring you too?", "Hello, heavy one. I kept the grass warm."],
+      ["I saw you from up here! I was only a little way up.", "You came. I felt it in my wool."],
+      ["My favourite ground person! Stand close, so that I do not drift off.", "There you are. Now I can come down."],
+    ],
+    bye: ["Going down again? Hold on to something.", "Bye. I will wave from as high as I can get."],
+    mood: {
+      lively: ["I jumped so high that I saw the other side of the willow.", "Light! So light. I had to eat a berry to stay down."],
+      content: ["Soft. Like the middle of a cloud.", "Good. I had some grass. Then I had a thought. Then more grass."],
+      tired: ["Heavy today. Even my ears.", "I counted people jumping over a fence. I always fall asleep at two."],
+    },
+    time: {
+      dawn: "The mist is going home. I waved to it.",
+      day: "So bright. My eyes want to close, and I am letting them.",
+      dusk: "The sky is getting deeper. Soon there will be room to jump.",
+      night: "This is the best part. The moon is closest now.",
+    },
+    weather: {
+      sunny: "It is a very loud sun. I will be under the willow.",
+      cloudy: "All my relatives are up there today. It is nice to be visited.",
+      rainy: "Rain gets into my wool. Then I weigh as much as you.",
+      windy: "Hold on to me? Only a little. Only until it stops.",
+      stars: "I tried to jump to that one. It is further than it looks.",
+    },
+    season: {
+      spring: "It is spring. The grass tastes of beginnings.",
+      summer: "It is summer. The nights are short, so I jump quickly.",
+      autumn: "It is autumn. The leaves are learning to fly. I give them advice.",
+      winter: "It is winter. When it is cold I am warm, because I am a blanket.",
+    },
+    metToday: ["Today. Just now. I have not even landed yet.", "This day. I remember, because you were so tall."],
+    met: ["It was {met}. You stood very still, and I liked that.", "{Met}. The stones were still wobbling from your steps."],
+    visits: "You have been here on {visits} different days. I count them with jumps.",
+    gift: "You gave me {gift} {gifted}. I sleep next to it, so that it does not float off.",
+    likesSecretly: ["I like it when things are light. The rest I will tell you later.", "Hm. I know, but I am not sure that you should know yet."],
+    likes: ["{Favourite}. It makes me jump. Watch.", "I dream about {favourite}. Then I wake up and there is only grass."],
+    noFriends: ["Only the moon so far. It does not come down much.", "Nobody yet. They are all so firmly on the ground."],
+    friends: ["{Friends}. We float at the same height.", "{Friends}. We nap in one heap. It is very quiet."],
+    inseparable: ["{Best}. When one of us drifts, the other one holds on.", "{Best}. Nobody can tell where I stop and {Best} begins."],
+    place: ["{Place}. It is soft to land there.", "I like {place}. You can hear the sky."],
+    puzzled: ["That went over my head. Most things do not.", "Hm? I was up there for a moment. What was it?"],
+  },
 };
 
 const list = (names: readonly string[]) => (names.length < 2 ? names.join() : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`);

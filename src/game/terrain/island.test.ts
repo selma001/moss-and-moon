@@ -58,6 +58,27 @@ describe("island", () => {
   });
 });
 
+describe("Moonrest", () => {
+  it("lies apart from the island, with a way over from ground to ground", () => {
+    for (const seed of SEEDS) {
+      const { edgeAt, moonrest, crossing, heightAt, rootAt } = createIsland(seed);
+      for (let angle = 0; angle < 6.28; angle += 0.1) {
+        const reach = moonrest.edgeAt(angle);
+        const [x, z] = [moonrest.x + Math.cos(angle) * reach, moonrest.z + Math.sin(angle) * reach];
+        expect(Math.hypot(x, z) - edgeAt(Math.atan2(z, x)), `seed ${seed}`).toBeGreaterThan(0.6);
+        const [ix, iz] = [moonrest.x + (x - moonrest.x) * 0.9, moonrest.z + (z - moonrest.z) * 0.9];
+        expect(heightAt(ix, iz)).toBeGreaterThan(rootAt(ix, iz));
+      }
+      expect(moonrest.reachAt(...crossing.to)).toBeLessThan(0.8);
+      expect(Math.hypot(...crossing.from)).toBeLessThan(edgeAt(Math.atan2(crossing.from[1], crossing.from[0])));
+      // Every stone is one short hop from the next, and the first and last are close to the ground.
+      crossing.stones.slice(1).forEach(({ x, z }, i) => expect(Math.hypot(x - crossing.stones[i]!.x, z - crossing.stones[i]!.z)).toBeLessThan(0.45));
+      expect(Math.abs(crossing.heightAt(0) - heightAt(...crossing.from))).toBeLessThan(0.06);
+      expect(Math.abs(crossing.heightAt(crossing.length) - heightAt(...crossing.to))).toBeLessThan(0.06);
+    }
+  });
+});
+
 describe("layout", () => {
   it("stands every tree, rock and flower on dry land, on every seed", () => {
     for (const seed of SEEDS) {
@@ -76,9 +97,18 @@ describe("layout", () => {
 
   it("adds grass without moving the tufts already there", () => {
     const island = createIsland(3);
-    const few = scatterGrass(island, 3, 200);
-    expect(few).toHaveLength(200);
-    expect(scatterGrass(island, 3, 500).slice(0, 200)).toEqual(few);
+    const tufts = (count: number) => scatterGrass(island, 3, count);
+    const isHere = ({ x, z }: { x: number; z: number }) => island.moonrest.reachAt(x, z) > 1;
+    const few = tufts(200).filter(isHere);
+    // One or two make room for the waystone.
+    expect(few.length).toBeGreaterThan(195);
+    expect(tufts(500).filter(isHere).slice(0, few.length)).toEqual(few);
     expect(few.every(({ x, z }) => isOpenGround(island, x, z))).toBe(true);
+  });
+
+  it("grows a little grass on Moonrest as well, inside its shore", () => {
+    const island = createIsland(3);
+    const there = scatterGrass(island, 3, 200).filter(({ x, z }) => island.moonrest.reachAt(x, z) <= 1);
+    expect(there.length).toBeGreaterThan(15);
   });
 });

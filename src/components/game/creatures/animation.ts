@@ -63,7 +63,7 @@ const turnTowards = (from: number, to: number, rate: number, delta: number) => {
 };
 
 /** Open eyes at rest. Dewdrops never look fully awake. */
-const EYES: Record<CreatureSpeciesId, number> = { mossling: 1, lumi: 0.95, puffkin: 1, dewdrop: 0.68 };
+const EYES: Record<CreatureSpeciesId, number> = { mossling: 1, lumi: 0.95, puffkin: 1, dewdrop: 0.68, nimbling: 0.88 };
 const hops = (phase: number) => Math.abs(Math.sin(phase));
 
 export interface Frame {
@@ -157,6 +157,13 @@ export function animate(motion: Motion, creature: Creature, index: number, { tic
       pose.stretch += pat * 0.1 * playing * lively;
       pose.pitch += (0.16 + Math.max(pat, 0) * 0.12) * playing;
       pose.arms += (0.5 + pat * 0.7) * playing * lively;
+    } else if (species === "nimbling") {
+      // Up slowly, a moment in the air, and down as softly as a feather.
+      const air = hops(t * 1.7) ** 0.75;
+      pose.lift += air * 0.46 * playing * lively;
+      pose.stretch += (air * 0.12 - 0.08) * playing * lively;
+      pose.arms += (air * 0.9 - 0.2) * playing * lively;
+      pose.roll += Math.sin(t * 0.85) * 0.2 * air * playing * lively;
     } else {
       pose.roll += Math.sin(t * 2.6) * 0.55 * playing * lively;
       pose.lift += hops(t * 2.6) * 0.05 * playing * lively;

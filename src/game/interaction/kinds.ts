@@ -1,5 +1,6 @@
 import type { Activity } from "@/game/creatures/species";
 import type { GrowthStage } from "@/game/plants/species";
+import { SECRETS_TO_READ } from "@/game/terrain/moonrest";
 import type { ActionId } from "./actions";
 
 export const CATEGORIES = {
@@ -32,6 +33,8 @@ export interface ObjectKind {
   activities?: Partial<Record<Activity, string>>;
   /** Something hidden, revealed by the Discover action. */
   secret?: string;
+  /** How many other secrets one has to know before this one makes sense. */
+  secretAfter?: number;
 }
 
 const LOOK = ["inspect"] as const;
@@ -295,6 +298,58 @@ export const KINDS = {
       young: "A low cushion of leaves, filling out slowly.",
       mature: "Tight green clusters sit between the leaves.",
       flowering: "Round clusters of small flowers, blue on one side and lilac on the other.",
+    },
+  },
+  waystone: {
+    name: "Old waystone",
+    category: "curiosity",
+    description: "A leaning stone near the shore. It seems to point at something out there.",
+    actions: LOOK_AND_DISCOVER,
+    closer: { day: "Worn pictures are cut into it: a door, a ring, a spring and a small light. Whoever knows three of them could follow the rest." },
+    secret: "You know these pictures now, and the rest falls into place. It is a map to Moonrest, the little island beyond the shore. Out there, stones are rising into the air, one after another.",
+    secretAfter: SECRETS_TO_READ,
+  },
+  "silver-willow": {
+    name: "Silver willow",
+    category: "tree",
+    description: "The only tree on Moonrest. Its branches hang down like a curtain.",
+    actions: ["gather", "inspect", "discover"],
+    closer: { day: "The leaves are green on top and silver underneath.", night: "The leaves have gone quite silver, and hardly make a sound." },
+    secret: "Tufts of soft white fleece are caught in the lowest branches, all at the same height. This is where the Nimblings scratch their backs.",
+  },
+  moonstones: {
+    name: "Moonstones",
+    category: "stone",
+    description: "Pale crystals, leaning together in the grass.",
+    actions: GATHER,
+    closer: { day: "They are milky, and cool even in the sun.", night: "Each one holds a little light, as if the moon had been poured into it." },
+  },
+  starflower: {
+    name: "Starflower",
+    category: "curiosity",
+    description: "It grows only on Moonrest, and opens wide after dark.",
+    actions: COLLECT,
+    closer: { day: "The leaves have a dusting of silver." },
+    stages: {
+      seed: "A seed with five tiny points, on a small mound of soil.",
+      sprout: "Two narrow leaves with silver edges.",
+      young: "A tuft of narrow leaves, with thin stems between them.",
+      mature: "The buds are folded into points, like paper.",
+      flowering: "Five pale petals make a star, with a warm light in the middle.",
+    },
+  },
+  cloudberry: {
+    name: "Cloudberry",
+    category: "greenery",
+    description: "A low plant that likes the cool air of Moonrest. Nimblings love it.",
+    actions: COLLECT,
+    closer: { day: "The leaves are crinkled and soft at the edges." },
+    stages: {
+      seed: "A pip on a small mound of soil.",
+      sprout: "Two round leaves, close to the ground.",
+      young: "A cushion of crinkled leaves, getting wider.",
+      mature: "Small green buds stand above the leaves.",
+      flowering: "White blossoms and pale gold berries, side by side on the same plant.",
     },
   },
 } as const satisfies Record<string, ObjectKind>;

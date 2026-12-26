@@ -17,15 +17,15 @@ const STONE = "#a89ca4";
 const PALE_STONE = "#dcd1cd";
 
 /** Marks a part that shines after dark, by the given amount. */
-function shining(part: BufferGeometry, amount: number): BufferGeometry {
+export function shining(part: BufferGeometry, amount: number): BufferGeometry {
   return part.setAttribute("shine", new BufferAttribute(new Float32Array(part.getAttribute("position").count).fill(amount), 1));
 }
-const crafted = (parts: BufferGeometry[]): ModelPart[] => [{ geometry: merge(parts.map((part) => (part.hasAttribute("shine") ? part : shining(part, 0)))), material: "crafted" }];
+export const crafted = (parts: BufferGeometry[]): ModelPart[] => [{ geometry: merge(parts.map((part) => (part.hasAttribute("shine") ? part : shining(part, 0)))), material: "crafted" }];
 
-const lathe = (profile: readonly (readonly [number, number])[], sides: number) => new LatheGeometry(profile.map(([x, y]) => new Vector2(x, y)), sides);
+export const lathe = (profile: readonly (readonly [number, number])[], sides: number) => new LatheGeometry(profile.map(([x, y]) => new Vector2(x, y)), sides);
 const grown = (build: () => ModelPart[], at: Vec3, size: number, turn = 0, lean = 0) => place(build()[0]!.geometry, at, [lean, turn, 0], size);
 const soil = (at: Vec3, scale: Vec3) => place(paint(blob(0.1, 1, createRng(60, "model-soil"), 0.08), "#7d5c4d", { to: "#9a7460", soft: true }), at, [0, 0, 0], scale);
-const moss = (rng: ReturnType<typeof createRng>, at: Vec3, size: number, flat = 0.4) => place(paint(blob(0.1, 1, rng, 0.1), "#6d9a67", { to: "#a9c996", soft: true }), at, [0, rng.range(0, 6), 0], [size, size * flat, size]);
+export const moss = (rng: ReturnType<typeof createRng>, at: Vec3, size: number, flat = 0.4) => place(paint(blob(0.1, 1, rng, 0.1), "#6d9a67", { to: "#a9c996", soft: true }), at, [0, rng.range(0, 6), 0], [size, size * flat, size]);
 
 export function buildWoodenPlanter(): ModelPart[] {
   const rng = createRng(61, "model-wooden-planter");

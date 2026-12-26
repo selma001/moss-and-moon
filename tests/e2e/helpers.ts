@@ -94,7 +94,7 @@ export async function editSave(page: Page, change: Change = {}): Promise<{ versi
           world.lastSimulatedAt = Date.now();
           world.creatures = [Object.assign(chosen, { path: [], heading: 0.3, focus: null, purpose: "visit" }, plan, { updatedAt: world.tick, until: world.tick + seconds, busyUntil: world.tick + (only.path ? seconds : 0) })];
         } else if (isEdited) world.creatures = [];
-        if (change.version !== undefined && change.version < 6) {
+        if (change.version !== undefined && change.version < 7) {
           const added: Record<number, string[]> = { 2: ["weather", "plants", "discoveries"], 3: ["creatures"], 4: ["inventory", "gathered", "decorations"], 5: ["journal"], 6: ["bonds", "friendships"] };
           // Until version 5 only secrets were remembered, by the object they belong to.
           if (change.version < 5) Object.assign(world, { discoveries: world.discoveries.filter(({ id }: { id: string }) => id.startsWith("secret:")).map(({ id, tick }: { id: string; tick: number }) => ({ objectId: id.slice("secret:".length), tick })) });

@@ -4,6 +4,7 @@ import { type Environment, sampleEnvironment } from "@/game/environment/environm
 import { stepFriendships } from "@/game/friendship/friendships";
 import { stepWeather } from "@/game/environment/weather";
 import { stepPlants } from "@/game/plants/plants";
+import { isBridgeOpen } from "@/game/terrain/moonrest";
 import type { WorldState } from "@/game/world/world";
 
 export interface SimulationConfig {
@@ -48,8 +49,8 @@ function stepWorld(world: WorldState, habitat: Habitat): WorldState {
 }
 
 /** What creatures can perceive at this moment, for things that happen between steps. */
-export function surroundingsOf({ seed, tick, weather, plants, decorations, friendships }: WorldState): Surroundings {
-  return { seed, tick, habitat: habitatOf(seed, plants, decorations), environment: () => sampleEnvironment(weather, tick), plants, friendships };
+export function surroundingsOf({ seed, tick, weather, plants, decorations, friendships, discoveries }: WorldState): Surroundings {
+  return { seed, tick, habitat: habitatOf(seed, plants, decorations, isBridgeOpen(discoveries)), environment: () => sampleEnvironment(weather, tick), plants, friendships };
 }
 
 /**
@@ -73,7 +74,7 @@ export function advanceWorld(
 
   let next = world;
   // Plants and decorations neither move nor appear while stepping, so one habitat serves every step.
-  const habitat = ticks > 0 ? habitatOf(world.seed, world.plants, world.decorations) : undefined;
+  const habitat = ticks > 0 ? habitatOf(world.seed, world.plants, world.decorations, isBridgeOpen(world.discoveries)) : undefined;
   for (let i = 0; habitat && i < ticks; i++) next = stepWorld(next, habitat);
 
   // Keep the partial tick for next time, unless time was skipped.

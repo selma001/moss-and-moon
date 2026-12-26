@@ -1,21 +1,36 @@
 import { useEffect, useMemo } from "react";
 import { BufferAttribute, BufferGeometry, Color } from "three";
-import { type Island, WATER_LEVEL } from "@/game/terrain/island";
+import { type Island, type Land, WATER_LEVEL } from "@/game/terrain/island";
 import type { Occluder } from "@/game/terrain/layout";
 import { createNoise, mix, smoothstep } from "@/lib/noise";
 import { useSceneKit } from "../assets/scene-kit";
 
-const RINGS = 64;
-const SPOKES = 200;
 const LIP_RINGS = 6;
-const ROOT_RINGS = 20;
-const ROOT_SPOKES = 42;
 
-const palette = {
+interface Detail {
+  rings: number;
+  spokes: number;
+  rootRings: number;
+  rootSpokes: number;
+}
+const ISLAND_DETAIL: Detail = { rings: 64, spokes: 200, rootRings: 20, rootSpokes: 42 };
+const MOONREST_DETAIL: Detail = { rings: 24, spokes: 90, rootRings: 12, rootSpokes: 24 };
+
+const GREENS = {
   moss: new Color("#6f9a6d"),
   sage: new Color("#a3c58d"),
   sunlit: new Color("#c3d69a"),
   deepMoss: new Color("#587f63"),
+};
+/** Moonrest is a little bluer, as if some of the night had stayed. */
+const MOON_GREENS: typeof GREENS = {
+  moss: new Color("#7da394"),
+  sage: new Color("#a9cbb6"),
+  sunlit: new Color("#cadcc4"),
+  deepMoss: new Color("#64897f"),
+};
+
+const palette = {
   path: new Color("#dcc09b"),
   bank: new Color("#c9ab88"),
   bed: new Color("#6f9a94"),
@@ -27,7 +42,7 @@ const palette = {
 };
 
 /** The grassy top, curling over the coast into a mossy lip. */
-function buildGround(island: Island, occluders: readonly Occluder[], seed: number): BufferGeometry {
+function buildGround(island: Island, land: Land, greens: typeof GREENS, { rings: RINGS, spokes: SPOKES }: Detail, occluders: readonly Occluder[], seed: number): BufferGeometry {
   const patches = createNoise(seed, "ground-colour");
   const rows = RINGS + LIP_RINGS + 1;
   const positions = new Float32Array(rows * SPOKES * 3);
@@ -38,16 +53,16 @@ function buildGround(island: Island, occluders: readonly Occluder[], seed: numbe
     for (let spoke = 0; spoke < SPOKES; spoke++) {
       const angle = (spoke / SPOKES) * Math.PI * 2;
       const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
-      const edge = island.edgeAt(angle);
+      const edge = land.edgeAt(angle);
       const reach = Math.min(ring / RINGS, 1);
-      const [x, z] = [cos * edge * reach, sin * edge * reach];
+      const [x, z] = [land.x + cos * edge * reach, land.z + sin * edge * reach];
       let [px, py, pz] = [x, island.heightAt(x, z), z];
 
       const patch = patches(x * 0.7, z * 0.7);
       const speckle = patches(x * 4 + 20, z * 4);
-      color.copy(palette.moss).lerp(palette.sage, smoothstep(-0.5, 0.7, patch + speckle * 0.35));
-      color.lerp(palette.sunlit, smoothstep(0.55, 1.7, py) * 0.6);
-      color.lerp(palette.deepMoss, smoothstep(0.25, 0.75, patches(x * 1.3 + 50, z * 1.3)) * 0.55);
+      color.copy(greens.moss).lerp(greens.sage, smoothstep(-0.5, 0.7, patch + speckle * 0.35));
+      color.lerp(greens.sunlit, smoothstep(0.55, 1.7, py) * 0.6);
+      color.lerp(greens.deepMoss, smoothstep(0.25, 0.75, patches(x * 1.3 + 50, z * 1.3)) * 0.55);
 
       const worn = 1 - smoothstep(0.1, 0.27, island.pathDistanceAt(x, z) + speckle * 0.05);
       color.lerp(palette.path, worn * 0.85);
@@ -67,12 +82,12 @@ function buildGround(island: Island, occluders: readonly Occluder[], seed: numbe
         const t = (ring - RINGS) / LIP_RINGS;
         const drip = 0.3 + 0.13 * Math.sin(angle * 9 + seed) + 0.1 * Math.sin(angle * 23) + 0.06 * patches(angle * 6, 3);
         const out = 0.13 * Math.sin(t * Math.PI * 0.95) - 0.16 * t * t;
-        px = cos * (edge + out);
-        pz = sin * (edge + out);
+        px = land.x + cos * (edge + out);
+        pz = land.z + sin * (edge + out);
         py -= drip * t ** 1.3;
         px += cos * patches(angle * 11, t * 3) * 0.05 * t;
         pz += sin * patches(angle * 11, t * 3) * 0.05 * t;
-        color.lerp(palette.deepMoss, t * 0.75);
+        color.lerp(greens.deepMoss, t * 0.75);
       }
       const i = (ring * SPOKES + spoke) * 3;
       positions.set([px, py, pz], i);
@@ -98,7 +113,7 @@ function buildGround(island: Island, occluders: readonly Occluder[], seed: numbe
 }
 
 /** The faceted rock below: warm soil under the moss, then bands of lavender stone. */
-function buildRoots(island: Island, seed: number): BufferGeometry {
+function buildRoots(island: Island, land: Land, { rootRings: ROOT_RINGS, rootSpokes: ROOT_SPOKES }: Detail, seed: number): BufferGeometry {
   const jitter = createNoise(seed, "root-jitter");
   const corner = (ring: number, spoke: number): [number, number, number] => {
     // Towards the centre, corners share spokes. Otherwise the faces narrow into slivers.
@@ -107,8 +122,8 @@ function buildRoots(island: Island, seed: number): BufferGeometry {
     const inner = ring > 0 && ring < ROOT_RINGS;
     const angle = ((wrapped + (ring % 2) * 0.5 * shared + (inner ? jitter(ring * 1.7, wrapped * 2.3) * 0.4 * shared : 0)) / ROOT_SPOKES) * Math.PI * 2;
     const reach = ring === ROOT_RINGS ? 0 : 0.985 * (1 - (ring / ROOT_RINGS) ** 1.15);
-    const edge = island.edgeAt(angle) - 0.03;
-    const [x, z] = [Math.cos(angle) * edge * reach, Math.sin(angle) * edge * reach];
+    const edge = land.edgeAt(angle) - 0.03;
+    const [x, z] = [land.x + Math.cos(angle) * edge * reach, land.z + Math.sin(angle) * edge * reach];
     const y = island.rootAt(x, z);
     // Layers of rock: heights gather into uneven shelves.
     const shelf = Math.round(y / 0.55) * 0.55;
@@ -154,10 +169,10 @@ function buildRoots(island: Island, seed: number): BufferGeometry {
   return geometry;
 }
 
-export function Terrain({ island, occluders, seed }: { island: Island; occluders: readonly Occluder[]; seed: number }) {
+function LandMesh({ island, land, greens, detail, occluders, seed }: { island: Island; land: Land; greens: typeof GREENS; detail: Detail; occluders: readonly Occluder[]; seed: number }) {
   const { materials } = useSceneKit();
-  const ground = useMemo(() => buildGround(island, occluders, seed), [island, occluders, seed]);
-  const roots = useMemo(() => buildRoots(island, seed), [island, seed]);
+  const ground = useMemo(() => buildGround(island, land, greens, detail, occluders, seed), [island, land, greens, detail, occluders, seed]);
+  const roots = useMemo(() => buildRoots(island, land, detail, seed), [island, land, detail, seed]);
   useEffect(
     () => () => {
       ground.dispose();
@@ -170,6 +185,15 @@ export function Terrain({ island, occluders, seed }: { island: Island; occluders
     <>
       <mesh geometry={ground} material={materials.solid} castShadow receiveShadow dispose={null} />
       <mesh geometry={roots} material={materials.solid} dispose={null} />
+    </>
+  );
+}
+
+export function Terrain({ island, occluders, seed }: { island: Island; occluders: readonly Occluder[]; seed: number }) {
+  return (
+    <>
+      <LandMesh island={island} land={island.main} greens={GREENS} detail={ISLAND_DETAIL} occluders={occluders} seed={seed} />
+      <LandMesh island={island} land={island.moonrest} greens={MOON_GREENS} detail={MOONREST_DETAIL} occluders={occluders} seed={seed + 1} />
     </>
   );
 }

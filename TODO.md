@@ -11,7 +11,7 @@
 - [x] M6.1: Discovery journal and milestones
 - [x] M6.2: Memory and friendship
 - [x] M6.3: Conversations
-- [ ] M6.4: A second island
+- [x] M6.4: A second island
 - [ ] M7: Optimization and release
 
 ## Known issues
@@ -19,11 +19,12 @@
 - Two tabs open on the same island overwrite each other's saves. The last one to save wins.
 - React Three Fiber uses `THREE.Clock`, which Three.js has deprecated. It logs one console warning until the library updates.
 - Quarantined saves are kept but there is no screen to export them.
+- An island lives only in the browser it was made in, and is lost with that browser's data. It cannot be exported or backed up yet.
 - Only the lantern is a GLB file. Every other object is built in code until an artist's model replaces it.
 - Every island has the same arrangement. The seed changes its coastline, hills and planting, not where the cottage or pond stand.
 - The lamps glow but do not light the ground. Only the cottage and the blossom tree cast real light at night.
 - The pond does not mirror the island. Its reflections are sky colour and moving highlights.
-- Only the 14 plants of the simulation grow. Trees, daisies, tulips and other scenery do not.
+- Only the plants of the simulation grow, 14 at home and 6 on Moonrest. Trees, daisies, tulips and other scenery do not.
 - Seasons change leaf colour, light and growth, but not the models. There is no snow, and the blossom tree keeps its blossom.
 - Players cannot water plants yet, only watch the rain do it.
 - With calm motion, falling raindrops are not drawn. The light and the wet ground still show the rain.
@@ -47,7 +48,9 @@
 - Two creatures never stop in the same place, but may brush past each other on the bridge.
 - Lumis fly low over the ground and follow the same routes as the others.
 - Dewdrops play at the edge of the water. They do not swim.
-- The number of creatures is fixed. Nobody new moves in yet.
+- Apart from the Nimblings on Moonrest, nobody new moves in yet.
+- On a phone held upright only the edge of Moonrest is in the opening view.
+- The moonstones shine but do not light the ground around them.
 
 ## Not yet verified
 

@@ -1,5 +1,5 @@
 import { useFrame } from "@react-three/fiber";
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { MathUtils, type PointLight } from "three";
 import type { QualityProfile } from "@/game/quality/quality";
 import type { Creature } from "@/game/creatures/creature";
@@ -8,6 +8,7 @@ import { createDecorationObjects } from "@/game/interaction/decorations";
 import { createIslandObjects, createPlantObjects } from "@/game/interaction/objects";
 import type { Decoration } from "@/game/placement/decorations";
 import { createIsland, PLACES } from "@/game/terrain/island";
+import { isBridgeOpen } from "@/game/terrain/moonrest";
 import type { Plant } from "@/game/plants/plants";
 import { createLayout, scatterGrass } from "@/game/terrain/layout";
 import { Asset } from "../assets/asset";
@@ -22,9 +23,11 @@ import { Drifting } from "./drifting";
 import { GrowingPlants } from "./growing-plants";
 import { Rain } from "./rain";
 import { hasReward, NEW_JOURNAL } from "@/game/discovery/milestones";
+import { interaction } from "@/store/interaction-store";
 import { selectWorld, useWorldStore } from "@/store/world-store";
 import { Fireflies } from "./fireflies";
 import { Sparks } from "./sparks";
+import { StoneWay } from "./stone-way";
 import { Terrain } from "./terrain";
 import { Upkeep } from "./upkeep";
 import { Water } from "./water";
@@ -83,14 +86,17 @@ function NightLights({ door, tree }: { door: [number, number, number]; tree: [nu
 
 export function IslandScene({ seed, plants, creatures, decorations, profile, calm }: { seed: number; plants: readonly Plant[]; creatures: readonly Creature[]; decorations: readonly Decoration[]; profile: QualityProfile; calm: boolean }) {
   const hasFireflies = useWorldStore((state) => hasReward(selectWorld(state)?.journal ?? NEW_JOURNAL, "fireflies"));
+  const isOpen = useWorldStore((state) => isBridgeOpen(selectWorld(state)?.discoveries ?? []));
   const island = useMemo(() => createIsland(seed), [seed]);
   const layout = useMemo(() => createLayout(island, seed), [island, seed]);
   const { placements: at, occluders } = layout;
   const standing = useMemo(() => createIslandObjects(island, layout), [island, layout]);
   const objects = useMemo(
-    () => [...standing, ...createPlantObjects(island, plants), ...createCreatureObjects(creatures), ...createDecorationObjects(island, decorations)],
-    [standing, island, plants, creatures, decorations],
+    () => [...standing.filter(({ isOnMoonrest }) => isOpen || !isOnMoonrest), ...createPlantObjects(island, plants), ...createCreatureObjects(creatures), ...createDecorationObjects(island, decorations)],
+    [standing, isOpen, island, plants, creatures, decorations],
   );
+  // The next island has a cottage too, but it is not the one that was selected.
+  useEffect(() => () => interaction.select(null), [island]);
   const grass = useMemo(() => scatterGrass(island, seed, profile.grassTufts, plants), [island, seed, profile.grassTufts, plants]);
   const { cottage, blossomTree } = PLACES;
 
@@ -111,6 +117,11 @@ export function IslandScene({ seed, plants, creatures, decorations, profile, cal
       <Asset id="birch" placements={at.birch} tints={LEAF_TINTS} castShadow />
       <Asset id="bush" placements={at.bush} tints={LEAF_TINTS} castShadow />
       <Asset id="rock" placements={at.rock} tints={STONE_TINTS} castShadow />
+
+      <Asset id="waystone" placements={at.waystone} castShadow />
+      <Asset id="silver-willow" placements={at["silver-willow"]} castShadow />
+      <Asset id="moonstones" placements={at.moonstones} castShadow />
+      <StoneWay island={island} isOpen={isOpen} calm={calm} />
 
       <Asset id="grass" placements={grass} tints={GRASS_TINTS} />
       <Asset id="fern" placements={at.fern} tints={FERN_TINTS} />

@@ -4,7 +4,7 @@ import { SEASON_EFFECTS } from "@/game/environment/seasons";
 import { createIsland } from "@/game/terrain/island";
 import { createLayout, isOpenGround } from "@/game/terrain/layout";
 import { MINUTES_PER_DAY } from "@/game/time/clock";
-import { createFirstPlants } from "./first-plants";
+import { createFirstPlants, createMoonrestPlants } from "./first-plants";
 import { createPlant, growthRate, MIN_HEALTH, moistureOf, type Plant, plantForm, stepPlants, waterChange, waterPlant } from "./plants";
 import { GROWTH_STAGES, SPECIES, SPECIES_IDS, type SpeciesId } from "./species";
 
@@ -157,10 +157,10 @@ describe("the first plants", () => {
   });
 
   it("have unique ids, every species, and the same start every time", () => {
-    const plants = createFirstPlants(3, 50);
+    const plants = [...createFirstPlants(3, 50), ...createMoonrestPlants(3, 50)];
     expect(new Set(plants.map(({ id }) => id)).size).toBe(plants.length);
     expect(new Set(plants.map(({ species }) => species)).size).toBe(SPECIES_IDS.length);
     expect(plants.every(({ plantedAt, updatedAt }) => plantedAt === 50 && updatedAt === 50)).toBe(true);
-    expect(createFirstPlants(3, 50)).toEqual(plants);
+    expect([...createFirstPlants(3, 50), ...createMoonrestPlants(3, 50)]).toEqual(plants);
   });
 });

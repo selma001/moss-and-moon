@@ -40,7 +40,8 @@ export function Picker({ island, objects, calm }: { island: Island; objects: rea
   const lastEye = useRef(new Vector3());
   const spot = useRef(new Vector2());
 
-  useEffect(() => interaction.register(objects), [objects]);
+  useEffect(() => interaction.replace(objects), [objects]);
+  useEffect(() => () => interaction.replace([]), []);
 
   useEffect(() => {
     const tracker = taps.current;

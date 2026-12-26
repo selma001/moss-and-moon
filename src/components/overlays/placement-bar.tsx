@@ -14,6 +14,7 @@ const REASONS: Record<Refusal, string> = {
   water: "It would stand in the water",
   building: "Too close to a building",
   path: "The footpath has to stay free",
+  landing: "This bit of shore is best left free",
   obstacle: "Something is already standing here",
   plant: "A plant is growing here",
   decoration: "Too close to something you placed",

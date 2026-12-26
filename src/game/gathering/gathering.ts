@@ -1,4 +1,4 @@
-import { standingOn } from "@/game/interaction/standing";
+import { kindWithinReach } from "@/game/interaction/standing";
 import { addItems, type Inventory } from "@/game/items/inventory";
 import type { ItemCount } from "@/game/items/items";
 import type { Plant } from "@/game/plants/plants";
@@ -19,6 +19,8 @@ export interface GatheringGround {
   plants: readonly Plant[];
   inventory: Inventory;
   gathered: readonly Gathered[];
+  /** Left out, only the island itself can be reached. */
+  discoveries?: readonly { id: string }[];
 }
 
 export type Harvest =
@@ -33,9 +35,9 @@ export type GatherResult =
   | { ok: false; reason: "nothing-here" | "not-ready" | "full" };
 
 /** How things stand with one object. Undefined for anything that has nothing to give, or does not exist. */
-export function harvestOf({ seed, tick, plants, gathered }: Omit<GatheringGround, "inventory">, objectId: string): Harvest | undefined {
+export function harvestOf({ seed, tick, plants, gathered, discoveries = [] }: Omit<GatheringGround, "inventory">, objectId: string): Harvest | undefined {
   const plant = plants.find(({ id }) => id === objectId);
-  const kind = plant ? plant.species : standingOn(seed).get(objectId);
+  const kind = plant ? plant.species : kindWithinReach({ seed, discoveries }, objectId);
   const resource = kind && RESOURCES[kind];
   if (!resource) return undefined;
   if (plant && resource.stages && !resource.stages.includes(plant.stage)) return { status: "too-early", resource };

@@ -4,6 +4,8 @@ import { RESOURCES } from "@/game/gathering/resources";
 import { addItems, countOf, type Inventory, POCKETS, removeItems } from "@/game/items/inventory";
 import { isItemId, itemOf } from "@/game/items/items";
 import { isDecorationId } from "@/game/placement/decorations";
+import { WAYSTONE_SECRET } from "@/game/terrain/moonrest";
+import { settleMoonrest } from "@/game/world/moonrest";
 import { createWorld, type WorldState } from "@/game/world/world";
 import { craft, isUnlocked, readinessOf, requirementsOf } from "./crafting";
 import { NEW_JOURNAL } from "@/game/discovery/milestones";
@@ -31,10 +33,10 @@ describe("recipes", () => {
   });
 
   it("can all be made on a real island, by gathering and nothing else", () => {
-    let world: WorldState = { ...createWorld(2728666226, 0), discoveries: everything, journal: artisan };
+    let world: WorldState = settleMoonrest({ ...createWorld(2728666226, 0), discoveries: [...everything, { id: WAYSTONE_SECRET, tick: 0 }], journal: artisan });
     world = { ...world, plants: world.plants.map((plant) => ({ ...plant, stage: "flowering" as const })) };
     const kinds = ["daisy", "tulip", "lavender", "bluebell", "toadstool", "glowcap", "rock", "reeds", "round-tree", "conifer"];
-    const places = [...kinds.flatMap((kind) => [1, 2, 3].map((n) => `${kind}-${n}`)), "blossom-tree-1", "sprout", "sunflower-1"];
+    const places = [...kinds.flatMap((kind) => [1, 2, 3].map((n) => `${kind}-${n}`)), "blossom-tree-1", "sprout", "sunflower-1", "moonstones-1", "starflower-1", "starflower-2"];
     for (let round = 0; round < 4; round++) {
       for (const id of places) {
         const result = gather(world, id);

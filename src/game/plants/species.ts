@@ -44,7 +44,19 @@ export const SPECIES = {
     days: { seed: 0.7, sprout: 1, young: 2.2, mature: 1.2, flowering: 5 },
     light: { best: 0.65, tolerance: 0.75 }, nightGrowth: 0.3, warmth: { best: 0.55, tolerance: 0.4 }, thirst: 0.9, dryBelow: 0.5,
   },
+  /** Only on Moonrest. Opens after dark, like the moonbell, but likes a little sun as well. */
+  starflower: {
+    days: { seed: 0.5, sprout: 0.8, young: 1.6, mature: 1, flowering: 3 },
+    light: { best: 0.4, tolerance: 0.75 }, nightGrowth: 0.9, warmth: { best: 0.45, tolerance: 0.5 }, thirst: 0.35, dryBelow: 0.25,
+  },
+  /** Only on Moonrest. Low, patient, and at its best in cool weather. */
+  cloudberry: {
+    days: { seed: 0.6, sprout: 0.8, young: 1.4, mature: 1, flowering: 4 },
+    light: { best: 0.7, tolerance: 0.8 }, nightGrowth: 0.4, warmth: { best: 0.4, tolerance: 0.5 }, thirst: 0.5, dryBelow: 0.35,
+  },
 } as const satisfies Record<string, Species>;
 
 export type SpeciesId = keyof typeof SPECIES;
+/** Plants that give off light, and draw whoever likes that. */
+export const isGlowing = (species: SpeciesId) => species === "moonbell" || species === "starflower";
 export const SPECIES_IDS = Object.keys(SPECIES) as [SpeciesId, ...SpeciesId[]];

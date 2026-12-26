@@ -75,6 +75,11 @@ export const RECIPES: readonly Recipe[] = [
     unlock: { discoveries: ["blossom-tree-1"], hint: "Discover what the old blossom tree is hiding." },
   },
   {
+    id: "moonstone-lamp", name: "Moonstone lamp", category: "magical", description: "A little of Moonrest, to put wherever you like.",
+    ingredients: [{ item: "stone", count: 2 }, { item: "moonstone", count: 2 }, { item: "star-petal", count: 2 }], output: { item: "moonstone-lamp", count: 1 },
+    unlock: { discoveries: ["waystone-1"], hint: "Discover what the old stone by the shore points at." },
+  },
+  {
     id: "reading-stand", name: "Reading stand", category: "furniture", description: "Somewhere to leave the journal open.",
     ingredients: [{ item: "branch", count: 3 }, { item: "stone", count: 1 }, { item: "lavender", count: 1 }], output: { item: "reading-stand", count: 1 },
     unlock: { milestone: "little-artisan", hint: "Make a few different things first. This one is a gift from your journal." },

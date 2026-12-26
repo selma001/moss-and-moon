@@ -2,6 +2,7 @@ import type { AssetId } from "@/game/assets/manifest";
 import { createNoise } from "@/lib/noise";
 import { createRng, type Rng } from "@/lib/random";
 import { type Island, PLACES, WATER_LEVEL } from "./island";
+import { MOONREST_PLACES, WAYSTONE } from "./moonrest";
 
 /** Where one object stands. Everything a renderer needs, and nothing it owns. */
 export interface Placement {
@@ -42,12 +43,12 @@ const TREES = {
   "round-tree": [[-4.7, -1.7, 1.1], [-3.5, -3.3, 1.2], [-5.1, 0.3, 0.8], [5.0, 0.65, 0.85], [0.1, -4.1, 1]],
   conifer: [[-1.1, -4.1, 1.15], [-2.0, -3.9, 0.85], [1.25, -4.2, 1.25], [0.85, -3.35, 0.75], [5.1, -1.5, 0.8]],
   birch: [[-4.5, 2.5, 0.95], [-5.0, 1.75, 1.1], [-3.8, 2.95, 0.75], [4.75, -0.5, 0.85]],
-  bush: [[-3.55, -0.1, 0.8], [-1.0, -1.9, 0.9], [-0.7, -3.3, 0.7], [2.05, -3.3, 0.9], [4.55, -2.5, 0.8], [0.25, 3.95, 0.75], [-2.7, 3.6, 0.7], [4.7, 1.55, 0.6]],
+  bush: [[-3.55, -0.1, 0.8], [-1.0, -1.9, 0.9], [-0.7, -3.3, 0.7], [2.05, -3.3, 0.9], [5.15, -2.1, 0.55], [0.25, 3.95, 0.75], [-2.7, 3.6, 0.7], [4.7, 1.55, 0.6]],
 } satisfies Partial<Record<AssetId, readonly Spot[]>>;
 
 const ROCKS: readonly Spot[] = [
   [3.2, -1.5, 0.24], [2.72, -1.95, 0.27], [2.55, -1.55, 0.2], [3.3, 1.2, 0.34], [0.3, 2.75, 0.42], [0.62, 3.1, 0.26],
-  [3.1, 3.15, 0.38], [-2.0, 2.6, 0.45], [-1.65, 2.85, 0.25], [4.2, -3.2, 0.42], [-5.4, -0.7, 0.42], [-0.3, -2.6, 0.35],
+  [3.1, 3.15, 0.38], [-2.0, 2.6, 0.45], [-1.65, 2.85, 0.25], [3.55, -3.75, 0.42], [-5.4, -0.7, 0.42], [-0.3, -2.6, 0.35],
   [1.75, -1.2, 0.24], [3.15, 0.1, 0.22], [5.35, 0, 0.36], [-3.1, 4.0, 0.3], [2.0, 3.7, 0.22],
 ];
 
@@ -133,6 +134,15 @@ export function createLayout(island: Island, seed: number): Layout {
     return [x * pull, z * pull, scale];
   };
 
+  /** Flowers that would grow through the waystone grow beside it. */
+  const besideWaystone = (placement: Placement): Placement => {
+    const [dx, dz] = [placement.x - WAYSTONE.x, placement.z - WAYSTONE.z];
+    const distance = Math.hypot(dx, dz);
+    if (distance > 0.32) return placement;
+    const [x, z] = [WAYSTONE.x + (dx / distance) * 0.36, WAYSTONE.z + (dz / distance) * 0.36];
+    return { ...placement, x, y: placement.y + island.heightAt(x, z) - island.heightAt(placement.x, placement.z), z };
+  };
+
   const { cottage, garden, bridge, blossomTree } = PLACES;
   add("cottage", stand(cottage.x, cottage.z, 1.22, cottage.turn));
   add("garden", stand(garden.x, garden.z, 1, garden.turn));
@@ -164,7 +174,7 @@ export function createLayout(island: Island, seed: number): Layout {
       if (island.reachAt(px, pz) > 0.93 || !isOpenGround(island, px, pz, 0.05)) return undefined;
       return stand(px, pz, rng.range(0.75, 1.15), undefined, asset === "moss-mound" ? 0.05 : 0.01);
     });
-    sown.forEach((placement) => add(asset, placement));
+    sown.forEach((placement) => add(asset, besideWaystone(placement)));
     if (asset !== "moss-mound") clusters.push({ kind: asset, asset, start, count: sown.length });
   }
 
@@ -198,6 +208,10 @@ export function createLayout(island: Island, seed: number): Layout {
     const rim = island.heightAt(x * 0.985, z * 0.985);
     add("vine", { x, y: rim - 0.12, z, turn: -angle + Math.PI / 2, scale: rng.range(0.6, 1.3), shade: rng.next() });
   }
+
+  add("waystone", { x: WAYSTONE.x, y: island.heightAt(WAYSTONE.x, WAYSTONE.z) - 0.03, z: WAYSTONE.z, turn: WAYSTONE.turn, scale: 1, shade: 0.5 });
+  occluders.push({ x: WAYSTONE.x, z: WAYSTONE.z, radius: 0.4 });
+  furnishMoonrest(island, seed, { placements, clusters, occluders });
 
   return { placements, clusters, occluders };
 }
@@ -244,11 +258,74 @@ function addWaterside(
   }
 }
 
+/** What grows and stands on Moonrest. It has random numbers of its own, so the island is not affected. */
+function furnishMoonrest(island: Island, seed: number, { placements, clusters, occluders }: Layout) {
+  const rng = createRng(seed, "moonrest-layout");
+  const { moonrest } = island;
+  const add = (asset: AssetId, dx: number, dz: number, scale: number, turn: number = rng.range(0, Math.PI * 2), sink = 0) => {
+    const [x, z] = [moonrest.x + dx, moonrest.z + dz];
+    (placements[asset] ??= []).push({ x, y: island.heightAt(x, z) - sink * scale, z, turn, scale, shade: rng.next() });
+  };
+  const shadeUnder = (dx: number, dz: number, radius: number) => occluders.push({ x: moonrest.x + dx, z: moonrest.z + dz, radius });
+
+  const { willow, crystals } = MOONREST_PLACES;
+  add("silver-willow", willow.x, willow.z, 1, willow.turn, 0.05);
+  shadeUnder(willow.x, willow.z, 1.1);
+  add("moonstones", crystals.x, crystals.z, 1, crystals.turn, 0.04);
+  shadeUnder(crystals.x, crystals.z, 0.5);
+  for (const [dx, dz, scale] of [[-0.75, -1.45, 0.3], [1.65, -0.35, 0.22]] as const) {
+    add("rock", dx, dz, scale, undefined, 0.22);
+    shadeUnder(dx, dz, scale * 1.1);
+  }
+
+  for (const { asset, dx, dz, radius, count } of [
+    { asset: "fern", dx: 0.95, dz: -1.35, radius: 0.5, count: 5 },
+    { asset: "bluebell", dx: -0.35, dz: 1.35, radius: 0.45, count: 8 },
+    { asset: "moss-mound", dx: 0.5, dz: -0.6, radius: 1.2, count: 9 },
+    { asset: "pebble", dx: 1.1, dz: 0.6, radius: 0.6, count: 7 },
+  ] as const) {
+    const start = placements[asset]?.length ?? 0;
+    for (let i = 0; i < count; i++) {
+      const [angle, distance] = [(i / count) * Math.PI * 2 + rng.range(-0.3, 0.3), radius * rng.range(0.55, 1)];
+      const [x, z] = [dx + Math.cos(angle) * distance, dz + Math.sin(angle) * distance];
+      if (moonrest.reachAt(moonrest.x + x, moonrest.z + z) < 0.9) add(asset, x, z, rng.range(0.75, 1.1), undefined, 0.02);
+    }
+    const sown = (placements[asset]?.length ?? 0) - start;
+    if (asset === "fern" || asset === "bluebell") clusters.push({ kind: asset, asset, start, count: sown });
+  }
+
+  for (let i = 0; i < 11; i++) {
+    const angle = (i / 11) * Math.PI * 2 + rng.range(-0.15, 0.15);
+    const edge = moonrest.edgeAt(angle);
+    const [dx, dz] = [Math.cos(angle) * (edge + 0.07), Math.sin(angle) * (edge + 0.07)];
+    const rim = island.heightAt(moonrest.x + Math.cos(angle) * edge * 0.985, moonrest.z + Math.sin(angle) * edge * 0.985);
+    (placements.vine ??= []).push({ x: moonrest.x + dx, y: rim - 0.12, z: moonrest.z + dz, turn: -angle + Math.PI / 2, scale: rng.range(0.5, 0.95), shade: rng.next() });
+  }
+}
+
+/** Grass on Moonrest, for every tuft on the island. */
+const MOONREST_GRASS = 0.13;
+
+function scatterMoonrestGrass(island: Island, seed: number, count: number): Placement[] {
+  const rng = createRng(seed, "moonrest-grass");
+  const { moonrest } = island;
+  const { willow, crystals } = MOONREST_PLACES;
+  return scatter(count, () => {
+    const angle = rng.range(0, Math.PI * 2);
+    const distance = Math.sqrt(rng.next()) * 0.97 * moonrest.edgeAt(angle);
+    const [turn, scale, shade] = [rng.range(0, Math.PI * 2), rng.range(0.55, 1), rng.next()];
+    const [dx, dz] = [Math.cos(angle) * distance, Math.sin(angle) * distance];
+    if (Math.hypot(dx - willow.x, dz - willow.z) < 0.3 || Math.hypot(dx - crystals.x, dz - crystals.z) < 0.42) return undefined;
+    const [x, z] = [moonrest.x + dx, moonrest.z + dz];
+    return { x, y: island.heightAt(x, z) - 0.01, z, turn, scale, shade };
+  });
+}
+
 /** Grass thins and thickens in drifts, and grows taller near water. It leaves room around `clearings`. */
 export function scatterGrass(island: Island, seed: number, count: number, clearings: readonly { x: number; z: number }[] = []): Placement[] {
   const rng = createRng(seed, "island-grass");
   const drifts = createNoise(seed, "grass-drifts");
-  return scatter(count, () => {
+  const tufts = scatter(count, () => {
     const angle = rng.range(0, Math.PI * 2);
     const distance = Math.sqrt(rng.next()) * 0.99 * island.edgeAt(angle);
     const [turn, size, shade, chance] = [rng.range(0, Math.PI * 2), rng.range(0.6, 1.1), rng.next(), rng.next()];
@@ -257,5 +334,6 @@ export function scatterGrass(island: Island, seed: number, count: number, cleari
     if (chance > 0.62 + drifts(x * 0.9, z * 0.9) * 0.6 || !isOpenGround(island, x, z)) return undefined;
     const damp = Math.max(1.5 - island.pondReachAt(x, z), 0);
     return { x, y: island.heightAt(x, z) - 0.01, z, turn, scale: size * (1 + damp), shade };
-  }).filter(({ x, z }) => clearings.every((spot) => Math.hypot(x - spot.x, z - spot.z) > 0.33));
+  });
+  return [...tufts, ...scatterMoonrestGrass(island, seed, Math.round(count * MOONREST_GRASS))].filter(({ x, z }) => [...clearings, WAYSTONE].every((spot) => Math.hypot(x - spot.x, z - spot.z) > 0.33));
 }

@@ -43,6 +43,11 @@ export const RESOURCES: Partial<Record<KindId, Resource>> = {
   birch: { yields: [{ item: "branch", count: 2 }], regrows: 4 * HOUR, note: "Two pale branches have come down in the wind.", waiting: TREE_WAITING },
   conifer: { yields: [{ item: "branch", count: 1 }, { item: "pine-cone", count: 2 }], regrows: 4 * HOUR, note: "Under the lowest boughs lie a branch and some cones.", waiting: TREE_WAITING },
 
+  "silver-willow": { yields: [{ item: "branch", count: 2 }], regrows: 4 * HOUR, note: "Two silvery branches lie in the grass below it.", waiting: TREE_WAITING },
+  moonstones: { yields: [{ item: "moonstone", count: 1 }], regrows: 12 * HOUR, note: "One small crystal comes away in your hand, still cool.", waiting: "A new crystal is forming, very slowly." },
+  starflower: { yields: [{ item: "star-petal", count: 2 }], regrows: 12 * HOUR, stages: ["flowering"], note: "Two petals come loose. The flower closes the gap.", waiting: "The petals are still growing back." },
+  cloudberry: { yields: [{ item: "cloudberry", count: 2 }], regrows: 8 * HOUR, stages: ["flowering"], note: "They weigh almost nothing. You leave some for the Nimblings.", waiting: "The next berries are still green." },
+
   "blossom-tree": { yields: [{ item: "moon-blossom", count: 2 }], regrows: 12 * HOUR, note: "Two petals drift down into your open hand.", waiting: "The petals are holding on for now." },
   sprout: { yields: [{ item: "moonbell-dew", count: 1 }], regrows: 12 * HOUR, stages: ["mature", "flowering"], note: "One bright drop rolls off the leaf.", waiting: "The leaves are dry. New dew takes its time." },
   moonbell: { yields: [{ item: "moonbell-dew", count: 1 }], regrows: 12 * HOUR, stages: ["mature", "flowering"], note: "One bright drop rolls off the leaf.", waiting: "The leaves are dry. New dew takes its time." },

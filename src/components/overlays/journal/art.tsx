@@ -20,6 +20,58 @@ const Blob = ({ at, fill }: { at: readonly (readonly [number, number, number])[]
 type OwnPicture = Exclude<PictureId, ItemId>;
 
 const DRAWINGS: Record<OwnPicture, ReactNode> = {
+  nimbling: (
+    <>
+      <Ground />
+      <g fill="#a497c6"><rect x="15" y="34" width="4" height="8" rx="2" /><rect x="21" y="35" width="4" height="8" rx="2" /><rect x="28" y="35" width="4" height="8" rx="2" /></g>
+      <Blob fill="#e2dcf3" at={[[17, 29, 9], [27, 31, 9], [35, 27, 6.5], [12, 24, 5.5]]} />
+      <Blob fill="#faf7ff" at={[[16, 24, 8], [25, 26, 9.5], [34, 24, 6], [21, 18, 6], [29, 13, 5.5], [33, 8.5, 3.4], [31, 5.5, 2]]} />
+      <path d="M22 20c-4-2-8-1-9 2 3 2 7 2 9 0ZM38 20c4-2 7-1 8 2-3 2-6 2-8 0Z" fill="#b5a8d8" />
+      <ellipse cx="30" cy="22" rx="8.6" ry="8" fill="#cdc1e8" /><ellipse cx="30" cy="26" rx="4.6" ry="3.2" fill="#ece4f7" />
+      <Eyes x={30} y={21} gap={4.4} size={1.8} /><g fill="#eda9c0" opacity=".7"><ellipse cx="23.7" cy="24.4" rx="1.9" ry="1.2" /><ellipse cx="36.3" cy="24.4" rx="1.9" ry="1.2" /></g>
+      <ellipse cx="30" cy="25" rx="1.3" ry=".9" fill="#7d6e98" />{smile(30, 26.6)}
+    </>
+  ),
+  starflower: (
+    <>
+      <Ground fill="#c3cfc4" />
+      {stem("M24 42V22M24 40C22 32 16 28 12 27M24 40c2-7 7-10 11-11", 1.8, "#6f9b95")}
+      <path d="M24 42c-6-1-11-4-12-9 6 0 11 3 12 9ZM24 42c6-1 11-4 12-9-6 0-11 3-12 9Z" fill="#a9ccc3" />
+      {([[24, 17, 1], [11, 26, 0.55], [36, 28, 0.6]] as const).map(([x, y, size]) => (
+        <g key={x} transform={`translate(${x} ${y}) scale(${size})`}>
+          <circle r="15" fill="#efeafc" opacity=".55" />
+          {ring(5, (angle) => <path key={angle} d="M0 0C-5-4-4-10 0-14.5 4-10 5-4 0 0Z" fill={angle > 90 && angle < 270 ? "#c9c5f1" : "#e4e0fb"} transform={`rotate(${angle})`} />)}
+          {ring(5, (angle) => <path key={angle} d="M0 0C-2-2-1.6-5 0-7 1.6-5 2-2 0 0Z" fill="#fbe7ae" transform={`rotate(${angle + 36})`} />)}
+          <circle r="2.6" fill="#ffd98a" />
+        </g>
+      ))}
+    </>
+  ),
+  waystone: (
+    <>
+      <Ground />
+      <path d="M14 41C12 28 14 12 22 7c7-3 13 3 13 13 0 8 1 15-1 21Z" fill="#a69ba9" /><path d="M16 40c-2-13 0-26 7-31 6-2 9 3 9 11 0 8 1 14-1 20Z" fill="#cbc0c8" />
+      <g stroke="#7f73a5" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" fill="none"><path d="M21 18.5v-4.6h5v4.6" /><circle cx="23.8" cy="23.5" r="2.5" /><path d="M20.5 29h6.6M21.7 31.2h4.2" /></g>
+      <path d="m24 33.8 1.8 1.9-1.8 1.9-1.8-1.9Z" fill="#7f73a5" />
+      <Moss x={13} y={41} size={0.55} /><Moss x={34} y={41} size={0.6} />
+    </>
+  ),
+  "silver-willow": (
+    <>
+      <Ground fill="#c3cfc4" />
+      <path d="M22 42c1-8 0-14-1-20h6c-1 7-1 13 1 20Z" fill="#a69bb0" />
+      <Blob fill="#a9c4b5" at={[[24, 13, 9], [14, 16, 7], [34, 16, 7]]} /><Blob fill="#d3e2d6" at={[[22, 10, 5.5], [13, 14, 4], [32, 12.5, 4.4]]} />
+      <g strokeWidth="2.4" strokeLinecap="round" fill="none"><path d="M8 17c-2 7-1 13-2 18M13 21c-1 6 0 10-1 15M18 21c0 5 0 8-1 11M31 21c0 5 1 8 1 11M36 21c0 6 1 11 1 15M41 17c1 7 1 13 2 18" stroke="#b9cfc4" /><path d="M10.5 20c-1 6 0 9-1 13M39 20c0 6 1 9 1 13M15.5 22v8M33.5 22v8" stroke="#e6efea" /></g>
+    </>
+  ),
+  fleece: (
+    <>
+      <path d="M3 13c13-4 27-4 42 1" stroke="#a69bb0" strokeWidth="3" strokeLinecap="round" fill="none" />
+      <g stroke="#b9cfc4" strokeWidth="2.4" strokeLinecap="round" fill="none"><path d="M9 12c-1 9 0 18-1 27M16 11c0 5 0 8-1 12M33 11c1 5 0 7 1 11M41 13c0 9 1 17 0 26" /></g>
+      <Blob fill="#ddd6ee" at={[[24, 25, 8], [17, 28, 5.5], [31, 28, 5.5]]} /><Blob fill="#faf7ff" at={[[22, 22, 7], [29, 24, 5.5], [17, 25, 4.5], [25, 17, 3.6]]} />
+      <path d="M24 12v4" stroke="#a69bb0" strokeWidth="1.8" strokeLinecap="round" /><path d="M19 23c2-2 5-2 6 0M26 26c2-1 4-1 5 1" stroke="#cfc7e6" strokeWidth="1.3" strokeLinecap="round" fill="none" />
+    </>
+  ),
   mossling: (
     <>
       <Ground />

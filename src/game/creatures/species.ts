@@ -1,7 +1,7 @@
 import type { Environment } from "@/game/environment/environment";
 import { clamp } from "@/lib/noise";
 
-export const CREATURE_SPECIES_IDS = ["mossling", "lumi", "puffkin", "dewdrop"] as const;
+export const CREATURE_SPECIES_IDS = ["mossling", "lumi", "puffkin", "dewdrop", "nimbling"] as const;
 export type CreatureSpeciesId = (typeof CREATURE_SPECIES_IDS)[number];
 
 export const BEHAVIORS = ["idle", "notice", "approach", "interact", "wander", "explore", "play", "rest", "sleep", "wake", "flee"] as const;
@@ -162,5 +162,30 @@ export const CREATURE_SPECIES: Record<CreatureSpeciesId, CreatureSpecies> = {
     lasts: { interact: [7, 12], play: [6, 10], rest: [14, 26] },
     range: 3,
     enjoysRain: true,
+  },
+  nimbling: {
+    label: "Nimbling",
+    speed: 0.3,
+    gait: "hop",
+    personality: { curiosity: 0.4, playfulness: 0.65, shyness: 0.35, sociability: 0.8, liveliness: 0.4 },
+    // Bright light makes it drowsy. Clouds, dusk and moonlight suit it.
+    awake: ({ sunlight }) => clamp(1.15 - 0.95 * sunlight),
+    next: {
+      idle: { approach: 3, wander: 2, play: 2 },
+      interact: { wander: 2, play: 2, rest: 1, approach: 1 },
+      wander: { approach: 3, play: 1, idle: 1 },
+      play: { rest: 1.5, wander: 2, idle: 1 },
+      rest: { idle: 1, approach: 1 },
+      wake: { idle: 1, wander: 1 },
+      flee: { idle: 1 },
+    },
+    visits: { plant: 4, glow: 3, tree: 1, stone: 0.5, flower: 0.5 },
+    plays: { open: 2, glow: 1 },
+    sleeps: { tree: 3, open: 1 },
+    interacts: { glow: "glowing", otherwise: "sniffing" },
+    playing: "bouncing",
+    welcome: "bouncing",
+    lasts: { interact: [7, 12], play: [7, 12], rest: [9, 16] },
+    range: 2.2,
   },
 };

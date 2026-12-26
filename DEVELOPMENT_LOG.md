@@ -1,5 +1,33 @@
 # Development log
 
+## 2026-12-26: M6.4, a second island
+
+**Built**
+
+- **Moonrest**, a small island beyond the blossom tree, visible from the first day on
+- An old waystone that can be read by whoever knows three secrets of the island. Then floating stones rise and make a way across, for good
+- A silver willow, moonstones, two new plants (starflower and cloudberry) and three **Nimblings**, a family of its own with manners, gifts, conversations and journal pages
+- Three new materials, a moonstone lamp to make, four secrets, a milestone and a cover
+- A button that takes the view there, with camera limits of its own
+- Save version 7. No fields changed, but an older build would take the new species for damage
+
+**Fixed along the way**
+
+- When the way opened, the panel closed before the secret could be read. The objects of the scene were taken away and added again, and the selection went with them. They are replaced in one step now, and the selection stays
+- Something found in the instant after the journal was closed with Escape could count as read already. It showed once in a full test run, under load. The journal now reacts to the key itself. The test then passed 10 times out of 10
+- One bush and one rock moved a little to keep the way free. This also applies to islands that already exist
+
+**Checked**
+
+- Type check, lint and production build pass
+- 576 unit tests and 71 browser tests pass
+- Looked at in Edge by day and by night, on a desktop and in a phone-sized window, with a copy of an older island
+- A finished picture takes 65 draw calls instead of 55, and about 15% more triangles
+
+**Not checked**
+
+- Frame times could not be compared. Other programs were using the graphics card, and the numbers jumped by a factor of five for the same build
+
 ## 2026-12-26: M6.3, conversations
 
 **Built**

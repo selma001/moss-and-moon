@@ -2,7 +2,7 @@ import type { Decoration } from "@/game/placement/decorations";
 import { definitionOf, type DiscoveryCategory } from "./definitions";
 import type { Discovery } from "./discoveries";
 
-export const COVERS = { moss: "Moss green", meadow: "Pressed meadow", moonlit: "Moonlit lavender", rosy: "Rose garden" } as const;
+export const COVERS = { moss: "Moss green", meadow: "Pressed meadow", moonlit: "Moonlit lavender", rosy: "Rose garden", starlit: "Starlit blue" } as const;
 export type CoverId = keyof typeof COVERS;
 export const COVER_IDS = Object.keys(COVERS) as [CoverId, ...CoverId[]];
 
@@ -41,6 +41,9 @@ const entries = (...categories: DiscoveryCategory[]) => ({ discoveries }: Progre
   }).length;
 const family = (name: string) => ({ discoveries }: Progressing) => discoveries.filter(({ id }) => id.startsWith(`${name}:`)).length;
 
+/** What can only be met on Moonrest. */
+const ON_MOONREST: ReadonlySet<string> = new Set(["species:nimbling", "plant:starflower", "plant:cloudberry", "nature:silver-willow", "nature:moonstones"]);
+
 /** Every milestone. The key is its permanent id: saves refer to it. See "Adding milestones" in ARCHITECTURE.md. */
 export const MILESTONES = {
   "first-steps": {
@@ -52,7 +55,7 @@ export const MILESTONES = {
     goal: 4, count: family("plant"), rewards: [{ type: "illustration", id: "pressed-flowers", label: "A page of pressed flowers" }, { type: "cover", id: "meadow", label: "The pressed meadow cover" }],
   },
   "creature-friend": {
-    title: "Creature Friend", description: "Meet each of the four families who live here.", reached: "Every family on the island knows your face.",
+    title: "Creature Friend", description: "Get to know four of the families who live here.", reached: "Wherever you go, somebody knows your face.",
     goal: 4, count: family("species"), rewards: [{ type: "illustration", id: "neighbours", label: "A portrait of the neighbours" }],
   },
   "curious-explorer": {
@@ -70,6 +73,10 @@ export const MILESTONES = {
   "garden-keeper": {
     title: "Garden Keeper", description: "Find places on the island for the things you make.", reached: "It is starting to look like somebody lives here.",
     goal: 5, count: ({ decorations }) => decorations.length, rewards: [{ type: "effect", id: "fireflies", label: "Fireflies around your decorations at night" }],
+  },
+  "moon-wanderer": {
+    title: "Moon Wanderer", description: "See what there is beyond the shore.", reached: "Moonrest is a little less far away now.",
+    goal: 4, count: ({ discoveries }) => discoveries.filter(({ id }) => ON_MOONREST.has(id)).length, rewards: [{ type: "cover", id: "starlit", label: "The starlit blue cover" }],
   },
 } as const satisfies Record<string, MilestoneDefinition>;
 

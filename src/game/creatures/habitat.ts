@@ -5,6 +5,7 @@ import { type Decoration, obstaclesOf, type Patch } from "@/game/placement/decor
 import { groundOf } from "@/game/terrain/ground";
 import { type Island, PLACES, type Point } from "@/game/terrain/island";
 import type { Layout } from "@/game/terrain/layout";
+import { isGlowing } from "@/game/plants/species";
 import { createRng } from "@/lib/random";
 import type { SpotKind } from "./species";
 
@@ -35,22 +36,26 @@ export interface Habitat {
   nearestWalkable(x: number, z: number): Point;
   /** A route around every obstacle, starting at the given point. Null if there is none. */
   routeTo(spot: Spot, x: number, z: number): Point[] | null;
+  /** Whether this is a bridge, where standing about would block the way. */
+  isOnBridge(x: number, z: number): boolean;
   /** Whether every part of the island could still be reached with these patches of ground taken. */
   staysOpen(patches: readonly Patch[]): boolean;
 }
 
 /** Size of a square of the walking map. */
 const CELL = 0.2;
-const COLUMNS = 70;
-const ROWS = 58;
+/** Squares to the left of the middle of the island, and in all. */
+const [LEFT, COLUMNS] = [35, 88];
+/** Squares behind the middle of the island, and in all. They reach past Moonrest. */
+const [BEHIND, ROWS] = [44, 73];
 const CELLS = COLUMNS * ROWS;
 const UNREACHED = -1;
 
 const cellOf = (x: number, z: number) => {
-  const [column, row] = [Math.floor(x / CELL + COLUMNS / 2), Math.floor(z / CELL + ROWS / 2)];
+  const [column, row] = [Math.floor(x / CELL + LEFT), Math.floor(z / CELL + BEHIND)];
   return column < 0 || row < 0 || column >= COLUMNS || row >= ROWS ? UNREACHED : row * COLUMNS + column;
 };
-const centerOf = (cell: number): Point => [((cell % COLUMNS) + 0.5 - COLUMNS / 2) * CELL, (Math.floor(cell / COLUMNS) + 0.5 - ROWS / 2) * CELL];
+const centerOf = (cell: number): Point => [((cell % COLUMNS) + 0.5 - LEFT) * CELL, (Math.floor(cell / COLUMNS) + 0.5 - BEHIND) * CELL];
 
 const STEPS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]] as const;
 
@@ -61,15 +66,25 @@ function onBridge(x: number, z: number): Point {
   return [dx * cos - dz * sin, dx * sin + dz * cos];
 }
 
-export const isOnBridge = (x: number, z: number) => {
+const isOnFootbridge = (x: number, z: number) => {
   const [along, across] = onBridge(x, z);
   return Math.abs(along) < 1 && Math.abs(across) < 0.35;
 };
 
-/** Height of whatever a creature stands on: the ground, or the deck of the bridge. */
+/** Half the width of the way across the floating stones. */
+const STONE_WAY = 0.2;
+/** The way begins a little inland, so that it always joins open ground. */
+const isOnCrossing = ({ crossing }: Island, x: number, z: number, margin = 0) => {
+  const [along, across] = crossing.at(x, z);
+  return along > -0.3 - margin && along < crossing.length + 0.2 + margin && across < STONE_WAY + margin;
+};
+
+/** Height of whatever a creature stands on: the ground, the deck of the bridge, or the floating stones. */
 export function createSurface(island: Island, { placements }: Layout): (x: number, z: number) => number {
   const deck = placements.bridge?.[0]?.y ?? 0;
   return (x, z) => {
+    const [passed, aside] = island.crossing.at(x, z);
+    if (passed > 0 && passed < island.crossing.length && aside < 0.35) return Math.max(island.reachAt(x, z) < 1 ? island.heightAt(x, z) : 0, island.crossing.heightAt(passed));
     const ground = island.heightAt(x, z);
     const [along, across] = onBridge(x, z);
     if (Math.abs(along) > 0.8 || Math.abs(across) > 0.3) return ground;
@@ -78,14 +93,14 @@ export function createSurface(island: Island, { placements }: Layout): (x: numbe
 }
 
 /** How far creatures keep from the middle of things, before scaling. They include half a creature. */
-const KEEP_AWAY = { "round-tree": 0.36, conifer: 0.5, birch: 0.32, bush: 0.58, rock: 1.05, lantern: 0.26, "blossom-tree": 0.6, reeds: 0.22, toadstool: 0.2, glowcap: 0.2 } as const;
+const KEEP_AWAY = { "round-tree": 0.36, conifer: 0.5, birch: 0.32, bush: 0.58, rock: 1.05, lantern: 0.26, "blossom-tree": 0.6, reeds: 0.22, toadstool: 0.2, glowcap: 0.2, waystone: 0.36, "silver-willow": 0.36, moonstones: 0.5 } as const;
 
 /** Half a creature, kept clear around whatever the player has placed. */
 const BESIDE_DECORATION = 0.18;
 /** Corners this small, in squares, may be lost behind a decoration. */
 const LOST_CORNER = 8;
 
-function createWalkable(island: Island, { placements }: Layout, plants: readonly Pick<Plant, "x" | "z">[], obstacles: readonly Patch[]) {
+function createWalkable(island: Island, { placements }: Layout, plants: readonly Pick<Plant, "x" | "z">[], obstacles: readonly Patch[], isMoonrestOpen: boolean) {
   const solid = [
     { x: PLACES.cottage.x, z: PLACES.cottage.z, radius: 1.5 },
     { x: PLACES.garden.x, z: PLACES.garden.z, radius: 1.08 },
@@ -98,6 +113,7 @@ function createWalkable(island: Island, { placements }: Layout, plants: readonly
   return (x: number, z: number) => {
     const [along, across] = onBridge(x, z);
     if (Math.abs(along) < 0.95 && Math.abs(across) < 0.17) return true;
+    if (isMoonrestOpen && isOnCrossing(island, x, z)) return true;
     return (
       island.reachAt(x, z) < 0.92 &&
       island.pondReachAt(x, z) > 1.07 &&
@@ -113,13 +129,16 @@ const VISITED: Partial<Record<KindId, readonly [kind: SpotKind, shelter: number]
   toadstool: ["mushroom", 0], glowcap: ["glow", 0], "glowcap-ring": ["glow", 0.3],
   "round-tree": ["tree", 0.9], conifer: ["tree", 1], birch: ["tree", 0.6], bush: ["tree", 0.5],
   "blossom-tree": ["curiosity", 1], lantern: ["curiosity", 0], rock: ["stone", 0.1],
+  waystone: ["curiosity", 0], "silver-willow": ["tree", 0.8], moonstones: ["glow", 0],
 };
 /** Degrees around an object. Beside it comes first, so both can be seen from the front of the island. */
 const SIDES = [15, 165, 55, 125, -25, 205, 270] as const;
 
-export function createHabitat(seed: number, plants: readonly Pick<Plant, "id" | "species" | "x" | "z">[], decorations: readonly Decoration[] = []): Habitat {
+export function createHabitat(seed: number, plants: readonly Pick<Plant, "id" | "species" | "x" | "z">[], decorations: readonly Decoration[] = [], isMoonrestOpen = false): Habitat {
   const { island, layout } = groundOf(seed);
-  const canStand = createWalkable(island, layout, plants, obstaclesOf(decorations));
+  // Without the floating stones nothing connects Moonrest to the footpath, so it stays out of reach by itself.
+  const canStand = createWalkable(island, layout, plants, obstaclesOf(decorations), isMoonrestOpen);
+  const isOnBridge = (x: number, z: number) => isOnFootbridge(x, z) || (isMoonrestOpen && isOnCrossing(island, x, z, 0.1));
 
   const open = new Uint8Array(CELLS);
   for (let cell = 0; cell < CELLS; cell++) open[cell] = canStand(...centerOf(cell)) ? 1 : 0;
@@ -169,7 +188,7 @@ export function createHabitat(seed: number, plants: readonly Pick<Plant, "id" | 
   /** Tall things, seen from the front of the island. */
   const screens = [
     { x: PLACES.cottage.x, z: PLACES.cottage.z, radius: 1.75 },
-    ...(["round-tree", "conifer", "birch"] as const).flatMap((asset) => (layout.placements[asset] ?? []).map(({ x, z, scale }) => ({ x, z, radius: scale * 0.95 }))),
+    ...(["round-tree", "conifer", "birch", "silver-willow"] as const).flatMap((asset) => (layout.placements[asset] ?? []).map(({ x, z, scale }) => ({ x, z, radius: scale * 0.95 }))),
   ];
   const spots: Spot[] = [];
   const addSpot = (spot: Omit<Spot, "exposure" | "isHidden">) => {
@@ -201,7 +220,7 @@ export function createHabitat(seed: number, plants: readonly Pick<Plant, "id" | 
     const chosen = isGroup ? [0, 1, 2].map((i) => shapes[Math.floor(((i + 0.5) / 3) * shapes.length)]!) : [shapes[0]!];
     for (const { center, half } of chosen) surround(id, ...visited, center[0], center[2], half[0] + 0.28, visited[0] === "glow" ? 3 : isGroup ? 1 : 2);
   }
-  for (const { id, species, x, z } of plants) surround(id, species === "moonbell" ? "glow" : "plant", 0, x, z, 0.42, 2);
+  for (const { id, species, x, z } of plants) surround(id, isGlowing(species) ? "glow" : "plant", 0, x, z, 0.42, 2);
 
   const { pond } = PLACES;
   for (let i = 0; i < 16; i++) {
@@ -237,6 +256,18 @@ export function createHabitat(seed: number, plants: readonly Pick<Plant, "id" | 
     addSpot({ id: `open@${i}`, kind: "open", objectId: null, x, z, facing: [x + Math.cos(look), z + Math.sin(look)], shelter: 0 });
   }
 
+  if (isMoonrestOpen) {
+    const { moonrest } = island;
+    const moonRng = createRng(seed, "moonrest-spots");
+    for (let i = 0; i < 40; i++) {
+      const angle = moonRng.range(0, Math.PI * 2);
+      const distance = Math.sqrt(moonRng.next()) * 0.86 * moonrest.edgeAt(angle);
+      const [x, z, look] = [moonrest.x + Math.cos(angle) * distance, moonrest.z + Math.sin(angle) * distance, moonRng.range(0, Math.PI * 2)];
+      if (spots.some((spot) => spot.kind === "open" && Math.hypot(spot.x - x, spot.z - z) < 0.7)) continue;
+      addSpot({ id: `moonrest@${i}`, kind: "open", objectId: null, x, z, facing: [x + Math.cos(look), z + Math.sin(look)], shelter: 0 });
+    }
+  }
+
   const byId = new Map(spots.map((spot) => [spot.id, spot]));
   const flows = new Map<number, Int16Array>();
   const canSee = (from: Point, to: Point) => {
@@ -261,6 +292,7 @@ export function createHabitat(seed: number, plants: readonly Pick<Plant, "id" | 
     spots,
     spotById: (id) => byId.get(id),
     isWalkable,
+    isOnBridge,
     nearestWalkable,
     routeTo(spot, x, z) {
       const goal = cellOf(spot.x, spot.z);
@@ -314,11 +346,11 @@ export function createHabitat(seed: number, plants: readonly Pick<Plant, "id" | 
 const recent: { key: string; habitat: Habitat }[] = [];
 
 /** The habitat of an island. Kept while it is in use, because it takes a moment to work out. */
-export function habitatOf(seed: number, plants: readonly Pick<Plant, "id" | "species" | "x" | "z">[], decorations: readonly Decoration[] = []): Habitat {
-  const key = `${seed}|${plants.map(({ id, x, z }) => `${id}@${x},${z}`).join()}|${obstaclesOf(decorations).map(({ x, z, radius }) => `${x},${z},${radius}`).join()}`;
+export function habitatOf(seed: number, plants: readonly Pick<Plant, "id" | "species" | "x" | "z">[], decorations: readonly Decoration[] = [], isMoonrestOpen = false): Habitat {
+  const key = `${seed}|${isMoonrestOpen}|${plants.map(({ id, x, z }) => `${id}@${x},${z}`).join()}|${obstaclesOf(decorations).map(({ x, z, radius }) => `${x},${z},${radius}`).join()}`;
   const known = recent.find((entry) => entry.key === key);
   if (known) return known.habitat;
-  const habitat = createHabitat(seed, plants, decorations);
+  const habitat = createHabitat(seed, plants, decorations, isMoonrestOpen);
   recent.unshift({ key, habitat });
   recent.length = Math.min(recent.length, 3);
   return habitat;

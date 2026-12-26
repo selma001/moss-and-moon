@@ -1,5 +1,6 @@
 import { clamp, createNoise, mix, smoothstep } from "@/lib/noise";
 import { createRng } from "@/lib/random";
+import { MOONREST } from "./moonrest";
 
 /** Ground-plane position. The viewer starts on the +z side, with +x to the right. */
 export type Point = readonly [x: number, z: number];
@@ -12,9 +13,34 @@ export interface ChannelPoint {
   halfWidth: number;
 }
 
-export interface Island {
+/** One floating piece of ground. */
+export interface Land {
+  /** Its middle. */
+  x: number;
+  z: number;
+  /** Distance from its middle to its coast. */
   edgeAt(angle: number): number;
-  /** 0 at the centre, 1 at the coast. */
+  /** 0 at its middle, 1 at its coast. */
+  reachAt(x: number, z: number): number;
+}
+
+/** The floating stones between the island and Moonrest. */
+export interface Crossing {
+  from: Point;
+  to: Point;
+  length: number;
+  stones: readonly { x: number; y: number; z: number }[];
+  /** Position along the way, from 0 at the start to its length, and distance from its middle line. */
+  at(x: number, z: number): readonly [along: number, across: number];
+  /** Height of the stones that far along. */
+  heightAt(along: number): number;
+}
+
+/** The island and little Moonrest beside it. */
+export interface Island {
+  /** Distance from the middle of the island to its coast. */
+  edgeAt(angle: number): number;
+  /** 0 at the middle of the nearest land, 1 at its coast. */
   reachAt(x: number, z: number): number;
   /** Ground height, including the beds of the pond and streams. */
   heightAt(x: number, z: number): number;
@@ -29,6 +55,9 @@ export interface Island {
   /** Spring to pond, then pond to the waterfall. */
   streams: readonly [inflow: readonly ChannelPoint[], outflow: readonly ChannelPoint[]];
   footpath: readonly Point[];
+  main: Land;
+  moonrest: Land;
+  crossing: Crossing;
 }
 
 /** The composed places of the island. The same on every seed, so the view is always balanced. */
@@ -88,6 +117,65 @@ function nearestOn(line: readonly { x: number; z: number }[], x: number, z: numb
 const hill = (x: number, z: number, cx: number, cz: number, radius: number, height: number) =>
   height * Math.exp(-((x - cx) ** 2 + (z - cz) ** 2) / (radius * radius));
 
+/** Moonrest: one gentle hill, always in the same place, with a coast of its own on every seed. */
+function createMoonrest(seed: number) {
+  const { x: cx, z: cz, radius } = MOONREST;
+  const rng = createRng(seed, "moonrest-shape");
+  const [p0, p1] = [rng.range(0, Math.PI * 2), rng.range(0, Math.PI * 2)];
+  const noise = createNoise(seed, "moonrest-ground");
+  const edgeAt = (angle: number) => radius * (1 + 0.05 * Math.sin(angle * 2 + p0) + 0.035 * Math.sin(angle * 5 + p1));
+  const reachAt = (x: number, z: number) => Math.hypot(x - cx, z - cz) / edgeAt(Math.atan2(z - cz, x - cx));
+  return {
+    x: cx,
+    z: cz,
+    edgeAt,
+    reachAt,
+    heightAt(x: number, z: number) {
+      const reach = Math.min(reachAt(x, z), 1);
+      const inland = 1 - smoothstep(0.6, 1, reach);
+      return 0.32 + 0.4 * (1 - reach ** 5) - 0.12 * reach ** 8 + inland * (hill(x, z, cx + 0.45, cz - 0.7, 1.2, 0.42) + noise(x * 1.1, z * 1.1) * 0.09);
+    },
+    rootAt(x: number, z: number) {
+      const reach = Math.min(reachAt(x, z), 1);
+      const spire = hill(x, z, cx - 0.2, cz + 0.1, 0.75, 1.1);
+      const crags = noise(x * 1.5 + 30, z * 1.5) * 0.5 * (1 - reach ** 6);
+      return Math.min(0.1 - 1.7 * (1 - reach ** 1.7) ** 1.1 - spire * (1 - reach ** 3) + crags, 0.05) - 0.15;
+    },
+  };
+}
+
+/** Where the way over leaves the coast, seen from the middle of the island. */
+const CROSSING_ANGLE = -0.55;
+
+function createCrossing(edgeAt: (angle: number) => number, moon: Land, heightAt: (x: number, z: number) => number): Crossing {
+  const start = edgeAt(CROSSING_ANGLE) * 0.86;
+  const from: Point = [Math.cos(CROSSING_ANGLE) * start, Math.sin(CROSSING_ANGLE) * start];
+  const homeward = Math.atan2(from[1] - moon.z, from[0] - moon.x);
+  const landing = moon.edgeAt(homeward) * 0.66;
+  const to: Point = [moon.x + Math.cos(homeward) * landing, moon.z + Math.sin(homeward) * landing];
+  const length = Math.hypot(to[0] - from[0], to[1] - from[1]);
+  const [dx, dz] = [(to[0] - from[0]) / length, (to[1] - from[1]) / length];
+  const [low, high] = [heightAt(...from), heightAt(...to)];
+  const crossingHeight = (along: number) => {
+    const t = clamp(along / length);
+    return mix(low, high, t) + 0.04 + 0.2 * Math.sin(t * Math.PI);
+  };
+  const count = Math.round(length / 0.36);
+  return {
+    from,
+    to,
+    length,
+    stones: Array.from({ length: count }, (_, i) => {
+      const along = ((i + 0.5) / count) * length;
+      // Not quite in line, like stones someone once laid by hand.
+      const aside = i % 2 === 0 ? 0.045 : -0.045;
+      return { x: from[0] + dx * along - dz * aside, y: crossingHeight(along), z: from[1] + dz * along + dx * aside };
+    }),
+    at: (x, z) => [(x - from[0]) * dx + (z - from[1]) * dz, Math.abs((z - from[1]) * dx - (x - from[0]) * dz)],
+    heightAt: crossingHeight,
+  };
+}
+
 /** The shape of an island as pure functions of the world seed. */
 export function createIsland(seed: number): Island {
   const rng = createRng(seed, "island-shape");
@@ -100,7 +188,10 @@ export function createIsland(seed: number): Island {
       0.03 * Math.sin(angle * 2 + p0) + 0.035 * Math.sin(angle * 3 + p1) + 0.022 * Math.sin(angle * 5 + p2) + 0.013 * Math.sin(angle * 9 + p3);
     return ellipse * (1 + wobble);
   };
-  const reachAt = (x: number, z: number) => Math.hypot(x, z) / edgeAt(Math.atan2(z, x));
+  const mainReachAt = (x: number, z: number) => Math.hypot(x, z) / edgeAt(Math.atan2(z, x));
+  const moon = createMoonrest(seed);
+  /** Far enough around Moonrest to include its coast, and nowhere near the island. */
+  const isMoonrest = (x: number, z: number) => Math.hypot(x - moon.x, z - moon.z) < MOONREST.radius * 1.4;
 
   const pondReachAt = (x: number, z: number) => {
     const dx = (x - PLACES.pond.x) / 1.15;
@@ -112,7 +203,7 @@ export function createIsland(seed: number): Island {
 
   /** Ground before water has shaped it. */
   const landAt = (x: number, z: number) => {
-    const reach = Math.min(reachAt(x, z), 1);
+    const reach = Math.min(mainReachAt(x, z), 1);
     const inland = 1 - smoothstep(0.72, 1, reach);
     let y = 0.52 * (1 - reach ** 5) - 0.12 * reach ** 8;
     y += inland * (
@@ -161,6 +252,7 @@ export function createIsland(seed: number): Island {
   };
 
   const heightAt = (x: number, z: number) => {
+    if (isMoonrest(x, z)) return moon.heightAt(x, z);
     const land = landAt(x, z);
     const { across, level } = nearestStream(x, z);
     if (across > 3.4) return land;
@@ -175,13 +267,17 @@ export function createIsland(seed: number): Island {
 
   return {
     edgeAt,
-    reachAt,
+    reachAt: (x, z) => (isMoonrest(x, z) ? moon.reachAt(x, z) : mainReachAt(x, z)),
+    main: { x: 0, z: 0, edgeAt, reachAt: mainReachAt },
+    moonrest: moon,
+    crossing: createCrossing(edgeAt, moon, heightAt),
     heightAt,
     pondReachAt,
     streamReachAt: (x, z) => nearestStream(x, z).across,
     pathDistanceAt: (x, z) => nearestOn(footpathLine, x, z).distance,
     rootAt(x, z) {
-      const reach = Math.min(reachAt(x, z), 1);
+      if (isMoonrest(x, z)) return moon.rootAt(x, z);
+      const reach = Math.min(mainReachAt(x, z), 1);
       const body = -3.1 * (1 - reach ** 1.7) ** 1.15;
       const spires = -(hill(x, z, 0.5, -0.3, 1.5, 2.3) + hill(x, z, -2.7, 0.5, 0.95, 1.5) + hill(x, z, 2.9, 0.9, 0.85, 1.2));
       const crags = (noise(x * 1.1 + 30, z * 1.1) * 0.7 + noise(x * 2.6, z * 2.6 + 30) * 0.32) * (1 - reach ** 6);

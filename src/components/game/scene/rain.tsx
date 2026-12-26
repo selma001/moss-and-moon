@@ -1,11 +1,12 @@
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import { BufferAttribute, Color, DoubleSide, InstancedBufferAttribute, InstancedBufferGeometry, type Mesh, ShaderMaterial } from "three";
+import { MOONREST } from "@/game/terrain/moonrest";
 import { createRng } from "@/lib/random";
 import { useSceneKit } from "../assets/scene-kit";
 import { currentSky, setColor } from "./current-sky";
 
-/** The shower covers the island and a little sky around it. */
+/** The shower covers the island and a little sky around it. One drop in nine falls on Moonrest. */
 const HEIGHT = 11;
 const FLOOR = -3.2;
 const RADIUS = 7.6;
@@ -55,8 +56,9 @@ export function Rain({ count }: { count: number }) {
     shape.setAttribute("position", new BufferAttribute(new Float32Array([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 0, 0, 1, 1, 0, -1, 1, 0]), 3));
     const drops = new Float32Array(count * 4);
     for (let i = 0; i < count; i++) {
-      const [angle, reach] = [rng.range(0, Math.PI * 2), Math.sqrt(rng.next()) * RADIUS];
-      drops.set([Math.cos(angle) * reach, Math.sin(angle) * reach * 0.85, rng.next(), rng.range(0.55, 0.8)], i * 4);
+      const { x, z, radius } = i % 9 === 0 ? { ...MOONREST, radius: MOONREST.radius + 0.4 } : { x: 0, z: 0, radius: RADIUS };
+      const [angle, reach] = [rng.range(0, Math.PI * 2), Math.sqrt(rng.next()) * radius];
+      drops.set([x + Math.cos(angle) * reach, z + Math.sin(angle) * reach * 0.85, rng.next(), rng.range(0.55, 0.8)], i * 4);
     }
     shape.setAttribute("drop", new InstancedBufferAttribute(drops, 4));
     shape.instanceCount = count;

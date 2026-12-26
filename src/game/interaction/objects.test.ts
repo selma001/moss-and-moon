@@ -3,14 +3,14 @@ import { createIsland, PLACES } from "../terrain/island";
 import { createLayout } from "../terrain/layout";
 import { collect, discover, gather, inspect } from "./actions";
 import { KINDS } from "./kinds";
-import { createFirstPlants } from "../plants/first-plants";
+import { createFirstPlants, createMoonrestPlants } from "../plants/first-plants";
 import { createPlant } from "../plants/plants";
 import { createIslandObjects, createPlantObjects, isBehindGround, pickSizeOf } from "./objects";
 
 const build = (seed: number) => {
   const island = createIsland(seed);
   const layout = createLayout(island, seed);
-  return { island, layout, objects: [...createIslandObjects(island, layout), ...createPlantObjects(island, createFirstPlants(seed, 0))] };
+  return { island, layout, objects: [...createIslandObjects(island, layout), ...createPlantObjects(island, [...createFirstPlants(seed, 0), ...createMoonrestPlants(seed, 0)])] };
 };
 
 it("makes plants easier to point at as they grow", () => {

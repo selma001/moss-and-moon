@@ -70,7 +70,7 @@ function Clouds() {
 const ISLETS = [
   { x: -8.3, y: -0.9, z: -3.4, scale: 0.75, turn: 0.4 },
   { x: -9.3, y: 0.2, z: -1.6, scale: 0.34, turn: 2 },
-  { x: 8.6, y: 0.7, z: -4.2, scale: 0.6, turn: 3.6 },
+  { x: 11.4, y: 1.3, z: -2.1, scale: 0.5, turn: 3.6 },
   { x: 8.1, y: -1.5, z: 4.6, scale: 0.42, turn: 5 },
   { x: -6.8, y: -2.4, z: 5.4, scale: 0.5, turn: 1.2 },
 ] as const;

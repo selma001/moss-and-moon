@@ -14,6 +14,7 @@ const LIKES: Record<CreatureSpeciesId, readonly [ItemId, ...ItemId[]]> = {
   lumi: ["glowcap", "lavender", "bluebell", "moon-blossom", "moonbell-dew"],
   puffkin: ["daisy", "tulip", "wildflower-seed", "sunflower-seed", "lavender"],
   dewdrop: ["stone", "reed", "moss", "tulip", "moonbell-dew"],
+  nimbling: ["cloudberry", "star-petal", "daisy", "moss", "wildflower-seed"],
 };
 
 const THANKS: Record<CreatureSpeciesId, Record<Reaction, string>> = {
@@ -36,6 +37,11 @@ const THANKS: Record<CreatureSpeciesId, Record<Reaction, string>> = {
     favourite: "Its eyes open wide, for once. It holds the gift close and leans against it. This is its favourite.",
     liked: "It gives a slow, happy blink and puts the gift down in the shallow water beside it.",
     kind: "It blinks at the gift, then at you, and smiles.",
+  },
+  nimbling: {
+    favourite: "It leaps straight up, and takes a while to come back down. This is what it loves most.",
+    liked: "It nudges the gift with its nose, and leans against your hand for a moment.",
+    kind: "It walks around the gift once, and then sits down on it to keep it safe.",
   },
 };
 

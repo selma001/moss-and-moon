@@ -1,8 +1,7 @@
 import { CameraControls, CameraControlsImpl } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 import { type RefObject, useEffect, useRef } from "react";
-import { homeDistance } from "@/game/camera/limits";
-import { applyLimits, goHome, keepAboveTreetops } from "./camera-moves";
+import { applyLimits, fittingDistance, goHome, keepAboveTreetops } from "./camera-moves";
 
 export type CameraRig = CameraControls;
 
@@ -37,7 +36,7 @@ export function CameraRigControls({ rigRef, calm }: { rigRef: RefObject<CameraRi
     applyLimits(rig, aspect);
     // A resized window keeps the player's view and only adjusts how far back it stands.
     if (framedAspect.current === null) goHome(rig, aspect, false);
-    else void rig.dollyTo((rig.distance * homeDistance(aspect)) / homeDistance(framedAspect.current), false);
+    else void rig.dollyTo((rig.distance * fittingDistance(rig, aspect)) / fittingDistance(rig, framedAspect.current), false);
     framedAspect.current = aspect;
   }, [rigRef, aspect]);
 

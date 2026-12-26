@@ -32,6 +32,8 @@ export interface WorldObject {
   base?: Vec3;
   /** It walks about. Its shapes and outlines are given around the origin, and whoever draws it says where it is. */
   moves?: boolean;
+  /** It stands on Moonrest, out of reach until the way over is open. */
+  isOnMoonrest?: boolean;
 }
 
 type LocalShape = Pick<PickShape, "form" | "center" | "half">;
@@ -66,6 +68,9 @@ const BODIES = {
   fern: { radius: 0.4, shapes: plant(0.33, 0.14) },
   toadstool: { radius: 0.32, shapes: plant(0.19, 0.3) },
   glowcap: { radius: 0.32, shapes: plant(0.19, 0.3) },
+  waystone: { radius: 0.5, shapes: [box([0, 0.42, 0], [0.26, 0.46, 0.16])] },
+  "silver-willow": { radius: 0.6, shapes: [box([0, 0.5, 0], [0.14, 0.6, 0.14]), ball([0, 1.25, 0], [0.82, 0.75, 0.82])] },
+  moonstones: { radius: 0.55, shapes: [box([0, 0.26, 0], [0.36, 0.32, 0.26])] },
   "lily-pad": { radius: 0.3, shapes: [box([0.05, 0.03, 0], [0.24, 0.05, 0.2])] },
 } satisfies Partial<Record<AssetId, Body>>;
 type BodyId = keyof typeof BODIES;
@@ -119,10 +124,11 @@ export function createIslandObjects(island: Island, { placements, clusters }: La
       shapes: copies.flatMap((copy) => placeShapes(asset, copy)),
       parts: copies.map((_, i) => ({ asset, index: start + i })),
       outlines: [circle(x, z, radius)],
+      ...(island.moonrest.reachAt(x, z) < 1.1 && { isOnMoonrest: true }),
     });
   };
 
-  for (const asset of ["cottage", "garden", "bridge", "lantern", "blossom-tree", "round-tree", "conifer", "birch", "bush", "rock", "reeds"] as const) {
+  for (const asset of ["cottage", "garden", "bridge", "lantern", "blossom-tree", "round-tree", "conifer", "birch", "bush", "rock", "reeds", "waystone", "silver-willow", "moonstones"] as const) {
     placements[asset]?.forEach((_, i) => addCopies(asset, asset, i, 1));
   }
   // Plants that were sown together are one object. Picking single daisies would be fiddly.
@@ -198,6 +204,8 @@ const PLANT_SIZES: Record<SpeciesId, readonly [height: number, half: number]> = 
   foxglove: [0.95, 0.22],
   poppy: [0.52, 0.2],
   hydrangea: [0.57, 0.36],
+  starflower: [0.62, 0.24],
+  cloudberry: [0.36, 0.32],
 };
 
 /** Every plant is an object of its own, under the same id as in the world. */

@@ -13,6 +13,7 @@ import type { DecorationId, Pose } from "@/game/placement/decorations";
 import { placeItem, type PlacingResult, takeBack, type TakingResult } from "@/game/placement/placing";
 import type { SaveRepository } from "@/game/save/repository";
 import { advanceWorld, DEFAULT_SIMULATION, type SimulationConfig, surroundingsOf } from "@/game/simulation/engine";
+import { settleMoonrest } from "@/game/world/moonrest";
 import { createWorld, type WorldState } from "@/game/world/world";
 import type { Arrival, Persistence, SessionView } from "@/store/world-store";
 
@@ -168,7 +169,7 @@ export function createGameSession({
 
       if (loaded?.status === "loaded") {
         lastSeason = seasonAt(loaded.world.tick);
-        const { world: next, ticks } = advanceWorld(loaded.world, now(), config);
+        const { world: next, ticks } = advanceWorld(settleMoonrest(loaded.world), now(), config);
         begin(next, loaded.from === "previous" ? { kind: "restored-backup" } : { kind: "returned", ticksAway: ticks });
       } else {
         begin(createWorld(createSeed(), now()), { kind: loaded?.status === "damaged" ? "replaced-damaged" : "new" });
@@ -190,7 +191,8 @@ export function createGameSession({
       if (!world || disposed) return;
       const next = record(world, event);
       if (next === world) return;
-      publish(next);
+      // Finding the way to Moonrest changes more than the journal.
+      publish(settleMoonrest(next));
       void flush();
     },
 

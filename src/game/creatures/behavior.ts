@@ -6,7 +6,7 @@ import type { Point } from "@/game/terrain/island";
 import { clamp } from "@/lib/noise";
 import { createRng, type Rng } from "@/lib/random";
 import { type Creature, destinationOf, energyAt, headingTo, lengthOf, travelTime, whereaboutsAt } from "./creature";
-import { type Habitat, isOnBridge, type Spot } from "./habitat";
+import type { Habitat, Spot } from "./habitat";
 import { type Behavior, CREATURE_SPECIES, type SpotKind } from "./species";
 
 /** What creatures can perceive. Built once per step, and never changed by them. */
@@ -244,7 +244,7 @@ const isTooCloseTo = (x: number, z: number, others: readonly Creature[], ...exce
   others.some((other) => other.path.length === 0 && !except.includes(other.id) && Math.hypot(other.x - x, other.z - z) < TOO_CLOSE);
 
 const isInTheWay = ({ id, x, z }: Creature, { habitat }: Surroundings, others: readonly Creature[]) =>
-  !habitat.isWalkable(x, z) || isOnBridge(x, z) || isTooCloseTo(x, z, others, id);
+  !habitat.isWalkable(x, z) || habitat.isOnBridge(x, z) || isTooCloseTo(x, z, others, id);
 
 /** The state machine. Called when a plan has run its course. */
 function decide(finished: Creature, around: Surroundings, others: readonly Creature[]): Creature {
@@ -334,7 +334,7 @@ export function stepCreatures(creatures: readonly Creature[], around: Surroundin
       const distance = Math.hypot(there.x - at.x, there.z - at.z);
       if (distance > MEETING_DISTANCE || distance < TOO_CLOSE) continue;
       // Never stop where there is no room to stand, such as on the bridge.
-      if (!around.habitat.isWalkable(at.x, at.z) || isOnBridge(at.x, at.z) || isOnBridge(there.x, there.z)) continue;
+      if (!around.habitat.isWalkable(at.x, at.z) || around.habitat.isOnBridge(at.x, at.z) || around.habitat.isOnBridge(there.x, there.z)) continue;
       if (isTooCloseTo(at.x, at.z, now, mover.id, other.id) || isTooCloseTo(there.x, there.z, now, mover.id, other.id)) continue;
       next ??= [...creatures];
       [next[i], next[j]] = meetEachOther(mover, other, around);

@@ -1,8 +1,9 @@
 import { useEffect, useRef } from "react";
-import { HomeIcon, JournalIcon, LeafIcon, PhaseIcon, SatchelIcon } from "@/components/ui/icons";
+import { HomeIcon, MoonrestIcon, JournalIcon, LeafIcon, PhaseIcon, SatchelIcon } from "@/components/ui/icons";
 import { countNew } from "@/game/discovery/pages";
 import { seasonAt } from "@/game/environment/seasons";
 import { formatTime, readClock } from "@/game/time/clock";
+import { isBridgeOpen } from "@/game/terrain/moonrest";
 import { selectWorld, useWorldStore } from "@/store/world-store";
 import { journal } from "@/store/journal-store";
 import { usePlacementStore } from "@/store/placement-store";
@@ -62,12 +63,13 @@ function JournalButton() {
   );
 }
 
-export function Hud({ onStartOver, onResetView }: { onStartOver: () => Promise<void>; onResetView: () => void }) {
+export function Hud({ onStartOver, onResetView, onVisitMoonrest }: { onStartOver: () => Promise<void>; onResetView: () => void; onVisitMoonrest: () => void }) {
   const settings = useRef<HTMLDialogElement>(null);
   const islandName = useWorldStore((state) => selectWorld(state)?.islandName);
   const clock = readClock(useWorldStore((state) => selectWorld(state)?.tick ?? 0));
   const weather = useWorldStore((state) => selectWorld(state)?.weather.kind);
   const season = useWorldStore((state) => seasonAt(selectWorld(state)?.tick ?? 0));
+  const isOpen = useWorldStore((state) => isBridgeOpen(selectWorld(state)?.discoveries ?? []));
   const isPlacing = usePlacementStore(({ plan }) => plan !== null);
   const unsaved = useWorldStore((state) => state.persistence.kind === "failed" || state.persistence.kind === "unavailable");
 
@@ -101,6 +103,17 @@ export function Hud({ onStartOver, onResetView }: { onStartOver: () => Promise<v
             >
               <HomeIcon />
             </button>
+            {isOpen && (
+              <button
+                type="button"
+                onClick={onVisitMoonrest}
+                className="grid size-12 animate-settle place-items-center rounded-full bg-parchment shadow-soft transition-transform duration-200 hover:-translate-y-0.5"
+                aria-label="Go to Moonrest"
+                title="Go to Moonrest"
+              >
+                <MoonrestIcon />
+              </button>
+            )}
             <button
               type="button"
               onClick={() => settings.current?.showModal()}

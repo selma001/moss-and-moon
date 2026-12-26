@@ -60,6 +60,22 @@ describe("hovering and selecting", () => {
   });
 });
 
+describe("replacing all objects", () => {
+  it("keeps the selection and what it says, unless the object is gone", () => {
+    const system = setUp();
+    const [tree, rock] = [thing("tree", secretive), thing("rock")];
+    system.replace([tree, rock]);
+    system.select("tree");
+    system.perform("discover");
+    const { note } = state;
+    expect(note).not.toBeNull();
+    system.replace([tree, rock, thing("new")]);
+    expect(state).toMatchObject({ selected: { id: "tree" }, note });
+    system.replace([rock]);
+    expect(state).toMatchObject({ selected: null, actions: [], note: null });
+  });
+});
+
 describe("registering objects", () => {
   it("lets go of objects that leave the world", () => {
     const system = setUp();

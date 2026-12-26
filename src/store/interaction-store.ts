@@ -5,6 +5,7 @@ import { collect, createActionRegistry, discover, gather, give, inspect, putAway
 import { createInteractionSystem, type InteractionState, NO_INTERACTION, type Note } from "@/game/interaction/system";
 import { type ItemId, itemOf } from "@/game/items/items";
 import { isDiscovered } from "@/game/discovery/discoveries";
+import { countSecrets } from "@/game/terrain/moonrest";
 import { minuteOfDayAt, phaseAt } from "@/game/time/clock";
 import { conversation } from "./conversation-store";
 import { satchel } from "./satchel-store";
@@ -51,6 +52,7 @@ export const interaction = createInteractionSystem({
   actions,
   isNight: () => phaseAt(minuteOfDayAt(currentWorld()?.tick ?? 0)) === "night",
   isDiscovered: (id) => isDiscovered(currentWorld()?.discoveries ?? [], id),
+  countSecrets: () => countSecrets(currentWorld()?.discoveries ?? []),
   onDiscover: (id) => worldActions()?.report({ type: "secret-found", objectId: id }),
   onLook: (id) => worldActions()?.report({ type: "looked", objectId: id }),
   onObserve: (id) => worldActions()?.report({ type: "inspected", objectId: id }),

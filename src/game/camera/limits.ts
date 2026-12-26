@@ -32,4 +32,16 @@ export function homeDistance(aspect: number): number {
   return clamp(28 / Math.max(aspect, 0.1), 21.5, 62);
 }
 
+/** The view of Moonrest. It is small, so the camera may come closer, but it has to stay above the big island next to it. */
+export const MOONREST_CAMERA = { minDistance: 6, focusRadius: 1.4, focusHeight: 0.85, homeAzimuth: 0.5, homePolar: 1.02 } as const;
+const ABOVE_EVERYTHING = ISLAND_BOUNDS.height + 0.15;
+export const moonrestPolarAt = (distance: number) => Math.acos(clamp((ABOVE_EVERYTHING - MOONREST_CAMERA.focusHeight) / distance));
+export const moonrestDistance = (aspect: number) => clamp(10.5 / Math.max(aspect, 0.1), 10.2, 26);
+
+/** How low the camera may sink when it stands this far from the middle of Moonrest, on its way around the big island. */
+export function clearOfMoonrest(lowest: number, distance: number, away: number): number {
+  const above = Math.acos(clamp((3.9 - CAMERA.focusHeight) / distance));
+  return Math.min(lowest, mix(above, lowest, clamp((away - 3) / 2)));
+}
+
 export const maxDistance = (aspect: number) => homeDistance(aspect) * 1.35;

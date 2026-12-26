@@ -37,6 +37,16 @@ export function HomeIcon() {
   );
 }
 
+/** A small island under the moon. */
+export function MoonrestIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M15.5 3.5a4.2 4.2 0 1 0 4.7 6 3.7 3.7 0 0 1-4.7-6Z" />
+      <path d="M4 15.5h16c-1 3-4 5-8 5s-7-2-8-5ZM7 15.5c.5-1.7 2-2.5 3.5-2" />
+    </svg>
+  );
+}
+
 export function SatchelIcon() {
   return (
     <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

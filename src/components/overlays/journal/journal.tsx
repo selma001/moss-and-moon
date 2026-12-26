@@ -13,6 +13,7 @@ const COVER_STYLES: Record<CoverId, string> = {
   meadow: "bg-[#c08f86] [--spine:#a5746c]",
   rosy: "bg-[#c97f8a] [--spine:#a9616d]",
   moonlit: "bg-[#8f80b8] [--spine:#74669c]",
+  starlit: "bg-[#5f79a6] [--spine:#48608a]",
 };
 
 /** The journal, as a book on the table. The island carries on behind it. */
@@ -34,6 +35,9 @@ export function Journal() {
     <dialog
       ref={dialog}
       aria-label="Journal"
+      // Escape is noticed at once. The browser reports the closing itself a moment later, and whatever
+      // the player found in between would count as read.
+      onCancel={journal.close}
       onClose={journal.close}
       // A click on the dialog element itself can only land on the backdrop.
       onClick={(event) => event.target === event.currentTarget && journal.close()}

@@ -15,7 +15,7 @@ import type { WorldState } from "@/game/world/world";
 import { MIGRATIONS, type Migrations } from "./migrations";
 
 export const SAVE_FORMAT = "moss-and-moon";
-export const SAVE_VERSION = 6;
+export const SAVE_VERSION = 7;
 
 const envelopeSchema = z.object({
   format: z.literal(SAVE_FORMAT),

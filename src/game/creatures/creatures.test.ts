@@ -6,7 +6,7 @@ import { advanceWorld } from "@/game/simulation/engine";
 import { createWorld, type WorldState } from "@/game/world/world";
 import { meetPlayer, stepCreatures, type Surroundings } from "./behavior";
 import { type Creature, destinationOf, energyAt, lengthOf, whereaboutsAt } from "./creature";
-import { habitatOf, isOnBridge } from "./habitat";
+import { habitatOf } from "./habitat";
 import { createFirstCreatures, FIRST_POPULATION, MAX_CREATURES } from "./population";
 import { type Behavior, CREATURE_SPECIES, CREATURE_SPECIES_IDS, type CreatureSpeciesId } from "./species";
 
@@ -69,7 +69,7 @@ describe("habitat", () => {
     const kinds = new Set(habitat.spots.map(({ kind }) => kind));
     expect([...kinds].sort()).toEqual(["curiosity", "flower", "glow", "mushroom", "open", "plant", "stone", "tree", "water"]);
     for (const spot of habitat.spots) {
-      expect(isOnBridge(spot.x, spot.z)).toBe(false);
+      expect(habitat.isOnBridge(spot.x, spot.z)).toBe(false);
       expect(habitat.routeTo(spot, -0.2, 0.95), spot.id).not.toBeNull();
     }
   });

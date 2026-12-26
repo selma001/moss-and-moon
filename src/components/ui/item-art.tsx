@@ -77,7 +77,7 @@ export const Moss = ({ x, y, size = 1 }: { x: number; y: number; size?: number }
 export const Leaf = ({ x, y, turn = 0, size = 1, fill = "#7fa678" }: { x: number; y: number; turn?: number; size?: number; fill?: string }) => (
   <path d="M0 0c-4-3-5-8-2-13 4 3 5 8 2 13Z" fill={fill} transform={`translate(${x} ${y}) rotate(${turn}) scale(${size})`} />
 );
-export const stem = (d: string, width = 1.8) => <path d={d} stroke="#668c70" strokeWidth={width} strokeLinecap="round" fill="none" />;
+export const stem = (d: string, width = 1.8, color = "#668c70") => <path d={d} stroke={color} strokeWidth={width} strokeLinecap="round" fill="none" />;
 const Seeds = ({ at, fill, stripe }: { at: readonly (readonly [number, number, number])[]; fill: string; stripe: string }) =>
   at.map(([x, y, turn]) => (
     <g key={`${x},${y}`} transform={`translate(${x} ${y}) rotate(${turn})`}>
@@ -344,6 +344,36 @@ export const ITEM_ART: Record<ItemId, ReactNode> = {
       {ring(9, (angle) => <circle key={angle} cx="26" cy="13.5" r="1" fill="#fff" transform={`rotate(${angle} 26 20)`} />)}
       <Moss x={23} y={7} size={0.6} /><Moss x={14} y={42.5} size={0.6} />
       <Glowcap x={36} y={39} size={0.42} />
+    </>
+  ),
+  "star-petal": (
+    <>
+      <circle cx="24" cy="24" r="17" fill="#efeafc" opacity=".7" />
+      <path d="M13 37C10 25 17 11 32 7c4 14-3 27-19 30Z" fill="#c9c5f1" /><path d="M14 36c-.5-10 6-22 17-27 1 12-5 23-17 27Z" fill="#ece8fd" />
+      <path d="M15 35c3-9 8-17 14-23" stroke="#b1abe6" strokeWidth="1.2" strokeLinecap="round" fill="none" /><circle cx="35" cy="33" r="1.6" fill="#fbe0a0" /><circle cx="39" cy="27" r="1" fill="#fbe0a0" />
+    </>
+  ),
+  cloudberry: (
+    <>
+      <path d="M24 17c-7 3-14 0-16-6 7-2 13 0 16 6ZM24 17c7 3 14 0 16-6-7-2-13 0-16 6Z" fill="#8db47c" /><path d="M24 18V8" stroke="#668c70" strokeWidth="2" strokeLinecap="round" />
+      {[[16, 24], [24, 21], [32, 24], [13, 31], [20, 30], [28, 30], [35, 31], [17, 37], [24, 38], [31, 37]].map(([x, y]) => (
+        <g key={`${x}-${y}`}><circle cx={x} cy={y} r="5" fill="#eeb068" /><circle cx={x! - 1.3} cy={y! - 1.5} r="2.2" fill="#ffe0a4" /></g>
+      ))}
+    </>
+  ),
+  moonstone: (
+    <>
+      <circle cx="24" cy="24" r="18" fill="#e6e9fa" opacity=".7" />
+      <path d="M17 39 13 18l8-12 9 9 1 24Z" fill="#b7bfe8" /><path d="m21 6-2 15 2 18h-4l-4-21Z" fill="#d9e2f8" /><path d="m21 6 9 9-3 7-8-1Z" fill="#f6f3ff" />
+      <path d="m30 39 1-14 6-5 3 8-3 11Z" fill="#c9bfe9" /><path d="m37 20-3 8 1 11h-5l1-14Z" fill="#ece5fa" />
+    </>
+  ),
+  "moonstone-lamp": (
+    <>
+      <circle cx="24" cy="18" r="16" fill="#e6e4fb" opacity=".75" />
+      <path d="M18 32h12l1.5 6 4 5h-23l4-5Z" fill="#a99da5" /><path d="M18 32h4l-1 6-4 5h-4.5l4-5Z" fill="#c9bcbc" />
+      <path d="m20 31-6-14 4-3 5 17ZM28 31l6-12-4-3-5 15Z" fill="#c4bdea" /><path d="M20.5 32V10l3.5-6 3.5 6v22Z" fill="#dfe6fb" /><path d="M24 4v28h-3.5V10Z" fill="#fbf9ff" />
+      <path d="M24 34c-6 1-12-1-14-6 7-1 12 1 14 6ZM24 34c6 1 12-1 14-6-7-1-12 1-14 6Z" fill="#cfcbf5" /><path d="M24 35c-3-2-4-5-3-8h6c1 3 0 6-3 8Z" fill="#f1eeff" />
     </>
   ),
   "moon-orb": (

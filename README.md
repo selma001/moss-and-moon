@@ -2,7 +2,7 @@
 
 A cozy magical ecosystem simulation in the browser. You tend a small floating island that keeps growing while you are away.
 
-**Status: M6.3 (conversations) is complete.** The floating island has weather, seasons, growing plants and eleven small inhabitants with lives of their own, also while you are away. You can look around from dawn to night, find hidden things, gather flowers, wood and stones, make decorations from them and place them on the island. Whatever you find is written into an illustrated journal. The inhabitants remember your visits and gifts, make friends with you and with each other, and tell you about it when you talk to them.
+**Status: M6.4 (a second island) is complete.** The floating island has weather, seasons, growing plants and eleven small inhabitants with lives of their own, also while you are away. You can look around from dawn to night, find hidden things, gather flowers, wood and stones, make decorations from them and place them on the island. Whatever you find is written into an illustrated journal. The inhabitants remember your visits and gifts, make friends with you and with each other, and tell you about it when you talk to them. Those who learn the island's secrets find the way to Moonrest, a second small island with plants, treasures and inhabitants of its own.
 
 | To | Mouse | Keys | Touch |
 | --- | --- | --- | --- |

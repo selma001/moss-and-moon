@@ -18,6 +18,7 @@ const PICKED: Partial<Record<AssetId, { every: number; to: number }>> = {
   toadstool: { every: 2, to: 0.4 },
   glowcap: { every: 3, to: 0.4 },
   reeds: { every: 1, to: 0.65 },
+  moonstones: { every: 1, to: 0.72 },
 };
 /** Small growth that gives way to whatever is put on top of it. */
 const YIELDING = ["grass", "daisy", "tulip", "lavender", "bluebell", "fern", "moss-mound", "pebble", "stepping-stone"] as const;

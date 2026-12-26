@@ -2,6 +2,8 @@ import "fake-indexeddb/auto";
 import { openDB } from "idb";
 import { beforeEach, describe, expect, it } from "vitest";
 import { advanceWorld } from "@/game/simulation/engine";
+import { WAYSTONE_SECRET } from "@/game/terrain/moonrest";
+import { settleMoonrest } from "@/game/world/moonrest";
 import { createWorld } from "@/game/world/world";
 import { decodeSave, encodeSave } from "./codec";
 import { createSaveRepository, type SaveRepository } from "./repository";
@@ -158,6 +160,16 @@ describe("version 5 saves", () => {
   });
 
   it("are set aside when they are damaged", () => expect(decodeSave({ ...VERSION_5, world: { ...VERSION_5.world, creatures: null } })).toMatchObject({ ok: false, reason: "invalid" }));
+});
+
+describe("version 6 saves", () => {
+  const VERSION_6 = { ...VERSION_5, version: 6, world: { ...VERSION_5.world, bonds: [], friendships: [] } };
+  it("are taken over as they are: Moonrest is waiting, and nothing else changes", () => expect(decodeSave(structuredClone(VERSION_6))).toEqual({ ok: true, world: VERSION_6.world }));
+
+  it("keep who and what lives on Moonrest from then on", () => {
+    const open = settleMoonrest({ ...world, discoveries: [{ id: WAYSTONE_SECRET, tick: 0 }] });
+    expect(decodeSave(structuredClone(encodeSave(open, 0)))).toEqual({ ok: true, world: open });
+  });
 });
 
 describe("friendship in a save", () => {
@@ -401,7 +413,7 @@ describe("save repository", () => {
     await repository.save(loaded.world, 5);
     const db = await openDB(name);
     expect(await db.get("saves", "previous")).toEqual(original);
-    expect(await db.get("saves", "current")).toMatchObject({ version: 6 });
+    expect(await db.get("saves", "current")).toMatchObject({ version: 7 });
     db.close();
   });
 

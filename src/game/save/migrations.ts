@@ -47,4 +47,9 @@ export const MIGRATIONS: Migrations = {
     });
     return { ...old, bonds, friendships: [] };
   },
+  /**
+   * Version 7 brought Moonrest, with plants, items, creatures and discoveries of its own. Nothing about
+   * an older island changes: the number is only there so that an older game does not mistake them for damage.
+   */
+  6: (world) => world,
 };

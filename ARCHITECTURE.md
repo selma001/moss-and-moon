@@ -84,7 +84,7 @@ Randomness comes from `createRng(seed, stream)`. Give each system its own stream
 | `creature.ts` | One creature, and where it is at any moment |
 | `habitat.ts` | Where creatures can walk, the places worth visiting, and routes between them |
 | `behavior.ts` | The state machine, needs, meetings and reactions to the player |
-| `population.ts` | Who lives on a new island, and the most it can hold (24) |
+| `population.ts` | Who lives on a new island and on Moonrest, and the most an island can hold (24) |
 
 ### One plan at a time
 
@@ -111,7 +111,7 @@ Every decision has its own random stream, made of the seed, the id and a counter
 
 ### Finding the way
 
-The habitat is a grid of 0.2 units, worked out from the seed and the plants and never saved. Water, cottage, garden, trees, rocks and plants are closed; the bridge is open. The first journey to a place works out the shortest way there from everywhere, and later ones reuse it. Straight stretches are then joined and corners rounded.
+The habitat is a grid of 0.2 units, worked out from the seed and the plants and never saved. Water, cottage, garden, trees, rocks and plants are closed; the bridge is open. The first journey to a place works out the shortest way there from everywhere, and later ones reuse it. Straight stretches are then joined and corners rounded. Moonrest lies inside the same grid, but nothing connects it until the floating stones are there, so it is out of reach without a special rule.
 
 ### How they are drawn
 
@@ -128,10 +128,29 @@ The habitat is a grid of 0.2 units, worked out from the seed and the plants and 
 3. Add a model in `components/game/models/creatures.ts`, with coats.
 4. Add its texts in `interaction/creatures.ts`.
 5. Add what it likes and how it says thank you in `friendship/gifts.ts`.
+6. Add how it talks in `conversation/replies.ts` and `server/creature-talk.ts`.
+7. Add its journal page in `discovery/definitions.ts` and its drawing in `journal/art.tsx`.
 
 TypeScript names whatever is missing. Existing islands keep the creatures they have. To bring a new species to them, add a migration.
 
 A GLB can replace a model if it carries the same `part` and `shine` attributes.
+
+## Moonrest
+
+The second island is part of the same world, not a level of its own. There is one clock, one weather, one save and one set of systems.
+
+| File | Job |
+| --- | --- |
+| `terrain/moonrest.ts` | Where it lies, the waystone, and `isBridgeOpen(discoveries)` |
+| `terrain/island.ts` | `island.moonrest` (its shape) and `island.crossing` (the stones). `heightAt` and `reachAt` cover both islands |
+| `world/moonrest.ts` | `settleMoonrest` adds what lives there, once |
+| `scene/stone-way.tsx` | The stones, and how they rise |
+
+- **Whether the way is open is not stored.** It follows from the discovery `secret:waystone-1`, so the bridge, the journal and the simulation cannot disagree.
+- **The waystone can only be read by someone who knows `SECRETS_TO_READ` (3) other secrets.** The button is not offered before, and `discoveriesIn` checks it again.
+- **Until then nothing over there can be used.** `kindWithinReach` guards gathering and discoveries, `checkPlacement` refuses the ground, and the picker does not offer its objects. It is always drawn, so the player can wonder about it.
+- **`settleMoonrest` may be called at any time.** It runs when an island is loaded and after every discovery, and adds only plants and creatures that are missing. Creatures are not tied to an island: Nimblings may cross over, and others may visit.
+- The ends of the crossing are kept free from decorations from the start, so nobody has built in the way when it opens.
 
 ## Friendship
 
@@ -232,7 +251,7 @@ Every rule either succeeds as a whole or changes nothing. The views show the rea
 
 ### Where something may stand
 
-`checkPlacement` runs for the preview and again when the player confirms. It refuses the coast, water, buildings, the footpath, trees and rocks, growing plants, other decorations and steep ground. The last check fills the creatures' walking map from their home: if more than a small corner would be cut off, the answer is "blocks-way". Pebble paths are flat, so they may lie on the footpath and creatures walk over them.
+`checkPlacement` runs for the preview and again when the player confirms. It refuses the ends of the way to Moonrest, the coast, water, buildings, the footpath, trees and rocks, growing plants, other decorations and steep ground. The last check fills the creatures' walking map from their home: if more than a small corner would be cut off, the answer is "blocks-way". Pebble paths are flat, so they may lie on the footpath and creatures walk over them.
 
 Placed things are obstacles in the walking map. Creatures whose route or resting place is affected stop and decide again (`makeRoom`). There can be at most 40 decorations.
 
@@ -345,6 +364,10 @@ Version 5 added `journal`, and gave discoveries ids with a family. Nothing else 
 
 Version 6 added `bonds` and `friendships`. Every creature that was met according to the journal remembers that one meeting. Nothing is known about later visits, so none are invented. Friendships among creatures start to form from then on. Checked on load: warmth between 0 and 100, known gifts, and no creature or pair listed twice.
 
+### Version 7
+
+Version 7 changed no fields. It brought new species, items, plants and discoveries, which an older build would mistake for damage. With the higher number it leaves the save alone instead.
+
 To change `WorldState`: raise `SAVE_VERSION`, add a migration in `migrations.ts`, update `worldSchema`, and add a test.
 
 Settings live in `localStorage`, separately from the island.
@@ -364,6 +387,8 @@ Settings live in `localStorage`, separately from the island.
 ## Camera
 
 The limits are in `src/game/camera/limits.ts`. The closer the camera is, the higher it must stay, so it cannot enter the trees or pass below the island. `camera-moves.ts` applies the limit to where the camera is heading. Limiting it mid-glide would bend its goal, which once made "Reset view" end at the wrong angle.
+
+Moonrest has limits of its own. The camera may come closer there, and stays higher than anything on the big island next to it. `visitMoonrest` and `goHome` switch between the two.
 
 ## Interaction
 
@@ -398,7 +423,7 @@ An action that needs an item, such as **Give**, returns the possible ones from `
 
 ### Add an object
 
-Describe it in `KINDS`, then add it in `createIslandObjects` or call `interaction.register(objects)` from the feature that owns it. `register` returns a function that removes the objects again. It refuses duplicate ids and unknown actions. Something with its own renderer calls `highlights.attachSurface(id, setGlow)` to receive the glow. Something that grows sets `base` and is resized with `pickScene.resize`. Something that walks sets `moves`, describes its shapes around the origin, and writes its position into `whereabouts` of the scene kit on every frame. The picker and the selection light follow it from there.
+Describe it in `KINDS`, then add it in `createIslandObjects` or to the `objects` of `IslandScene`. The picker hands that whole list to `interaction.replace`, which refuses duplicate ids and unknown actions and keeps the selection as long as the selected object is still there. Do not take objects away and add them again: that closes the panel. Something with its own renderer calls `highlights.attachSurface(id, setGlow)` to receive the glow. Something that grows sets `base` and is resized with `pickScene.resize`. Something that walks sets `moves`, describes its shapes around the origin, and writes its position into `whereabouts` of the scene kit on every frame. The picker and the selection light follow it from there.
 
 ## Models
 

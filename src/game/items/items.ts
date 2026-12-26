@@ -46,6 +46,9 @@ export const ITEMS = {
 
   "moon-blossom": { name: "Moon blossom", category: "discoveries", maxStack: 10, rarity: "rare", description: "A petal from the old blossom tree. It never wilts." },
   "moonbell-dew": { name: "Moonbell dew", category: "discoveries", maxStack: 10, rarity: "rare", description: "A drop that shines by itself, gathered from a moonbell." },
+  "star-petal": { name: "Star petal", category: "discoveries", maxStack: 20, rarity: "uncommon", description: "A pale petal from Moonrest. It is a little warm." },
+  cloudberry: { name: "Cloudberry", category: "discoveries", maxStack: 20, rarity: "uncommon", description: "Round, gold and as light as a puff of cloud." },
+  moonstone: { name: "Moonstone", category: "discoveries", maxStack: 10, rarity: "rare", description: "A milky crystal that keeps some of the moonlight for itself." },
 
   "wooden-planter": { name: "Wooden planter", category: "crafted", maxStack: 5, description: "A low wooden trough with daisies growing in it." },
   "flower-pot": { name: "Tulip pot", category: "crafted", maxStack: 5, description: "A round stone pot with three tulips." },
@@ -60,6 +63,7 @@ export const ITEMS = {
   "ring-stone": { name: "Ring stone", category: "crafted", maxStack: 5, rarity: "rare", description: "A standing stone with a glowing ring, like the one behind the hill." },
   "moon-orb": { name: "Moon orb", category: "crafted", maxStack: 5, rarity: "rare", description: "A pale globe on a stone stand. It fills with light at night." },
   "reading-stand": { name: "Reading stand", category: "crafted", maxStack: 5, rarity: "uncommon", description: "A slanted stand with an open book on it, and a sprig of lavender to keep the page." },
+  "moonstone-lamp": { name: "Moonstone lamp", category: "crafted", maxStack: 5, rarity: "rare", description: "Three crystals in a ring of star petals. It shines like Moonrest after dark." },
 } as const satisfies Record<string, ItemDefinition>;
 
 export type ItemId = keyof typeof ITEMS;

@@ -32,6 +32,11 @@ export const ASSETS = {
   "lily-pad": { url: null },
   "water-lily": { url: null },
   vine: { url: null },
+  // On and around Moonrest.
+  waystone: { url: null },
+  "float-stone": { url: null },
+  "silver-willow": { url: null },
+  moonstones: { url: null },
   // What the player makes. Each has a footprint in game/placement/decorations.ts.
   "wooden-planter": { url: null },
   "flower-pot": { url: null },
@@ -46,6 +51,7 @@ export const ASSETS = {
   "ring-stone": { url: null },
   "moon-orb": { url: null },
   "reading-stand": { url: null },
+  "moonstone-lamp": { url: null },
 } as const satisfies Record<string, { url: `/models/${string}.glb` | null }>;
 
 export type AssetId = keyof typeof ASSETS;

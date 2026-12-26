@@ -39,6 +39,8 @@ export interface InteractionSystem {
   register(objects: readonly WorldObject[]): () => void;
   hover(id: string | null): void;
   select(id: string | null): void;
+  /** Makes these the only objects there are. Whatever is selected stays selected, unless it is gone. */
+  replace(objects: readonly WorldObject[]): void;
   /** Runs an action on the selected object, after checking that it is allowed. */
   perform(action: ActionId, choice?: ItemId): ActionResult;
   /** Checks again what can be done with the selected object. Call it when the world has changed. */
@@ -51,6 +53,8 @@ export interface InteractionOptions {
   /** Discoveries belong to the world, which keeps and saves them. */
   isDiscovered: (objectId: string) => boolean;
   onDiscover: (objectId: string) => void;
+  /** How many secrets have been found so far. Some only make sense after others. */
+  countSecrets?: (() => number) | undefined;
   /** The player turned to an object. */
   onLook?: ((objectId: string) => void) | undefined;
   /** The player had a closer look at an object. */
@@ -70,7 +74,7 @@ export interface InteractionOptions {
 }
 
 /** Owns what is hovered and selected. Everything that happens to an object goes through here. */
-export function createInteractionSystem({ actions, isNight, isDiscovered, onDiscover, onLook, onObserve, onRequest, plantOf, creatureOf, harvestOf, giftsOf, output }: InteractionOptions): InteractionSystem {
+export function createInteractionSystem({ actions, isNight, isDiscovered, onDiscover, countSecrets, onLook, onObserve, onRequest, plantOf, creatureOf, harvestOf, giftsOf, output }: InteractionOptions): InteractionSystem {
   const objects = new Map<string, WorldObject>();
   let state = NO_INTERACTION;
 
@@ -78,7 +82,7 @@ export function createInteractionSystem({ actions, isNight, isDiscovered, onDisc
     state = { ...state, ...change };
     output(state);
   };
-  const contextOf = (object: WorldObject): ActionContext => ({ object, isNight: isNight(), isDiscovered: isDiscovered(object.id), plant: plantOf?.(object.id), creature: creatureOf?.(object.id), harvest: harvestOf?.(object.id), gifts: giftsOf?.(object.id) });
+  const contextOf = (object: WorldObject): ActionContext => ({ object, isNight: isNight(), isDiscovered: isDiscovered(object.id), secretsFound: countSecrets?.() ?? 0, plant: plantOf?.(object.id), creature: creatureOf?.(object.id), harvest: harvestOf?.(object.id), gifts: giftsOf?.(object.id) });
   const offeredFor = (object: WorldObject): OfferedAction[] => {
     const context = contextOf(object);
     return object.kind.actions.flatMap((id) => {
@@ -90,21 +94,37 @@ export function createInteractionSystem({ actions, isNight, isDiscovered, onDisc
   const knownSecret = ({ id, kind }: WorldObject): Note | null =>
     isDiscovered(id) && kind.secret ? { text: kind.secret, tone: "discovery" } : null;
 
+  /** The ids of new objects, once it is certain that all of them can be used. */
+  const checked = (added: readonly WorldObject[], isTaken: (id: string) => boolean) => {
+    const ids = new Set<string>();
+    for (const { id, kind } of added) {
+      if (isTaken(id) || ids.has(id)) throw new Error(`Object "${id}" is already registered`);
+      const unknown = kind.actions.find((action) => !actions.get(action));
+      if (unknown) throw new Error(`Object "${id}" uses the unknown action "${unknown}"`);
+      ids.add(id);
+    }
+    return ids;
+  };
+
   return {
     register(added) {
-      const ids = new Set<string>();
-      for (const { id, kind } of added) {
-        if (objects.has(id) || ids.has(id)) throw new Error(`Object "${id}" is already registered`);
-        const unknown = kind.actions.find((action) => !actions.get(action));
-        if (unknown) throw new Error(`Object "${id}" uses the unknown action "${unknown}"`);
-        ids.add(id);
-      }
+      const ids = checked(added, (id) => objects.has(id));
       added.forEach((object) => objects.set(object.id, object));
       return () => {
         ids.forEach((id) => objects.delete(id));
         if (state.hovered && ids.has(state.hovered.id)) publish({ hovered: null });
         if (state.selected && ids.has(state.selected.id)) publish({ selected: null, actions: [], note: null });
       };
+    },
+
+    replace(all) {
+      checked(all, () => false);
+      objects.clear();
+      all.forEach((object) => objects.set(object.id, object));
+      const hovered = (state.hovered && objects.get(state.hovered.id)) ?? null;
+      const selected = (state.selected && objects.get(state.selected.id)) ?? null;
+      if (hovered === state.hovered && selected === state.selected) return;
+      publish({ hovered, selected, ...(selected ? { actions: offeredFor(selected) } : { actions: [], note: null }) });
     },
 
     hover(id) {
